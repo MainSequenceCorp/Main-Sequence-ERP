@@ -45,7 +45,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
   const [attemptUid, setAttemptUid] = useState<string | null>(null);
   const [authorizationUrl, setAuthorizationUrl] = useState<string | null>(null);
   const [calendars, setCalendars] = useState<Calendar[]>([]);
-  const [calendarId, setCalendarId] = useState("");
+  const [calendarId, setCalendarId] = useState("primary");
   const [gmailQuery, setGmailQuery] = useState("in:anywhere");
   const [timeMin, setTimeMin] = useState(() => localInput(new Date(Date.now() - 7 * 86_400_000)));
   const [timeMax, setTimeMax] = useState(() => localInput(new Date()));
@@ -54,6 +54,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
   const [choices, setChoices] = useState<Record<string, { action: Action; target_uid?: string; company_uid?: string; subject?: string; status?: "planned" | "completed" | "cancelled" }>>({});
   const [rowResults, setRowResults] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -64,18 +65,6 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
 
   useEffect(() => { setAttemptUid(pendingAttempt(attemptKey)); }, [attemptKey]);
   useEffect(() => { void reloadConnection().catch(cause => setError(message(cause))); }, [api]);
-  useEffect(() => {
-    if (source !== "calendar" || !connection?.granted_sources.includes("calendar")) return;
-    api.request<{ items: Calendar[] }>({ path: `${EXTENSIONS_API_ROOT}/google/calendars/` })
-      .then(result => { setCalendars(result.items); setCalendarId(current => current || result.items[0]?.id || ""); })
-      .catch(cause => setError(message(cause)));
-  }, [api, source, connection?.uid, connection?.version]);
-  useEffect(() => {
-    if (source !== "calendar") return;
-    api.request<{ items: { uid: string; name: string }[] }>({ path: `${API_ROOT}/companies/`, query: { page_index: 0, page_size: 100 } })
-      .then(result => setCompanies(result.items))
-      .catch(cause => setError(message(cause)));
-  }, [api, source]);
   useEffect(() => {
     if (!attemptUid) return;
     let active = true;
@@ -137,9 +126,9 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
           setAttemptUid(null); setAuthorizationUrl(null);
           setError("Google authorization did not finish. Start again.");
         }
-      } catch {
+      } catch (cause) {
         failures++;
-        if (active && document.visibilityState === "visible") setError("CRM API is temporarily unavailable. Retrying the Google connection…");
+        if (active && document.visibilityState === "visible") setError(`Google connection status failed: ${message(cause)} Retrying…`);
       } finally {
         requestController = null;
         inFlight = false;
@@ -188,7 +177,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
 
   const loadPreview = async (event?: FormEvent, pageToken?: string) => {
     event?.preventDefault();
-    setBusy(true); setError(null); setNotice(null);
+    setBusy(true); setPreviewLoading(true); setError(null); setNotice(null);
     try {
       const body = {
         source,
@@ -196,8 +185,22 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
         ...(source === "gmail" ? { gmail_query: gmailQuery.trim(), time_min: toUtc(timeMin), time_max: toUtc(timeMax) } : {}),
         ...(source === "calendar" ? { calendar_id: calendarId, time_min: toUtc(timeMin), time_max: toUtc(timeMax) } : {}),
       };
-      const result = await api.request<PreviewResult>({ method: "POST", path: `${EXTENSIONS_API_ROOT}/google/preview/`, body });
+      const result = await api.request<PreviewResult>({ method: "POST", path: `${EXTENSIONS_API_ROOT}/google/preview/`, body, signal: AbortSignal.timeout(120_000) });
       setPreview(result); setChoices({}); setRowResults({});
+      if (source === "calendar" && result.items.length && !companies.length) {
+        try {
+          const companyResult = await api.request<{ items: { uid: string; name: string }[] }>({ path: `${API_ROOT}/companies/`, query: { page_index: 0, page_size: 100 } });
+          setCompanies(companyResult.items);
+        } catch (cause) { setError(`Meetings loaded, but CRM Companies could not be listed: ${message(cause)}`); }
+      }
+    } catch (cause) { setError(message(cause)); } finally { setBusy(false); setPreviewLoading(false); }
+  };
+
+  const loadCalendars = async () => {
+    setBusy(true); setError(null);
+    try {
+      const result = await api.request<{ items: Calendar[] }>({ path: `${EXTENSIONS_API_ROOT}/google/calendars/`, signal: AbortSignal.timeout(30_000) });
+      setCalendars(result.items); setCalendarId(current => current || result.items[0]?.id || "primary");
     } catch (cause) { setError(message(cause)); } finally { setBusy(false); }
   };
 
@@ -235,6 +238,8 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
   return <ApplicationPage maxWidth="wide">
     <ApplicationPageHeader eyebrow="Google Workspace" title={sourceLabels[source]} description="Bring selected people and meetings into CRM after review." />
     <ApplicationPageStack>
+      {error ? <p role="alert">{error}{error === "Google integration is not configured" ? <>. Follow <a href="/docs/google-workspace/set-up-google-access/">Set up Google access</a> to finish the Google Cloud connection.</> : null}</p> : null}
+      {notice ? <p role="status">{notice}</p> : null}
       <ApplicationCard header={<div className="card-heading"><h2>Google account</h2><p>Google grants read access to your account. CRM access remains controlled by Main Sequence.</p></div>}>
         <p>{connection?.status === "connected" ? `Connected: ${connection.display_email}` : connection?.status === "reauthorization_required" ? "Google access expired. Reconnect this account." : "No Google account connected."}</p>
         {!granted ? <Button disabled={busy || !!attemptUid} onClick={() => void start()} variant="primary">{busy ? "Preparing Google authorization…" : `Connect ${sourceLabels[source]}`}</Button> : null}
@@ -247,11 +252,13 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
           {source === "gmail" ? <Field label="Gmail search query" required><Input value={gmailQuery} maxLength={200} onChange={event => setGmailQuery(event.target.value)} required /></Field> : null}
           {source === "calendar" ? calendars.length ? <Field label="Calendar" required><select className={selectClass} value={calendarId} onChange={event => setCalendarId(event.target.value)} required>
             <option value="">Choose a calendar</option>{calendars.map(calendar => <option key={calendar.id} value={calendar.id}>{calendar.summary}</option>)}
-          </select></Field> : <Field label="Calendar ID" description="Use primary for your main calendar if calendar-list permission was not granted." required><Input value={calendarId} onChange={event => setCalendarId(event.target.value)} required /></Field> : null}
+          </select></Field> : <Field label="Calendar ID" description="Use primary for your main calendar, or load your calendar list." required><Input value={calendarId} onChange={event => setCalendarId(event.target.value)} required /></Field> : null}
           {source !== "contacts" ? <><Field label="From" required><Input type="datetime-local" value={timeMin} onChange={event => setTimeMin(event.target.value)} required /></Field>
             <Field label="Until" required><Input type="datetime-local" value={timeMax} onChange={event => setTimeMax(event.target.value)} required /></Field></> : null}
-          <Button disabled={busy} type="submit" variant="primary">Preview selected source</Button>
+          <Button disabled={busy} type="submit" variant="primary">{previewLoading ? "Loading source preview…" : "Preview selected source"}</Button>
+          {previewLoading ? <p role="status">Reading Google and checking CRM matches. This may take a moment.</p> : null}
         </form>
+        {source === "calendar" && !calendars.length ? <Button disabled={busy} onClick={() => void loadCalendars()} variant="secondary">Load my calendars</Button> : null}
       </ApplicationCard> : null}
       {preview ? <ApplicationCard header={<div className="card-heading"><h2>Review candidates</h2><p>{preview.items.length} items on this page. Nothing is created until you apply a choice.</p></div>}>
         {preview.items.length === 0 ? <p>No candidates in this selection.</p> : preview.items.map((item, index) => {
@@ -287,8 +294,6 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
         })}
         {preview.next_page_token ? <Button disabled={busy} onClick={() => void loadPreview(undefined, preview.next_page_token!)} variant="secondary">Next source page</Button> : null}
       </ApplicationCard> : null}
-      {error ? <p role="alert">{error}{error === "Google integration is not configured" ? <>. Follow <a href="/docs/google-workspace/set-up-google-access/">Set up Google access</a> to finish the Google Cloud connection.</> : null}</p> : null}
-      {notice ? <p role="status">{notice}</p> : null}
     </ApplicationPageStack>
   </ApplicationPage>;
 }
