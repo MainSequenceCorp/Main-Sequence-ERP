@@ -114,7 +114,7 @@ export default function App() {
         try {
           setGate("readiness");
           const bootstrapSignal = localDevelopment
-            ? AbortSignal.any([controller.signal, AbortSignal.timeout(45_000)])
+            ? AbortSignal.any([controller.signal, AbortSignal.timeout(110_000)])
             : controller.signal;
           const bootstrap = await api.request<Bootstrap>({ path: `${API_ROOT}/bootstrap/`, signal: bootstrapSignal });
           if (bootstrap.readiness.status !== "ready") throw new CrmApiError("CRM dependencies are not ready.", 503);
@@ -125,15 +125,17 @@ export default function App() {
         } catch (cause) {
           if (controller.signal.aborted) return;
           if (localDevelopment && cause instanceof DOMException && cause.name === "TimeoutError") {
-            setError("The CRM API did not finish its Main Sequence readiness check. Check the local backend, then retry.");
+            setError("GET /api/crm/v1/bootstrap/ timed out after 110 seconds without an HTTP response. The CRM API process is reachable, but its Main Sequence sign-in, catalog, or settings lookup did not finish. Check the API terminal for the SDK error.");
             return;
           }
           const transient = cause instanceof CrmApiError
-            ? (localDevelopment ? cause.status >= 500 : [502, 503, 504].includes(cause.status))
+            ? (localDevelopment ? [502, 504].includes(cause.status) : [502, 503, 504].includes(cause.status))
             : localDevelopment && cause instanceof TypeError;
           if (transient) setGate("readiness");
           if (!transient || index === maxAttempts - 1) {
-            setError(cause instanceof Error ? cause.message : "CRM startup failed.");
+            setError(cause instanceof CrmApiError
+              ? `GET /api/crm/v1/bootstrap/ returned HTTP ${cause.status}${cause.code ? ` (${cause.code})` : ""}: ${cause.message}`
+              : cause instanceof Error ? cause.message : "CRM startup failed.");
             return;
           }
           setGate("readiness");

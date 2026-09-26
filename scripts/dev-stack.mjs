@@ -152,14 +152,23 @@ try {
   const site = start("CRM Vite", process.execPath,
     ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(ports.site), "--strictPort"], siteRoot, siteEnv);
   await waitFor("CRM Vite", `http://127.0.0.1:${ports.site}/contacts`, site);
+  console.log("CRM bootstrap: checking Main Sequence catalog, settings, and local sign-in");
+  let proxiedBootstrap;
   try {
-    const proxiedBootstrap = await fetch(`http://127.0.0.1:${ports.site}/api/crm/v1/bootstrap/`,
-      { signal: AbortSignal.timeout(10000) });
-    if (proxiedBootstrap.ok) console.log(`Vite to CRM API: connected (bootstrap HTTP ${proxiedBootstrap.status})`);
-    else console.warn(`Vite to CRM API: bootstrap HTTP ${proxiedBootstrap.status}; local CRM services remain available`);
-  } catch {
-    console.warn("Vite to CRM API: bootstrap not responding yet; local CRM services remain available");
+    proxiedBootstrap = await fetch(`http://127.0.0.1:${ports.site}/api/crm/v1/bootstrap/`,
+      { signal: AbortSignal.timeout(100_000) });
+  } catch (cause) {
+    throw new Error("CRM bootstrap GET /api/crm/v1/bootstrap/ did not respond within 100 seconds.", { cause });
   }
+  if (!proxiedBootstrap.ok) {
+    const failure = await proxiedBootstrap.json().catch(() => null);
+    const checks = failure?.readiness?.checks;
+    const details = Array.isArray(checks)
+      ? checks.filter(check => check?.status !== "ready").map(check => `${check.id}: ${check.message}`).join("; ")
+      : "";
+    throw new Error(`CRM bootstrap HTTP ${proxiedBootstrap.status}: ${details || failure?.error?.message || "No error details returned"}`);
+  }
+  console.log(`Vite to CRM API: ready (bootstrap HTTP ${proxiedBootstrap.status})`);
   await waitFor("Vite to Tau", `http://127.0.0.1:${ports.site}/tau/health`, site);
   await waitFor("Vite to user guide", `http://127.0.0.1:${ports.site}/docs/`, site);
   // The platform proxy is used on demand. A slow backend must not tear down

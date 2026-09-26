@@ -62,7 +62,14 @@ export class CrmApi {
         const error = payload?.error as Record<string, unknown> | undefined;
         if (typeof error?.message === "string") message = error.message;
         else if (typeof payload?.detail === "string") message = payload.detail;
-        else if (payload?.status === "not_ready" && Array.isArray(payload.checks)) message = payload.checks.filter((item): item is { status: string; message: string } => typeof item === "object" && item !== null && "status" in item && "message" in item).filter(item => item.status !== "ready").map(item => item.message).join("; ") || "CRM dependencies are not ready.";
+        const readiness = (payload?.readiness ?? payload) as Record<string, unknown> | null;
+        if (readiness?.status === "not_ready" && Array.isArray(readiness.checks)) {
+          const failures = readiness.checks
+            .filter((item): item is { id: string; status: string; message: string } => typeof item === "object" && item !== null && typeof item.id === "string" && typeof item.status === "string" && typeof item.message === "string")
+            .filter(item => item.status !== "ready")
+            .map(item => `${item.id}: ${item.message}`);
+          if (failures.length) message = `${message} ${failures.join("; ")}`;
+        }
         if (typeof error?.code === "string") code = error.code;
       }
       if (response.status < 500) this.pendingIntentKeys.delete(intent);
