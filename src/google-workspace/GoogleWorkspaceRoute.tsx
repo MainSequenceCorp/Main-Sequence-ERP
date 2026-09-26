@@ -89,27 +89,41 @@ function ContactCreateModal({ candidate, busy, error, onClose, onSave }: {
     if (saved) onClose();
   };
   return <QuickAddModal onClose={onClose}>
-    <form onSubmit={event => void submit(event)}>
-      <h2 id="crm-quick-add-heading">Create CRM Contact</h2>
-      <p>Review the Google details before saving this Contact to CRM.</p>
-      {validation || error ? <p role="alert">{validation || error}</p> : null}
-      <Field label="First name"><Input value={firstName} maxLength={255} onChange={event => setFirstName(event.target.value)} /></Field>
-      <Field label="Last name"><Input value={lastName} maxLength={255} onChange={event => setLastName(event.target.value)} /></Field>
-      <Field label="Title"><Input value={title} maxLength={255} onChange={event => setTitle(event.target.value)} /></Field>
-      {emails.map((email, index) => <Field label={`Email ${index + 1}`} key={`email-${index}`}>
-        <Input type="email" value={email} onChange={event => setEmails(current => current.map((value, at) => at === index ? event.target.value : value))} />
-        <Button type="button" variant="secondary" onClick={() => setEmails(current => current.filter((_, at) => at !== index))}>Remove email</Button>
-      </Field>)}
-      <Button type="button" variant="secondary" onClick={() => setEmails(current => [...current, ""])}>Add email</Button>
-      {phones.map((phone, index) => <Field label={`Phone ${index + 1}`} key={`phone-${index}`}>
-        <Input value={phone} maxLength={100} onChange={event => setPhones(current => current.map((value, at) => at === index ? event.target.value : value))} />
-        <Button type="button" variant="secondary" onClick={() => setPhones(current => current.filter((_, at) => at !== index))}>Remove phone</Button>
-      </Field>)}
-      <Button type="button" variant="secondary" onClick={() => setPhones(current => [...current, ""])}>Add phone</Button>
-      <div className="crm-quick-add-actions">
-        <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button>
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? "Creating Contact…" : "Create Contact"}</Button>
+    <form className="google-contact-form" onSubmit={event => void submit(event)}>
+      <header className="google-contact-form__header">
+        <h2 id="crm-quick-add-heading">Create CRM Contact</h2>
+        <p>Review the Google details before saving this Contact to CRM.</p>
+      </header>
+      {validation || error ? <p className="google-contact-form__error" role="alert">{validation || error}</p> : null}
+      <div className="google-contact-form__fields">
+        <div className="google-contact-form__name">
+          <Field label="First name"><Input value={firstName} maxLength={255} onChange={event => setFirstName(event.target.value)} /></Field>
+          <Field label="Last name"><Input value={lastName} maxLength={255} onChange={event => setLastName(event.target.value)} /></Field>
+        </div>
+        <Field label="Title"><Input value={title} maxLength={255} onChange={event => setTitle(event.target.value)} /></Field>
+        <div className="google-contact-form__methods">
+          {emails.map((email, index) => <div className="google-contact-form__method" key={`email-${index}`}>
+            <Field label={`Email ${index + 1}`}>
+              <Input type="email" value={email} onChange={event => setEmails(current => current.map((value, at) => at === index ? event.target.value : value))} />
+            </Field>
+            <Button aria-label={`Remove email ${index + 1}`} size="small" type="button" variant="ghost" onClick={() => setEmails(current => current.filter((_, at) => at !== index))}>Remove</Button>
+          </div>)}
+          <Button className="google-contact-form__add" type="button" variant="secondary" onClick={() => setEmails(current => [...current, ""])}>Add email</Button>
+        </div>
+        <div className="google-contact-form__methods">
+          {phones.map((phone, index) => <div className="google-contact-form__method" key={`phone-${index}`}>
+            <Field label={`Phone ${index + 1}`}>
+              <Input value={phone} maxLength={100} onChange={event => setPhones(current => current.map((value, at) => at === index ? event.target.value : value))} />
+            </Field>
+            <Button aria-label={`Remove phone ${index + 1}`} size="small" type="button" variant="ghost" onClick={() => setPhones(current => current.filter((_, at) => at !== index))}>Remove</Button>
+          </div>)}
+          <Button className="google-contact-form__add" type="button" variant="secondary" onClick={() => setPhones(current => [...current, ""])}>Add phone</Button>
+        </div>
       </div>
+      <footer className="crm-quick-add-actions">
+        <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button>
+        <Button type="submit" variant="primary" pending={busy}>{busy ? "Creating Contact…" : "Create Contact"}</Button>
+      </footer>
     </form>
   </QuickAddModal>;
 }

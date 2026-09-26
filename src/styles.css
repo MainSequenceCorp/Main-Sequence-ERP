@@ -299,17 +299,18 @@ body {
 }
 
 .crm-quick-add-dialog {
+  --input: var(--border);
   box-sizing: border-box;
   width: min(42rem, calc(100vw - 2rem));
   max-width: none;
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  padding: var(--application-card-grid-gap);
+  padding: clamp(1.25rem, 3vw, 1.75rem);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--background);
   color: var(--foreground);
-  box-shadow: var(--shadow-panel);
+  box-shadow: var(--shadow-dialog);
 }
 
 .crm-quick-add-dialog::backdrop {
@@ -322,6 +323,64 @@ body {
   flex-wrap: wrap;
   gap: var(--application-card-grid-gap);
   margin-top: var(--application-card-grid-gap);
+}
+
+.google-contact-form,
+.google-contact-form__fields,
+.google-contact-form__methods {
+  display: grid;
+  gap: var(--application-card-grid-gap);
+  min-width: 0;
+}
+
+.google-contact-form__header h2,
+.google-contact-form__header p {
+  margin: 0;
+}
+
+.google-contact-form__header h2 {
+  font-size: var(--font-size-page-title);
+  line-height: var(--line-height-compact);
+}
+
+.google-contact-form__header p {
+  margin-top: 0.5rem;
+  color: var(--muted-foreground);
+  line-height: var(--line-height-copy);
+}
+
+.google-contact-form__error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.google-contact-form__name {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--application-card-grid-gap);
+}
+
+.google-contact-form__method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.google-contact-form__add {
+  justify-self: start;
+}
+
+.google-contact-form .crm-quick-add-actions {
+  margin-top: 0;
+  padding-top: var(--application-card-grid-gap);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 35rem) {
+  .google-contact-form__name {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .google-candidate {
