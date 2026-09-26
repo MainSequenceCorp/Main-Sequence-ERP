@@ -48,8 +48,10 @@ If your Node 24 installation is elsewhere, change `runtimeExecutable` in
 it does not attach Python breakpoints inside API or Tau.
 
 This registered frontend CodeRepository also has a minimal Python environment
-for the canonical `mainsequence code-repository sync` release command. The
-deployed Vite application still builds with npm; Python is not its web runtime.
+for repository maintenance. The deployed Vite application builds with npm;
+Python is not its web runtime. Frontend releases use
+`command-center-sdk code-repository sync`, which versions the npm package and
+creates the backend-owned deployment tag.
 
 The production frontend is embedded in Command Center and uses its delegated
 FastAPI transport. For a local iframe protocol test, set
@@ -61,8 +63,10 @@ protocol; normal local development uses the direct Vite page above.
 The repository's `.mainsequence/workflows/crm-site.yaml` declares automatic
 Static Site deployment. Its build environment points to the CRM FastAPI
 release and trusts `http://localhost:5173` as the current development Command
-Center parent origin. Update that exact origin before embedding the site from a
-different Command Center host.
+Center parent origin. The explicit `VITE_ALLOW_LOOPBACK_PARENT=true` build flag
+allows that one configured loopback parent for this development site; the iframe
+still requires the Command Center SDK handshake. Set the actual HTTPS parent
+origin and remove that flag before embedding the site from another host.
 
 ## Assistant frontend contract
 

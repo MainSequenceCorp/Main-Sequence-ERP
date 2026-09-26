@@ -20,6 +20,7 @@ type GateStage = "host" | "transport" | "readiness" | "ready";
 interface ReadySession { api: CrmApi; bootstrap: Bootstrap }
 const channel = "mainsequence.crm" as const;
 const parentOrigin = import.meta.env.VITE_COMMAND_CENTER_PARENT_ORIGIN as string | undefined;
+const allowLoopbackParent = import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOOPBACK_PARENT === "true";
 const releaseUid = import.meta.env.VITE_CRM_FASTAPI_RELEASE_UID as string | undefined;
 const localDevelopment = import.meta.env.DEV && window.parent === window;
 
@@ -55,7 +56,7 @@ export default function App() {
       setGate("transport");
       return;
     }
-    const trustedOrigin = !!parentOrigin && (/^https:\/\/[^/]+$/.test(parentOrigin) || (import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(parentOrigin)));
+    const trustedOrigin = !!parentOrigin && (/^https:\/\/[^/]+$/.test(parentOrigin) || (allowLoopbackParent && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(parentOrigin)));
     if (!trustedOrigin || !releaseUid || window.parent === window) {
       setError("This CRM must be opened from its configured Command Center host and FastAPI release.");
       return;
