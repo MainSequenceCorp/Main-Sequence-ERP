@@ -1,0 +1,712 @@
+{
+  "format": "mainsequence-crm-source-lock@v1",
+  "review_date": "2026-09-22",
+  "repositories": {
+    "atomic": {
+      "repository": "marmelab/atomic-crm",
+      "commit": "625c221d1f3adc442298d9a8cea3af02397dc125",
+      "purpose": "Functional reference only; do not retain Supabase or React Admin architecture.",
+      "license": "MIT"
+    },
+    "tau": {
+      "repository": "mainsequence-sdk/ms-tau-sdk",
+      "commit": "9722b6f98686b09b8d82cc09870b75b5a30f91a6",
+      "package": "ms-tau-sdk",
+      "version": "1.2.8",
+      "purpose": "Merged PR 37 snapshot; optional agent runtime and SDK development skills."
+    },
+    "mainsequence": {
+      "repository": "mainsequence-sdk/mainsequence-sdk",
+      "commit": "44ccf4d0fa37d2c3830ba3bb0ec931e502807da0",
+      "package": "mainsequence",
+      "version": "8.1.21",
+      "purpose": "MetaTable, Alembic and FastAPI platform contracts.",
+      "license": "LicenseRef-MainSequence-Proprietary"
+    },
+    "command-center": {
+      "repository": "mainsequence-sdk/command-center-sdk",
+      "commit": "1f6bd12100235409ec4163f196cdad411234612a",
+      "package": "@dev-mainsequence/command-center-sdk",
+      "version": "0.4.1",
+      "package_root": "command-center-sdk",
+      "purpose": "Embedded React application, public UI primitives, skills and canonical wire contracts.",
+      "license": "Apache-2.0"
+    }
+  },
+  "pull_request": {
+    "repository": "mainsequence-sdk/ms-tau-sdk",
+    "number": 37,
+    "state": "merged",
+    "merge_commit": "9722b6f98686b09b8d82cc09870b75b5a30f91a6",
+    "head_commit": "fad465b3a34404c09aede8806e48291474a8a7f7",
+    "base_commit": "6e6e7bbe1dc4fb8408be6ed423c3c395409fb68b",
+    "interpretation": "Release/version changes only; not a MetaTable feature PR."
+  },
+  "files": [
+    {
+      "id": "A01",
+      "repository_key": "atomic",
+      "path": "src/components/atomic-crm/types.ts",
+      "blob_sha": "8c8c70d521558434163923bcd8d109de1ce75246",
+      "reviewed_line_windows": [
+        [
+          1,
+          177
+        ]
+      ],
+      "focus": "Company, Contact, notes, Deal, Tag and Task type declarations.",
+      "port_instruction": "Translate public IDs to UUIDs; sales_id to existing owner/author UID; do not port user/password models.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/src/components/atomic-crm/types.ts"
+    },
+    {
+      "id": "A02",
+      "repository_key": "atomic",
+      "path": "supabase/schemas/01_tables.sql",
+      "blob_sha": "bdb383c4abaca704f52feb9e5b0a959a3696b2ce",
+      "reviewed_line_windows": [
+        [
+          1,
+          130
+        ],
+        [
+          140,
+        185
+        ]
+      ],
+      "focus": "Physical types, nullability and destructive FK cascades.",
+      "port_instruction": "Use as evidence, not DDL to run. Amount is bigint here; target Decimal+currency is an intentional improvement. Archive instead of company cascades.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/supabase/schemas/01_tables.sql"
+    },
+    {
+      "id": "A03",
+      "repository_key": "atomic",
+      "path": "supabase/schemas/02_functions.sql",
+      "blob_sha": "d5a0de63dfa6f94386f12de3aabb2a8090456395",
+      "reviewed_line_windows": [
+        [
+          1,
+          175
+        ],
+        [
+          175,
+          320
+        ]
+      ],
+      "focus": "Contact-note last_seen side effect; avatar network lookups; legacy SQL merge.",
+      "port_instruction": "Port last_seen=max(existing,note time); omit database HTTP enrichment and all user triggers.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/supabase/schemas/02_functions.sql"
+    },
+    {
+      "id": "A04",
+      "repository_key": "atomic",
+      "path": "supabase/schemas/03_views.sql",
+      "blob_sha": "1b2ec74f784d1aafe27d21018c68d878b67f90eb",
+      "reviewed_line_windows": [
+        [
+          1,
+          72
+        ],
+        [
+          74,
+          128
+        ]
+      ],
+      "focus": "Derived activity union, company counts and open-task counts.",
+      "port_instruction": "Implement scoped SQL projections; activity is not an upstream immutable audit log.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/supabase/schemas/03_views.sql"
+    },
+    {
+      "id": "A05",
+      "repository_key": "atomic",
+      "path": "src/components/atomic-crm/providers/supabase/dataProvider.ts",
+      "blob_sha": "c2f42f4f0e7d0d916729b26f0458a55377f5827e",
+      "reviewed_line_windows": [
+        [
+          1,
+          100
+        ],
+        [
+          185,
+          260
+        ],
+        [
+          261,
+          430
+        ]
+      ],
+      "focus": "Summary routing, unarchive, merge dispatch, search, upload lifecycle.",
+      "port_instruction": "Replace provider with Command Center adapter; move business rules to FastAPI; omit auth/user operations and arbitrary URL ingestion.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/src/components/atomic-crm/providers/supabase/dataProvider.ts"
+    },
+    {
+      "id": "A06",
+      "repository_key": "atomic",
+      "path": "supabase/functions/merge_contacts/index.ts",
+      "blob_sha": "bd3d28e7b6f5c043a51e3452cfa7e1eedf4e0aff",
+      "reviewed_line_windows": [
+        [
+          1,
+          80
+        ],
+        [
+          82,
+          166
+        ]
+      ],
+      "focus": "Production mergeContactData and transactional mergeContacts.",
+      "port_instruction": "Preserve atomicity and all associations; do not translate to independent HTTP writes.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/supabase/functions/merge_contacts/index.ts"
+    },
+    {
+      "id": "A07",
+      "repository_key": "atomic",
+      "path": "src/components/atomic-crm/providers/commons/mergeContacts.ts",
+      "blob_sha": "5de5b5352d7e9e752a68251bfd922c5619eb7b9e",
+      "reviewed_line_windows": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          177
+        ]
+      ],
+      "focus": "Demo/common merge, perPage 1000 and Promise.all.",
+      "port_instruction": "Useful behavior reference only; not the production transaction authority. Remove truncation and partial-write behavior.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/src/components/atomic-crm/providers/commons/mergeContacts.ts"
+    },
+    {
+      "id": "A08",
+      "repository_key": "atomic",
+      "path": "src/components/atomic-crm/misc/useImportFromJson.ts",
+      "blob_sha": "0a555f61c47f455d4a5d416f7c8060f853284709",
+      "reviewed_line_windows": [
+        [
+          1,
+          320
+        ],
+        [
+          321,
+          650
+        ],
+        [
+          651,
+          780
+        ]
+      ],
+      "focus": "Legacy JSON importer; TYPES, ID maps, streaming paths and failure lists.",
+      "port_instruction": "Supported legacy keys are sales, companies, contacts, notes, tasks only. Map users, never create them. Add distinct portable format for deals/deal notes.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/src/components/atomic-crm/misc/useImportFromJson.ts"
+    },
+    {
+      "id": "A09",
+      "repository_key": "atomic",
+      "path": "src/components/atomic-crm/contacts/useContactImport.tsx",
+      "blob_sha": "dd12450164a433e6fb532ae05a6be3bb0618a718",
+      "reviewed_line_windows": [
+        [
+          1,
+          30
+        ],
+        [
+          55,
+          130
+        ]
+      ],
+      "focus": "ContactImportSchema, processBatch and comma-separated tags.",
+      "port_instruction": "Preserve multiple typed methods; explicitly parse booleans/dates; retain unknown columns as source data.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/src/components/atomic-crm/contacts/useContactImport.tsx"
+    },
+    {
+      "id": "A10",
+      "repository_key": "atomic",
+      "path": "src/components/atomic-crm/dataImport/useDealImport.ts",
+      "blob_sha": "3bfe7a22e1e40a4960de73afa7b25ff9809f7f41",
+      "reviewed_line_windows": [
+        [
+          1,
+          78
+        ],
+        [
+          79,
+        124
+        ]
+      ],
+      "focus": "Deal CSV mapping, first-stage fallback, integer amount and appended indexes.",
+      "port_instruction": "Reject unmapped stages; use decimal amount; preserve deterministic order with backend move commands.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/src/components/atomic-crm/dataImport/useDealImport.ts"
+    },
+    {
+      "id": "A11",
+      "repository_key": "atomic",
+      "path": "src/components/atomic-crm/deals/DealListContent.tsx",
+      "blob_sha": "bbbad24a7b7e41f5067a2bc8d8d04e2b5c743e50",
+      "reviewed_line_windows": [
+        [
+          1,
+          85
+        ],
+        [
+          87,
+          230
+        ]
+      ],
+      "focus": "onDragEnd, updateDealStageLocal, updateDealStage.",
+      "port_instruction": "Keep drag intent, not capped 100-row reordering or multiple client writes; custom board inside SDK page.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/src/components/atomic-crm/deals/DealListContent.tsx"
+    },
+    {
+      "id": "A12",
+      "repository_key": "atomic",
+      "path": "src/components/atomic-crm/root/ConfigurationContext.tsx",
+      "blob_sha": "3a29ebddba819ad970606fce6548ea1184902d9b",
+      "reviewed_line_windows": [
+        [
+          1,
+          30
+        ]
+      ],
+      "focus": "Configuration vocabulary and global currency.",
+      "port_instruction": "Migrate configured values, not only defaults; move application title/logos/theme to host.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/src/components/atomic-crm/root/ConfigurationContext.tsx"
+    },
+    {
+      "id": "A13",
+      "repository_key": "atomic",
+      "path": "src/components/atomic-crm/root/defaultConfiguration.ts",
+      "blob_sha": "09f82fb0460e0e17b3699ae991f580d5824565b8",
+      "reviewed_line_windows": [
+        [
+          1,
+          70
+        ]
+      ],
+      "focus": "Default stage key in-negociation; USD, note statuses and task types.",
+      "port_instruction": "Map legacy stage typo explicitly; preserve configured source currency instead of guessing it.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/src/components/atomic-crm/root/defaultConfiguration.ts"
+    },
+    {
+      "id": "A14",
+      "repository_key": "atomic",
+      "path": "LICENSE.md",
+      "blob_sha": "7d10cba7dca16545b2faa18cd3122ac27acb2df2",
+      "reviewed_line_windows": [
+        [
+          1,
+          20
+        ]
+      ],
+      "focus": "MIT license notice.",
+      "port_instruction": "Retain notice for copied/adapted portions; review third-party dependencies separately.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/LICENSE.md"
+    },
+    {
+      "id": "A15",
+      "repository_key": "atomic",
+      "path": "supabase/migrations/20260115150819_snake_case_renaming.sql",
+      "blob_sha": "9d4bb3baab23485123f1df31527942a7afe20cca",
+      "reviewed_line_windows": [
+        [
+          1,
+          42
+        ],
+        [
+          133,
+          150
+        ]
+      ],
+      "focus": "Historical SQL merge differs from edge function on first_seen.",
+      "port_instruction": "Production call site A05/A06 is behavior authority; target uses earliest first_seen deliberately.",
+      "url": "https://github.com/marmelab/atomic-crm/blob/625c221d1f3adc442298d9a8cea3af02397dc125/supabase/migrations/20260115150819_snake_case_renaming.sql"
+    },
+    {
+      "id": "M01",
+      "repository_key": "mainsequence",
+      "path": "docs/knowledge/meta_tables/index.md",
+      "blob_sha": "ab3527390b62b110a480a696c537f74f71fa3b1b",
+      "reviewed_line_windows": [],
+      "focus": "MetaTable catalog boundary, authored names and SQLAlchemy contracts.",
+      "port_instruction": "Mutable CRM data uses regular PlatformManagedMetaTable, not time-indexed producers.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/docs/knowledge/meta_tables/index.md"
+    },
+    {
+      "id": "M02",
+      "repository_key": "mainsequence",
+      "path": "docs/knowledge/meta_tables/compiled_sql.md",
+      "blob_sha": "ba9bb174f43c8b91678dc3fb02e02a0aa9647ad6",
+      "reviewed_line_windows": [],
+      "focus": "compile_sqlalchemy_statement, build_operation and execute_operation.",
+      "port_instruction": "One governed statement; all scoped tables; no invented transaction API.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/docs/knowledge/meta_tables/compiled_sql.md"
+    },
+    {
+      "id": "M03",
+      "repository_key": "mainsequence",
+      "path": "docs/knowledge/meta_tables/migrations.md",
+      "blob_sha": "e41cf2e75a371651776f862697fd00736f9c1449",
+      "reviewed_line_windows": [],
+      "focus": "Provider scaffold/reserve/Alembic/finalize lifecycle.",
+      "port_instruction": "CLI owns provisioning; revision is not application-table provisioning; no migrations in HTTP startup.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/docs/knowledge/meta_tables/migrations.md"
+    },
+    {
+      "id": "M04",
+      "repository_key": "mainsequence",
+      "path": "docs/knowledge/meta_tables/api.md",
+      "blob_sha": "849a902be2c1b7858b960d766ea8db5d93d05fdd",
+      "reviewed_line_windows": [
+        [
+          250,
+          385
+        ]
+      ],
+      "focus": "Governed SQL response, pagination and DataSource capabilities.",
+      "port_instruction": "Interpret rows/truncated/row_count correctly; runtime has no DB credential fallback.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/docs/knowledge/meta_tables/api.md"
+    },
+    {
+      "id": "M05",
+      "repository_key": "mainsequence",
+      "path": "docs/knowledge/fastapi/index.md",
+      "blob_sha": "ae0789a43365b07ea27d3c992d339f1fb401dffc",
+      "reviewed_line_windows": [],
+      "focus": "request.state.user_uid is authenticated human; minimal user projection.",
+      "port_instruction": "Consume injected state; no user_id, JWT parser, login or extra auth middleware.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/docs/knowledge/fastapi/index.md"
+    },
+    {
+      "id": "M06",
+      "repository_key": "mainsequence",
+      "path": "agent_scaffold/skills/application_surfaces/api_surfaces/SKILL.md",
+      "blob_sha": "170bcb893f12eac7df17a0e86a2410d3a479c3b8",
+      "reviewed_line_windows": [],
+      "focus": "Per-endpoint contract authority, tests and release lifecycle.",
+      "port_instruction": "Select exact CC schema or explicitly application-owned route; test actual HTTP serialization.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/agent_scaffold/skills/application_surfaces/api_surfaces/SKILL.md"
+    },
+    {
+      "id": "M07",
+      "repository_key": "mainsequence",
+      "path": "agent_scaffold/skills/data_publishing/meta_table_migrations/SKILL.md",
+      "blob_sha": "e2b0256e48f5981a99f854c12f3a10925b6cec96",
+      "reviewed_line_windows": [],
+      "focus": "Migration-first platform-managed/Alembic-managed models.",
+      "port_instruction": "Use SDK CLI and provider model scope; never direct .register() or custom migration operation formats.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/agent_scaffold/skills/data_publishing/meta_table_migrations/SKILL.md"
+    },
+    {
+      "id": "M08",
+      "repository_key": "mainsequence",
+      "path": "mainsequence/meta_tables/sqlalchemy_contracts.py",
+      "blob_sha": "ed5a5969ed348cc76b8937e0a714e2c3cc213df8",
+      "reviewed_line_windows": [
+        [
+          60,
+          120
+        ],
+        [
+          160,
+          305
+        ]
+      ],
+      "focus": "Guard against direct registration; optional fingerprint; binding getters.",
+      "port_instruction": "Runtime registry holds verified catalog UID/name mapping separately; do not call private _bind_meta_table or mutate classes.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/mainsequence/meta_tables/sqlalchemy_contracts.py"
+    },
+    {
+      "id": "M09",
+      "repository_key": "mainsequence",
+      "path": "pyproject.toml",
+      "blob_sha": "330751126479e4aa0610cc7e9098c7b25d7b3a09",
+      "reviewed_line_windows": [
+        [
+          1,
+          50
+        ]
+      ],
+      "focus": "Version 8.1.21, Python >=3.13 and proprietary platform SDK license.",
+      "port_instruction": "Pin dependency and lockfile; do not describe entire delivered stack as MIT.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/pyproject.toml"
+    },
+    {
+      "id": "M10",
+      "repository_key": "mainsequence",
+      "path": "agent_scaffold/skills/data_publishing/meta_tables/SKILL.md",
+      "blob_sha": null,
+      "reviewed_line_windows": [],
+      "focus": "MetaTable skill including descriptive metadata requirements and some stale migration/hash wording.",
+      "port_instruction": "Read together with M03/M07/M08; resolve contradictions explicitly, not by copying stale examples.",
+      "url": "https://github.com/mainsequence-sdk/mainsequence-sdk/blob/44ccf4d0fa37d2c3830ba3bb0ec931e502807da0/agent_scaffold/skills/data_publishing/meta_tables/SKILL.md"
+    },
+    {
+      "id": "T01",
+      "repository_key": "tau",
+      "path": "README.md",
+      "blob_sha": "729fe3f09ed9a738b9adbb6219db856a700800f1",
+      "reviewed_line_windows": [],
+      "focus": "Runtime package, CLI and skills synchronization.",
+      "port_instruction": "Optional agent lane; not a MetaTable implementation or replacement for the mainsequence package.",
+      "url": "https://github.com/mainsequence-sdk/ms-tau-sdk/blob/9722b6f98686b09b8d82cc09870b75b5a30f91a6/README.md"
+    },
+    {
+      "id": "T02",
+      "repository_key": "tau",
+      "path": "src/ms_tau_sdk/agent_skills/tau_repository_integration/SKILL.md",
+      "blob_sha": "199f91a8b957706664575f3257600047709a612d",
+      "reviewed_line_windows": [],
+      "focus": "Thin create_app integration; explicit skill sync.",
+      "port_instruction": "Delegate to this SDK skill only for optional Tau work; preserve proof, authorization, cancellation and secret boundaries.",
+      "url": "https://github.com/mainsequence-sdk/ms-tau-sdk/blob/9722b6f98686b09b8d82cc09870b75b5a30f91a6/src/ms_tau_sdk/agent_skills/tau_repository_integration/SKILL.md"
+    },
+    {
+      "id": "T03",
+      "repository_key": "tau",
+      "path": "src/ms_tau_sdk/agent_skills/tau_project_customization/SKILL.md",
+      "blob_sha": "d1df08c298ae68e705ec1046df16182c8f332f5f",
+      "reviewed_line_windows": [],
+      "focus": "Runtime .tau skills versus coding-assistant .agents skills.",
+      "port_instruction": "Delegate to this SDK skill only for optional Tau work; preserve proof, authorization, cancellation and secret boundaries.",
+      "url": "https://github.com/mainsequence-sdk/ms-tau-sdk/blob/9722b6f98686b09b8d82cc09870b75b5a30f91a6/src/ms_tau_sdk/agent_skills/tau_project_customization/SKILL.md"
+    },
+    {
+      "id": "T04",
+      "repository_key": "tau",
+      "path": "src/ms_tau_sdk/agent_skills/tau_local_development/SKILL.md",
+      "blob_sha": "54876ba4759cd842f6ed266e45fe0c91e407128a",
+      "reviewed_line_windows": [],
+      "focus": "Local runtime readiness and real provider/MCP access.",
+      "port_instruction": "Delegate to this SDK skill only for optional Tau work; preserve proof, authorization, cancellation and secret boundaries.",
+      "url": "https://github.com/mainsequence-sdk/ms-tau-sdk/blob/9722b6f98686b09b8d82cc09870b75b5a30f91a6/src/ms_tau_sdk/agent_skills/tau_local_development/SKILL.md"
+    },
+    {
+      "id": "T05",
+      "repository_key": "tau",
+      "path": "src/ms_tau_sdk/agent_skills/tau_a2a_runtime_adapter/SKILL.md",
+      "blob_sha": "63914bf0e5f08fc7f56a17dc1a553e099451ba17",
+      "reviewed_line_windows": [],
+      "focus": "Platform-owned A2A authorization and task lifecycle.",
+      "port_instruction": "Delegate to this SDK skill only for optional Tau work; preserve proof, authorization, cancellation and secret boundaries.",
+      "url": "https://github.com/mainsequence-sdk/ms-tau-sdk/blob/9722b6f98686b09b8d82cc09870b75b5a30f91a6/src/ms_tau_sdk/agent_skills/tau_a2a_runtime_adapter/SKILL.md"
+    },
+    {
+      "id": "C01",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/package.json",
+      "blob_sha": "016c6d5b1da4be5273121e9e5bff96ea16305365",
+      "reviewed_line_windows": [
+        [
+          1,
+          108
+        ]
+      ],
+      "focus": "Package 0.4.1 and public exports.",
+      "port_instruction": "Use explicit public imports, not repository internals.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/package.json"
+    },
+    {
+      "id": "C02",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/contracts/manifest.json",
+      "blob_sha": "265cf9c86f07d4ff7a826c1da5e6b4cad95d3fee",
+      "reviewed_line_windows": [],
+      "focus": "Schema IDs, roles and all indexed valid/invalid fixtures.",
+      "port_instruction": "Load canonical files at this pin; never fork or silently widen them.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/contracts/manifest.json"
+    },
+    {
+      "id": "C03",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/README.md",
+      "blob_sha": "7213e3d9e5670ffe23b7491b651d50ca0023f36e",
+      "reviewed_line_windows": [],
+      "focus": "Managed namespace pruning and install versus sync.",
+      "port_instruction": "Project skills belong in .agents/skills/mainsequence_crm, outside SDK namespaces.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/README.md"
+    },
+    {
+      "id": "C04",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/docs/README.md",
+      "blob_sha": "3a52b6a405eed509a59e2499a65bf467868ca459",
+      "reviewed_line_windows": [],
+      "focus": "Public component ownership and task-to-skill map.",
+      "port_instruction": "Route frontend work through matching installed skill.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/docs/README.md"
+    },
+    {
+      "id": "C05",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/general/build-command-center-application/SKILL.md",
+      "blob_sha": "1d57faac93eb81894cd4c1b31ab9c8d4257f1937",
+      "reviewed_line_windows": [],
+      "focus": "general/build-command-center-application",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/general/build-command-center-application/SKILL.md"
+    },
+    {
+      "id": "C06",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/embed/integrate-static-site-iframe/SKILL.md",
+      "blob_sha": "0cdd3f6ed7d9986e3e5052e1a3ff8ee27edaaf3a",
+      "reviewed_line_windows": [],
+      "focus": "embed/integrate-static-site-iframe",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/embed/integrate-static-site-iframe/SKILL.md"
+    },
+    {
+      "id": "C07",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/navigation/compose-command-center-application-shell/SKILL.md",
+      "blob_sha": "3989b981e4eea013a88e349b0860d9af62ce4437",
+      "reviewed_line_windows": [],
+      "focus": "navigation/compose-command-center-application-shell",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/navigation/compose-command-center-application-shell/SKILL.md"
+    },
+    {
+      "id": "C08",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/views/build-resource-list/SKILL.md",
+      "blob_sha": "3443c9ff6d8e62b84d08c72926662614557a39ec",
+      "reviewed_line_windows": [],
+      "focus": "views/build-resource-list",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/views/build-resource-list/SKILL.md"
+    },
+    {
+      "id": "C09",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/views/build-resource-detail/SKILL.md",
+      "blob_sha": "19c5f5a1eaf786ef56b2c8cc39333b865be10281",
+      "reviewed_line_windows": [],
+      "focus": "views/build-resource-detail",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/views/build-resource-detail/SKILL.md"
+    },
+    {
+      "id": "C10",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/resource/adapt-resource-backend/SKILL.md",
+      "blob_sha": "4783784f074c045b68a74cb61e02bee9abd7399b",
+      "reviewed_line_windows": [],
+      "focus": "resource/adapt-resource-backend",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/resource/adapt-resource-backend/SKILL.md"
+    },
+    {
+      "id": "C11",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/layout/compose-command-center-page/SKILL.md",
+      "blob_sha": "4b747ee4c896c03e5d63333dd8c138c66167a044",
+      "reviewed_line_windows": [],
+      "focus": "layout/compose-command-center-page",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/layout/compose-command-center-page/SKILL.md"
+    },
+    {
+      "id": "C12",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/theme/theme-command-center-app/SKILL.md",
+      "blob_sha": "77441d794b1a52d35bc5d929573d0441fca433a2",
+      "reviewed_line_windows": [],
+      "focus": "theme/theme-command-center-app",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/theme/theme-command-center-app/SKILL.md"
+    },
+    {
+      "id": "C13",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/feedback/build-application-loading-flow/SKILL.md",
+      "blob_sha": "a793bfe0435704c8483b46040fc05d6f6c1e1585",
+      "reviewed_line_windows": [],
+      "focus": "feedback/build-application-loading-flow",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/feedback/build-application-loading-flow/SKILL.md"
+    },
+    {
+      "id": "C14",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/contracts/implement-bulk-actions-contract/SKILL.md",
+      "blob_sha": "8c687ac0796dba3132ac2b0bcb3fed04f3a82717",
+      "reviewed_line_windows": [],
+      "focus": "contracts/implement-bulk-actions-contract",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/contracts/implement-bulk-actions-contract/SKILL.md"
+    },
+    {
+      "id": "C15",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/agent_scaffold/skills/documentation/document-command-center-application/SKILL.md",
+      "blob_sha": "3d51ba6454aecaaffff05e25d11bf26f9fb34fc6",
+      "reviewed_line_windows": [],
+      "focus": "documentation/document-command-center-application",
+      "port_instruction": "Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/documentation/document-command-center-application/SKILL.md"
+    },
+    {
+      "id": "C16",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/contracts/schemas/resource-collection-v1.schema.json",
+      "blob_sha": "8850b77984885d731b7b26e285630e1869bd6c6f",
+      "reviewed_line_windows": [],
+      "focus": "resource-collection-v1",
+      "port_instruction": "Canonical schema remains external. Validate fixture catalogue and application HTTP output against it.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/contracts/schemas/resource-collection-v1.schema.json"
+    },
+    {
+      "id": "C17",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/contracts/schemas/resource-discovery-v1.schema.json",
+      "blob_sha": "0ceb11617f14e0b83a557b9c404f313dda9086a9",
+      "reviewed_line_windows": [],
+      "focus": "resource-discovery-v1",
+      "port_instruction": "Canonical schema remains external. Validate fixture catalogue and application HTTP output against it.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/contracts/schemas/resource-discovery-v1.schema.json"
+    },
+    {
+      "id": "C18",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/contracts/schemas/bulk-action-execution-v1.schema.json",
+      "blob_sha": "e33956d7b7a750f2335e81439f6a2f55078403fb",
+      "reviewed_line_windows": [],
+      "focus": "bulk-action-execution-v1",
+      "port_instruction": "Canonical schema remains external. Validate fixture catalogue and application HTTP output against it.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/contracts/schemas/bulk-action-execution-v1.schema.json"
+    },
+    {
+      "id": "C19",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/contracts/schemas/bulk-action-discovery-v1.schema.json",
+      "blob_sha": "947f70a54d1f89095e31e55a1310113aab83b5e7",
+      "reviewed_line_windows": [],
+      "focus": "bulk-action-discovery-v1",
+      "port_instruction": "Canonical schema remains external. Validate fixture catalogue and application HTTP output against it.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/contracts/schemas/bulk-action-discovery-v1.schema.json"
+    },
+    {
+      "id": "C20",
+      "repository_key": "command-center",
+      "path": "command-center-sdk/contracts/schemas/bulk-action-preflight-v1.schema.json",
+      "blob_sha": "91b1154b47c7a2aa653bfefb3855f47e768a55ad",
+      "reviewed_line_windows": [],
+      "focus": "bulk-action-preflight-v1",
+      "port_instruction": "Canonical schema remains external. Validate fixture catalogue and application HTTP output against it.",
+      "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/contracts/schemas/bulk-action-preflight-v1.schema.json"
+    }
+  ],
+  "external_references": [
+    {
+      "id": "P01",
+      "url": "https://www.postgresql.org/docs/18/queries-with.html#QUERIES-WITH-MODIFYING",
+      "purpose": "DML CTE snapshot/RETURNING and single-row modification constraints; PostgreSQL semantics do not prove platform parser support."
+    }
+  ],
+  "verification_status": {
+    "github_contents_read": true,
+    "local_full_checkouts_available": false,
+    "canonical_fixture_suite_executed": false,
+    "live_mainsequence_integration_executed": false
+  },
+  "range_note": "Line windows identify reviewed source regions, not exhaustive whole-repository coverage. Resolve symbol-exact anchors with scripts/verify_sources.py against the pinned Git objects."
+}

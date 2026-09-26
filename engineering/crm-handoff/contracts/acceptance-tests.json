@@ -1,0 +1,155 @@
+{
+  "format": "mainsequence-crm-acceptance@v1",
+  "cases": [
+    {
+      "id": "SRC-01",
+      "area": "Source pins",
+      "assertion": "All pinned Git objects and known blob SHAs resolve; package versions/exports match; line hints resolve to actual symbols.",
+      "environment": "checkout"
+    },
+    {
+      "id": "CON-01",
+      "area": "Canonical contracts",
+      "assertion": "All manifest-indexed valid fixtures accepted and invalid fixtures rejected with Draft 2020-12 plus format checking; transitive refs resolve.",
+      "environment": "checkout"
+    },
+    {
+      "id": "CON-02",
+      "area": "HTTP boundary",
+      "assertion": "Serialized responses, not just Pydantic instances, conform; route catalogue and OpenAPI agree; SDK runtime invariants also tested.",
+      "environment": "integration"
+    },
+    {
+      "id": "AUTH-01",
+      "area": "Existing auth",
+      "assertion": "Missing user state fails; existing human UID is used; process credentials/owner/release UID cannot substitute for caller.",
+      "environment": "integration"
+    },
+    {
+      "id": "AUTH-02",
+      "area": "Workspace isolation",
+      "assertion": "Wrong-workspace ID in read, FK, merge, export, discovery or bulk selection never leaks rows/counts or permits mutation.",
+      "environment": "integration"
+    },
+    {
+      "id": "DB-01",
+      "area": "Atomic transport",
+      "assertion": "DML CTE with final receipt INSERT executes once, all write scopes enforced, intentional constraint failure rolls back every table.",
+      "environment": "live-platform"
+    },
+    {
+      "id": "DB-02",
+      "area": "Concurrency",
+      "assertion": "Two commands with same epoch produce one successful gate; stale entity version is never silently retried into an overwrite.",
+      "environment": "live-platform"
+    },
+    {
+      "id": "DB-03",
+      "area": "Unknown outcome",
+      "assertion": "Disconnect after commit then replay same key returns original response; different payload same key conflicts; concurrent same key creates one entity/event.",
+      "environment": "live-platform"
+    },
+    {
+      "id": "DB-04",
+      "area": "Migration/bindings",
+      "assertion": "CLI creates/reserves/finalizes correct provider scope; a fresh API process resolves active physical bindings without direct registration or secrets.",
+      "environment": "live-platform"
+    },
+    {
+      "id": "CRM-01",
+      "area": "Basic tracking",
+      "assertion": "Create company/contact/tag/deal/task/note; relations and counts correct; archive does not cascade; patch omission differs from explicit null.",
+      "environment": "integration"
+    },
+    {
+      "id": "CRM-02",
+      "area": "Author/time",
+      "assertion": "Live note actor cannot be forged; false stays false; older note does not lower last_seen; task completion/reopen explicit; timezone date boundaries tested.",
+      "environment": "integration"
+    },
+    {
+      "id": "CRM-03",
+      "area": "Board scale",
+      "assertion": "250+ cards per stage and filtered view; source/destination ordering correct, no hidden cap, decimal 4500.50 preserved, currencies not mixed.",
+      "environment": "integration"
+    },
+    {
+      "id": "CRM-04",
+      "area": "Merge scale",
+      "assertion": "2,000+ tasks/notes and overlapping tags/deal links; all moved once; failure fully rolls back; old URL redirects only after authorization.",
+      "environment": "live-platform"
+    },
+    {
+      "id": "IMP-01",
+      "area": "Profile boundaries",
+      "assertion": "Atomic legacy JSON rejects unsupported deals claim; raw/CSV/portable profiles distinguish shapes; no imported users created.",
+      "environment": "unit+integration"
+    },
+    {
+      "id": "IMP-02",
+      "area": "Data safety",
+      "assertion": "Large numeric source ID retained as string; false/zero/null distinct; unknown fields reported; ambiguous dates/stages/owners block; no URL fetch.",
+      "environment": "unit+integration"
+    },
+    {
+      "id": "IMP-03",
+      "area": "Replay/conflict",
+      "assertion": "Identical file rerun adds zero records; changed source updates only eligible unmodified targets; local edits and repeated conflicting source IDs require review.",
+      "environment": "integration"
+    },
+    {
+      "id": "IMP-04",
+      "area": "Worker durability",
+      "assertion": "Restart before/after row commit; checkpoints/source IDs agree; expired worker fenced; revoked initiator stops; cancellation leaves accurate counts.",
+      "environment": "live-platform"
+    },
+    {
+      "id": "EXP-01",
+      "area": "Consistency",
+      "assertion": "Mutation gate blocks writes during fenced copy; expired/stolen fence aborts publication; output digest/counts verified.",
+      "environment": "live-platform"
+    },
+    {
+      "id": "EXP-02",
+      "area": "Round trip",
+      "assertion": "Portable export reimport matches supported normalized values/relationships after ID remap; unsafe spreadsheet formulas escaped in CSV reports.",
+      "environment": "integration"
+    },
+    {
+      "id": "UI-01",
+      "area": "Startup shell",
+      "assertion": "First frame status screen; nav/router absent until all three gates; reconnect/actor replacement clears cache and re-gates; depth one, no topbar.",
+      "environment": "browser"
+    },
+    {
+      "id": "UI-02",
+      "area": "Transport",
+      "assertion": "Invalid origin denied; bounded401 handling;403 terminal;404 not coldstart; no double retry; POST/PATCH replay uses same idempotency key only.",
+      "environment": "browser"
+    },
+    {
+      "id": "UI-03",
+      "area": "SDK lifecycle",
+      "assertion": "List/detail/picker loading, errors, empty, pagination, discovery cancellation, activation and bulk refresh use owning SDK surfaces.",
+      "environment": "browser"
+    },
+    {
+      "id": "UI-04",
+      "area": "Responsive/a11y",
+      "assertion": "SDK shell/layout assertions at required matrix, light/dark, coarse pointer, keyboard move, visible focus, no overflow, reduced motion.",
+      "environment": "browser"
+    },
+    {
+      "id": "DOC-01",
+      "area": "Shipped help",
+      "assertion": "App plus docs built together, navigation matches, all/nested docs links work directly, no engineering secrets/docs published.",
+      "environment": "browser"
+    },
+    {
+      "id": "REL-01",
+      "area": "Release evidence",
+      "assertion": "Exact tested commit/image/resource/release recorded, deployed contracts and actual embedded flow pass after authorized deployment.",
+      "environment": "deployed"
+    }
+  ]
+}

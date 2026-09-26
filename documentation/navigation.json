@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Help"
+  },
+  "navigation": [
+    {
+      "id": "contacts",
+      "label": "Contacts",
+      "kind": "feature",
+      "applicationRoute": "/contacts"
+    },
+    {
+      "id": "companies",
+      "label": "Companies",
+      "kind": "feature",
+      "applicationRoute": "/companies"
+    },
+    {
+      "id": "interactions",
+      "label": "Interactions",
+      "kind": "feature",
+      "applicationRoute": "/interactions"
+    },
+    {
+      "id": "deals",
+      "label": "Deals",
+      "kind": "feature",
+      "applicationRoute": "/deals"
+    },
+    {
+      "id": "tasks",
+      "label": "Tasks",
+      "kind": "feature",
+      "applicationRoute": "/tasks"
+    },
+    {
+      "id": "activity",
+      "label": "Activity",
+      "kind": "feature",
+      "applicationRoute": "/activity"
+    },
+    {
+      "id": "assistant",
+      "label": "Assistant",
+      "kind": "feature",
+      "applicationRoute": "/assistant"
+    },
+    {
+      "id": "solution-selling",
+      "label": "Solution Selling",
+      "kind": "section",
+      "applicationRoute": "/solution-selling/leads",
+      "items": [
+        { "id": "leads", "label": "Leads", "kind": "feature", "applicationRoute": "/solution-selling/leads" },
+        { "id": "prospecting-profiles", "label": "Prospecting profiles", "kind": "feature", "applicationRoute": "/solution-selling/prospecting-profiles" },
+        { "id": "prompters", "label": "Prompters", "kind": "feature", "applicationRoute": "/solution-selling/prompters" },
+        { "id": "opportunities", "label": "Opportunities", "kind": "feature", "applicationRoute": "/solution-selling/opportunities" },
+        { "id": "diagnoses", "label": "Diagnoses", "kind": "feature", "applicationRoute": "/solution-selling/diagnoses" }
+      ]
+    },
+    {
+      "id": "google-workspace",
+      "label": "Google Workspace",
+      "kind": "section",
+      "applicationRoute": "/google-workspace/contacts",
+      "pages": [
+        { "id": "set-up-google-access", "label": "Set up Google access" }
+      ],
+      "items": [
+        { "id": "contacts", "label": "Google Contacts", "kind": "feature", "applicationRoute": "/google-workspace/contacts" },
+        { "id": "gmail", "label": "Gmail correspondents", "kind": "feature", "applicationRoute": "/google-workspace/gmail" },
+        { "id": "calendar", "label": "Calendar meetings", "kind": "feature", "applicationRoute": "/google-workspace/calendar" }
+      ]
+    },
+    {
+      "id": "data-transfer",
+      "label": "Data transfer",
+      "kind": "feature",
+      "applicationRoute": "/data-transfer"
+    },
+    {
+      "id": "settings",
+      "label": "Settings",
+      "kind": "feature",
+      "applicationRoute": "/settings"
+    }
+  ]
+}

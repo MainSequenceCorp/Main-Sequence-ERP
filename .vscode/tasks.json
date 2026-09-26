@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CRM: sync user guide",
+      "type": "process",
+      "command": "${env:HOME}/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": ["scripts/sync-docs-navigation.mjs"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}

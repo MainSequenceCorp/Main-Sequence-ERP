@@ -1,0 +1,27 @@
+{
+  "format": "mainsequence-crm-contract-bindings@v1",
+  "command_center_commit": "1f6bd12100235409ec4163f196cdad411234612a",
+  "package_version": "0.4.1",
+  "manifest_path": "command-center-sdk/contracts/manifest.json",
+  "canonical": {
+    "collection": "command-center.resource_collection@v1",
+    "discovery": "command-center.resource_discovery@v1",
+    "bulk_request": "command-center.bulk_action_execution@v1",
+    "preflight": "command-center.bulk_action_preflight@v1",
+    "action_definition": "command-center.bulk_action_discovery@v1",
+    "iframe": "command-center.static_site_iframe@v1"
+  },
+  "application_schemas": [
+    "contracts/crm-domain.schema.json",
+    "contracts/import-mapping.schema.json",
+    "contracts/portable.schema.json"
+  ],
+  "rules": [
+    "Canonical schema files and fixtures stay in the pinned SDK checkout or package.",
+    "Load every schema reference transitively and every indexed valid/invalid fixture.",
+    "Collection is an adapter-boundary schema; this API deliberately emits that same raw shape.",
+    "Canonical list discovery owns controls, column order and authorized actions; no inline metadata fallback.",
+    "Application item schemas are checked in addition to collection-envelope schema.",
+    "Runtime cross-field validation is required beyond JSON Schema: unique IDs/keys, control references and authorized action scopes."
+  ]
+}

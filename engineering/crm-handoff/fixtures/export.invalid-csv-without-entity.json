@@ -1,0 +1,8 @@
+{
+  "format": "csv",
+  "entity_type": null,
+  "filters": {},
+  "search": "",
+  "consistency": "workspace_fenced",
+  "include_archived": false
+}

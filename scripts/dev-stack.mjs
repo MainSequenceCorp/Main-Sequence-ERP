@@ -1,0 +1,163 @@
+import { spawn } from "node:child_process";
+import { readFile, access } from "node:fs/promises";
+import net from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
+
+const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const apiRoot = path.resolve(siteRoot, "../mainsequencecrmapi-b825d486-6f2f-42da-a79b-08e53f2fb2d5");
+const apiPython = path.join(apiRoot, ".venv/bin/python");
+const mainsequence = path.join(apiRoot, ".venv/bin/mainsequence");
+const ports = {
+  api: Number(process.env.CRM_LOCAL_API_PORT ?? 38641),
+  tau: Number(process.env.CRM_LOCAL_TAU_PORT ?? 38642),
+  guide: Number(process.env.CRM_LOCAL_GUIDE_PORT ?? 38643),
+  site: Number(process.env.CRM_LOCAL_SITE_PORT ?? 38644),
+};
+const children = new Map();
+let stopping = false;
+
+function requiredPort(name, port) {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`${name} port must be an integer from 1 to 65535.`);
+  }
+}
+
+async function assertPortFree(name, port) {
+  await new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", error => reject(new Error(`${name} port ${port} is unavailable: ${error.message}`)));
+    server.listen(port, "127.0.0.1", () => server.close(resolve));
+  });
+}
+
+function stop(exitCode = 0) {
+  if (stopping) return;
+  stopping = true;
+  process.exitCode = exitCode;
+  for (const child of children.values()) child.kill("SIGTERM");
+  const timer = setTimeout(() => {
+    for (const child of children.values()) child.kill("SIGKILL");
+    process.exit(exitCode);
+  }, 5000);
+  timer.unref();
+  if (children.size === 0) process.exit(exitCode);
+}
+
+function start(name, command, args, cwd, env) {
+  const child = spawn(command, args, { cwd, env, stdio: "inherit" });
+  children.set(name, child);
+  child.once("error", error => {
+    console.error(`${name} failed to start: ${error.message}`);
+    stop(1);
+  });
+  child.once("exit", (code, signal) => {
+    children.delete(name);
+    if (stopping) {
+      if (children.size === 0) process.exit(process.exitCode ?? 0);
+      return;
+    }
+    console.error(`${name} exited unexpectedly (${signal ?? code}).`);
+    stop(1);
+  });
+  return child;
+}
+
+async function runOnce(name, command, args, cwd) {
+  await new Promise((resolve, reject) => {
+    const child = spawn(command, args, { cwd, stdio: "ignore" });
+    child.once("error", reject);
+    child.once("exit", code => code === 0 ? resolve() : reject(new Error(`${name} failed (exit ${code}); check the local sign-in and repository setup.`)));
+  });
+  console.log(`${name}: complete`);
+}
+
+async function waitFor(name, url, child, timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline && !stopping) {
+    if (child.exitCode !== null || child.signalCode !== null) throw new Error(`${name} stopped before becoming ready.`);
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      if (response.ok) {
+        console.log(`${name}: ready at ${url}`);
+        return;
+      }
+    } catch { /* Service still starting. */ }
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  throw new Error(`${name} did not become ready at ${url}.`);
+}
+
+process.on("SIGINT", () => stop());
+process.on("SIGTERM", () => stop());
+
+try {
+  for (const [name, port] of Object.entries(ports)) requiredPort(name, port);
+  if (new Set(Object.values(ports)).size !== 4) throw new Error("The four local ports must be distinct.");
+  await Promise.all(Object.entries(ports).map(([name, port]) => assertPortFree(name, port)));
+  await Promise.all([access(apiPython), access(mainsequence), access(path.join(siteRoot, "node_modules/vite/bin/vite.js"))]);
+
+  // Refresh the SDK user session before passing credentials to either server.
+  await runOnce("Main Sequence local sign-in refresh", mainsequence,
+    ["code-repository", "refresh-token", "--path", apiRoot], apiRoot);
+  const apiEnv = parseEnv(await readFile(path.join(apiRoot, ".env"), "utf8"));
+  for (const name of ["MAINSEQUENCE_ACCESS_TOKEN", "MAINSEQUENCE_REFRESH_TOKEN"]) {
+    if (!apiEnv[name]) throw new Error(`The API .env is missing ${name}; sign in with the Main Sequence SDK CLI.`);
+  }
+  const sharedEnv = {
+    ...process.env,
+    ...apiEnv,
+  };
+  const apiEnvForProcess = { ...sharedEnv, CRM_LOCAL_TAU_ORIGIN: `http://127.0.0.1:${ports.tau}` };
+  const tauEnv = {
+    ...sharedEnv,
+    MAINSEQUENCE_AUTH_MODE: "jwt",
+    TAU_LOCAL_MODE: "true",
+    TAU_LOCAL_PROVIDER: "deemachine-ollama",
+    TAU_LOCAL_MODEL: "qwen3.8:27b",
+    TAU_EXCLUDE_BASE_TOOLS: "true",
+    TAU_EXCLUDE_MAINSEQUENCE_MCP: "true",
+  };
+  const siteEnv = {
+    ...process.env,
+    MAINSEQUENCE_ENDPOINT: apiEnv.MAINSEQUENCE_ENDPOINT ?? process.env.MAINSEQUENCE_ENDPOINT,
+    MAINSEQUENCE_ACCESS_TOKEN: apiEnv.MAINSEQUENCE_ACCESS_TOKEN,
+    CRM_LOCAL_API_ORIGIN: `http://127.0.0.1:${ports.api}`,
+    CRM_LOCAL_TAU_ORIGIN: `http://127.0.0.1:${ports.tau}`,
+    CRM_LOCAL_GUIDE_ORIGIN: `http://127.0.0.1:${ports.guide}`,
+  };
+  await runOnce("CRM user guide navigation", process.execPath,
+    ["scripts/sync-docs-navigation.mjs"], siteRoot);
+
+  const api = start("CRM API", apiPython,
+    ["-m", "uvicorn", "api.crm.local:app", "--host", "127.0.0.1", "--port", String(ports.api)], apiRoot, apiEnvForProcess);
+  await waitFor("CRM API", `http://127.0.0.1:${ports.api}/healthz`, api);
+
+  const tau = start("Tau local", apiPython,
+    ["-m", "uvicorn", "api.tau.main:app", "--host", "127.0.0.1", "--port", String(ports.tau)], apiRoot, tauEnv);
+  await waitFor("Tau local", `http://127.0.0.1:${ports.tau}/health`, tau);
+  await waitFor("Tau provider and authentication", `http://127.0.0.1:${ports.tau}/ready`, tau);
+
+  const guide = start("CRM user guide", process.execPath,
+    ["node_modules/@docusaurus/core/bin/docusaurus.mjs", "start", "documentation", "--host", "127.0.0.1", "--port", String(ports.guide), "--no-open"], siteRoot, sharedEnv);
+  await waitFor("CRM user guide", `http://127.0.0.1:${ports.guide}/docs/`, guide);
+
+  const site = start("CRM Vite", process.execPath,
+    ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(ports.site), "--strictPort"], siteRoot, siteEnv);
+  await waitFor("CRM Vite", `http://127.0.0.1:${ports.site}/contacts`, site);
+  const directBootstrap = await fetch(`http://127.0.0.1:${ports.api}/api/crm/v1/bootstrap/`);
+  const proxiedBootstrap = await fetch(`http://127.0.0.1:${ports.site}/api/crm/v1/bootstrap/`);
+  if (directBootstrap.status !== proxiedBootstrap.status ||
+      directBootstrap.headers.get("content-type") !== proxiedBootstrap.headers.get("content-type")) {
+    throw new Error("Vite's CRM API proxy does not match the local API response.");
+  }
+  console.log(`Vite to CRM API: connected (bootstrap HTTP ${proxiedBootstrap.status})`);
+  await waitFor("Vite to Tau", `http://127.0.0.1:${ports.site}/tau/health`, site);
+  await waitFor("Vite to user guide", `http://127.0.0.1:${ports.site}/docs/`, site);
+  await waitFor("Vite to Main Sequence", `http://127.0.0.1:${ports.site}/__mainsequence__/api/v1/users/me/`, site);
+  console.log(`CRM local stack is ready: http://127.0.0.1:${ports.site}/contacts`);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  stop(1);
+}

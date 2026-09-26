@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "checks": [
+    "preview performs no writes",
+    "apply copies only project skills",
+    "identical rerun is safe",
+    "conflicting authored edit blocks all writes",
+    "existing AGENTS.md retained"
+  ],
+  "skill_files_copied": 18
+}

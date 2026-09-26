@@ -1,0 +1,9 @@
+{
+  "loser_uid": "22222222-2222-4222-8222-222222222222",
+  "field_resolutions": {
+    "has_newsletter": "survivor"
+  },
+  "expected_version": 2,
+  "loser_expected_version": 4,
+  "plan_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

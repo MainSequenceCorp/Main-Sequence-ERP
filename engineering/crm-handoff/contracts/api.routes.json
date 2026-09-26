@@ -1,0 +1,982 @@
+{
+  "format": "mainsequence-crm-api-routes@v1",
+  "base_path": "/api/crm/v1",
+  "identity": "platform request.state.user_uid; no new authentication routes",
+  "domain_schema_id": "urn:mainsequence:crm:domain:v1",
+  "error_schema": "urn:mainsequence:crm:domain:v1#/$defs/Error",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/healthz",
+      "capability": null,
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "minimal process liveness",
+      "notes": "No credentials, configuration or user data; this is not application readiness."
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/readiness/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Readiness",
+      "notes": "503 for dependencies/models unavailable; uses platform-injected caller. Never provisions tables."
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/bootstrap/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Bootstrap",
+      "notes": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/principals/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "Read-only existing-user directory; no creation or password actions.",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/Principal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/settings/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Settings",
+      "notes": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/crm/v1/settings/",
+      "capability": "crm.configure",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/SettingsPatch",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Settings",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/companies/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/Company"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/companies/discovery/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_discovery@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/companies/",
+      "capability": "crm.create",
+      "success_status": 201,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/CompanyCreate",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Company",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/companies/{uid}/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Company",
+      "notes": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/crm/v1/companies/{uid}/",
+      "capability": "crm.edit",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/CompanyPatch",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Company",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/companies/{uid}/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Company",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/companies/{uid}/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Company",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/companies/actions/archive/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/companies/actions/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/companies/actions/restore/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/companies/actions/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/contacts/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/Contact"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/contacts/discovery/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_discovery@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/contacts/",
+      "capability": "crm.create",
+      "success_status": 201,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/ContactCreate",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Contact",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/contacts/{uid}/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Contact",
+      "notes": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/crm/v1/contacts/{uid}/",
+      "capability": "crm.edit",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/ContactPatch",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Contact",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/contacts/{uid}/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Contact",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/contacts/{uid}/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Contact",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/contacts/actions/archive/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/contacts/actions/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/contacts/actions/restore/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/contacts/actions/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/deals/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/Deal"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/deals/discovery/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_discovery@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/deals/",
+      "capability": "crm.create",
+      "success_status": 201,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/DealCreate",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Deal",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/deals/{uid}/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Deal",
+      "notes": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/crm/v1/deals/{uid}/",
+      "capability": "crm.edit",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/DealPatch",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Deal",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/deals/{uid}/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Deal",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/deals/{uid}/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Deal",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/deals/actions/archive/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/deals/actions/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/deals/actions/restore/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/deals/actions/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/tasks/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/Task"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/tasks/discovery/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_discovery@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tasks/",
+      "capability": "crm.create",
+      "success_status": 201,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/TaskCreate",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Task",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/tasks/{uid}/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Task",
+      "notes": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/crm/v1/tasks/{uid}/",
+      "capability": "crm.edit",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/TaskPatch",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Task",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tasks/{uid}/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Task",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tasks/{uid}/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Task",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tasks/actions/archive/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tasks/actions/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/notes/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/Note"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/notes/discovery/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_discovery@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/notes/",
+      "capability": "crm.create",
+      "success_status": 201,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/NoteCreate",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Note",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/notes/{uid}/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Note",
+      "notes": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/crm/v1/notes/{uid}/",
+      "capability": "crm.edit",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/NotePatch",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Note",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/notes/{uid}/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Note",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/notes/{uid}/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Note",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/notes/actions/archive/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/notes/actions/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/tags/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/Tag"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/tags/discovery/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_discovery@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tags/",
+      "capability": "crm.create",
+      "success_status": 201,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/TagCreate",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Tag",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/tags/{uid}/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Tag",
+      "notes": ""
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/crm/v1/tags/{uid}/",
+      "capability": "crm.edit",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/TagPatch",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Tag",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tags/{uid}/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Tag",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tags/{uid}/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Tag",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tags/actions/archive/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tags/actions/archive/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tags/actions/restore/preflight/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.bulk_action_preflight@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tags/actions/restore/",
+      "capability": "crm.archive",
+      "success_status": 200,
+      "request_schema": "command-center.bulk_action_execution@v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BulkResult",
+      "notes": "Explicit selection only, <=200 UUIDs; reauthorize and atomic gate.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tasks/{uid}/complete/",
+      "capability": "crm.edit",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Task",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/tasks/{uid}/reopen/",
+      "capability": "crm.edit",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/VersionCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Task",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/contacts/{uid}/merge/preview/",
+      "capability": "crm.merge",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/MergePreviewRequest",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/MergePreview",
+      "notes": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/contacts/{uid}/merge/",
+      "capability": "crm.merge",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/MergeExecuteRequest",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/MergeResult",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/pipelines/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/Pipeline"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/pipelines/{uid}/board/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Board",
+      "notes": "Application-owned per-column cursor pagination; never fetch an arbitrary first 100 and imply complete board."
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/pipelines/{uid}/stages/{stage_uid}/cards/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/BoardColumn",
+      "notes": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/deals/{uid}/move/",
+      "capability": "crm.edit",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/MoveDeal",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/MoveResult",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/stages/",
+      "capability": "crm.configure",
+      "success_status": 201,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/StageCreateCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Stage",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/crm/v1/stages/{uid}/",
+      "capability": "crm.configure",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/StagePatchCommand",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Stage",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/pipelines/{uid}/reorder-stages/",
+      "capability": "crm.configure",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/ReorderStages",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/Board",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/activity/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/Activity"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/activity/discovery/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_discovery@v1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/source-connections/",
+      "capability": "crm.transfer.import",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/SourceConnection"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/source-connections/",
+      "capability": "crm.transfer.import",
+      "success_status": 201,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/SourceConnectionCreate",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/SourceConnection",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/transfers/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "Only jobs visible to caller; import/export capabilities determine actions.",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferSummary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/transfers/discovery/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_discovery@v1"
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/imports/",
+      "capability": "crm.transfer.import",
+      "success_status": 201,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/CreateImport",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferSummary",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/imports/{uid}/file/",
+      "capability": "crm.transfer.import",
+      "success_status": 200,
+      "request_schema": "multipart/form-data: file",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferSummary",
+      "notes": "20 MiB default; server computes byte digest. A failed upload restarts from the beginning into the same uncommitted job."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/crm/v1/imports/{uid}/mapping/",
+      "capability": "crm.transfer.import",
+      "success_status": 200,
+      "request_schema": "urn:mainsequence:crm:import-mapping:v1",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferSummary",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/imports/{uid}/validate/",
+      "capability": "crm.transfer.import",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferPlan",
+      "notes": "Deterministic validation, no live CRM row changes; same input is safe to repeat."
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/imports/{uid}/plan/",
+      "capability": "crm.transfer.import",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferPlan",
+      "notes": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/imports/{uid}/commit/",
+      "capability": "crm.transfer.import",
+      "success_status": 202,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/ImportCommitRequest",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferSummary",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/transfers/{uid}/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferSummary",
+      "notes": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/transfers/{uid}/issues/",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": null,
+      "notes": "",
+      "canonical_contract": "command-center.resource_collection@v1",
+      "item_schema": "urn:mainsequence:crm:domain:v1#/$defs/ValidationIssue"
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/transfers/{uid}/errors.csv",
+      "capability": "crm.read",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "text/csv safe-formula-escaped error report",
+      "notes": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/transfers/{uid}/cancel/",
+      "capability": "crm.read",
+      "success_status": 202,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferSummary",
+      "notes": "Reauthorize job ownership + matching import/export permission, not crm.read alone.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/transfers/{uid}/retry/",
+      "capability": "crm.read",
+      "success_status": 202,
+      "request_schema": null,
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferSummary",
+      "notes": "Same sealed plan; reauthorize original transfer capability; only retry eligible rows.",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/crm/v1/exports/",
+      "capability": "crm.transfer.export",
+      "success_status": 202,
+      "request_schema": "urn:mainsequence:crm:domain:v1#/$defs/CreateExport",
+      "response_schema": "urn:mainsequence:crm:domain:v1#/$defs/TransferSummary",
+      "notes": "",
+      "requires_idempotency_key": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/crm/v1/exports/{uid}/download/",
+      "capability": "crm.transfer.export",
+      "success_status": 200,
+      "request_schema": null,
+      "response_schema": "application/json portable file OR text/csv",
+      "notes": "Only completed output with validated manifest; controlled Content-Disposition; no arbitrary remote fetch."
+    }
+  ]
+}

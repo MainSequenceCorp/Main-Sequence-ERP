@@ -1,0 +1,2 @@
+first_name,last_name,company,email_work,phone_work,has_newsletter,status,tags,first_seen,last_seen,extra_source_field
+Alex,Example,Example Instruments,alex@example.org,+43 555 0100,false,warm,"Institutional, Pilot",2025-01-01T10:00:00Z,2026-09-01T10:00:00Z,preserve-and-warn

@@ -1,0 +1,30 @@
+---
+title: Interactions
+description: Plan one customer conversation and record what happened afterward.
+audience: end-user
+pageType: feature
+---
+
+# Interactions
+
+## Open this page
+
+Select **CRM → Interactions**. Interactions are part of the core CRM and do not require the Solution Selling section. You need CRM access to view them; creating or changing one also requires the relevant access.
+
+## What you can do
+
+Record one call, meeting, workshop, or email exchange. Link it to a Company, optionally identify the primary Contact and a Deal, and keep preparation separate from what actually happened.
+
+## Common tasks
+
+Select **New interaction**, choose the Company, enter a subject, and choose the kind and status. Add a scheduled time and your objective, research notes, or discussion plan if useful. Select **Create record**. After the conversation, open the Interaction, choose **Edit**, enter when it occurred, what you learned, and agreed next steps, then select **Save changes**.
+
+A Deal is optional: you can record an introductory conversation before an opportunity exists. If you link a Deal, it must belong to the selected Company. The primary Contact is one person, not a complete attendee list.
+
+## Understand what you see
+
+**Planned**, **Completed**, and **Cancelled** describe this conversation. The objective is what you hoped to establish; outcome notes are what was discussed or learned. Next steps are what was agreed afterward. The record does not automatically change a Deal or an opportunity assessment.
+
+## If something goes wrong
+
+If the list does not load, select **Refresh**. If a save reports that the selected Deal belongs to another Company, choose the correct Company or Deal and save again. If someone else changed the record while you were editing it, review the latest version before retrying your changes.

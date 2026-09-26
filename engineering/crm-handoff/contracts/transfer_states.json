@@ -1,0 +1,65 @@
+{
+  "format": "mainsequence-crm-transfer-states@v1",
+  "transitions": {
+    "uploading": [
+      "staged",
+      "failed",
+      "cancelled"
+    ],
+    "staged": [
+      "validating",
+      "cancelled",
+      "expired"
+    ],
+    "validating": [
+      "needs_mapping",
+      "validated",
+      "failed",
+      "cancelled"
+    ],
+    "needs_mapping": [
+      "validating",
+      "cancelled",
+      "expired"
+    ],
+    "validated": [
+      "queued",
+      "validating",
+      "cancelled",
+      "expired"
+    ],
+    "queued": [
+      "running",
+      "cancelled"
+    ],
+    "running": [
+      "succeeded",
+      "partial",
+      "failed",
+      "cancelled"
+    ],
+    "partial": [
+      "queued",
+      "expired"
+    ],
+    "failed": [
+      "queued",
+      "uploading",
+      "expired"
+    ],
+    "succeeded": [
+      "expired"
+    ],
+    "cancelled": [
+      "expired"
+    ],
+    "expired": []
+  },
+  "rules": [
+    "A changed mapping or staged input invalidates plan_hash and returns to validation.",
+    "Only a sealed validated plan can be queued.",
+    "Retry from partial/failed applies only eligible failed/uncommitted rows; committed rows are not replayed blindly.",
+    "An incomplete upload may restart uploading; a partially applied job may not restart upload or change its accepted plan.",
+    "A cancelled job is final; create a new explicitly linked job for another attempt."
+  ]
+}

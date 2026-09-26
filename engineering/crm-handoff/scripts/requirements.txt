@@ -1,0 +1,3 @@
+jsonschema[format]>=4.23,<5
+referencing>=0.35,<1
+PyYAML>=6,<7

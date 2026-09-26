@@ -1,0 +1,100 @@
+# Main Sequence CRM static site
+
+## Run locally from VS Code
+
+Open this folder in VS Code, select the sole **CRM local: Vite + API + Tau**
+launch entry, and press F5. It starts the sibling FastAPI project on
+`127.0.0.1:38641`, Tau local mode on `127.0.0.1:38642`, the user guide on
+`127.0.0.1:38643`, and Vite on `127.0.0.1:38644`. Vite forwards `/api/` and
+`/extensions/` to FastAPI, `/tau/` to Tau, and `/docs/` to the guide server.
+The launcher checks that these ports are free, refreshes the API repository's
+Main Sequence sign-in, and gives the API, Tau, and Vite platform proxy the same
+user session. Stopping the launch stops all four processes.
+
+Open `http://127.0.0.1:38644/contacts` directly for local development. This
+top-level Vite page calls `/api/crm/v1/` through the same-origin proxy. It does
+not need a FastAPI release UID or a browser token. The launcher runs
+`api.crm.local:app`, which checks the local Main Sequence sign-in and supplies
+the server-verified identity. Sign in through the SDK CLI in the sibling API
+repository before launching the CRM. Tau uses Sentinel's local provider/model
+selection, `deemachine-ollama` and `qwen3.8:27b`, with its CRM tool exclusions.
+The API loads optional module activation from its persisted `config/crm.yaml`;
+both Solution Selling and Google Workspace are active there.
+`/tau/health` and `/tau/ready` on Vite expose its local health checks. The
+readiness screen reports any remaining policy, catalog, or storage setup needed
+by the API. Bootstrap selects local Tau when it is ready, with no platform
+Agent UID. The Assistant then uses the local `/tau` A2A proxy.
+The startup screen uses the same session, API connection, and readiness stages
+locally and when embedded; only the transport selected behind those stages differs.
+
+To start the same stack from a terminal, run:
+
+```bash
+cd /Users/jose/mainsequence-dev/main-sequence-workbench/projects/main-sequence-crm-5f1b0619-9997-449c-b986-36990ae49e14
+~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node scripts/dev-stack.mjs
+```
+
+Set `CRM_LOCAL_API_PORT`, `CRM_LOCAL_TAU_PORT`, `CRM_LOCAL_GUIDE_PORT`, or
+`CRM_LOCAL_SITE_PORT` only if you also need to move a dedicated port. The
+launcher passes the matching origins to Vite. The browser never receives the
+Main Sequence token.
+
+Before the first launch, run `uv sync --locked` in the sibling API repository
+and `npm ci` here. The configuration uses that API repository's `.venv` and the
+local Node 24 runtime at
+`~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node`.
+If your Node 24 installation is elsewhere, change `runtimeExecutable` in
+`.vscode/launch.json`. The single Node debug session supervises the stack;
+it does not attach Python breakpoints inside API or Tau.
+
+This registered frontend CodeRepository also has a minimal Python environment
+for the canonical `mainsequence code-repository sync` release command. The
+deployed Vite application still builds with npm; Python is not its web runtime.
+
+The production frontend is embedded in Command Center and uses its delegated
+FastAPI transport. For a local iframe protocol test, set
+`VITE_COMMAND_CENTER_PARENT_ORIGIN=http://127.0.0.1:38644` and a local test
+value for `VITE_CRM_FASTAPI_RELEASE_UID` in `.env.local`, then open
+`http://127.0.0.1:38644/test-harness.html`. That harness only tests the embed
+protocol; normal local development uses the direct Vite page above.
+
+The repository's `.mainsequence/workflows/crm-site.yaml` declares automatic
+Static Site deployment. Its build environment points to the CRM FastAPI
+release and trusts `http://localhost:5173` as the current development Command
+Center parent origin. Update that exact origin before embedding the site from a
+different Command Center host.
+
+## Assistant frontend contract
+
+The assistant UI is driven by the single CRM bootstrap response, which also
+contains readiness and active extension flags. In local mode the assistant
+object is:
+
+```json
+{
+  "assistant": {
+    "enabled": true,
+    "runtime": {"mode": "local", "base_path": "/tau"},
+    "agent_uid": null,
+    "environment_uid": null,
+    "display_name": "CRM assistant"
+  }
+}
+```
+
+In a managed release, the API resolves the Agent Card name against the current
+branch Environment and returns `runtime.mode: "platform"` with real Agent and
+Environment UUIDs. If neither runtime is available, bootstrap returns
+`enabled: false` and hides Assistant navigation.
+The frontend does not read an assistant-specific environment variable, choose
+an Agent, or expose a platform credential.
+
+The local launcher supplies `MAINSEQUENCE_ENDPOINT` and a refreshed
+`MAINSEQUENCE_ACCESS_TOKEN` to Vite from the sibling API repository's private
+`.env`. The SDK's `/__mainsequence__` development proxy attaches that token on
+the server side; never use a `VITE_` variable or browser storage for it. The
+local CRM API and this platform proxy resolve the same signed-in user.
+Deployed chat uses the Command Center iframe's
+`sendPlatformRequest` bridge. Its host must allow the AI package's platform
+routes, and the Agent runtime must allow the site's browser origin for direct
+streaming. Neither host policy nor runtime CORS is changed by this repository.

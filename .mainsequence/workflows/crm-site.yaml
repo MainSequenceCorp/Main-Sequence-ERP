@@ -1,0 +1,20 @@
+api_version: "2.3.0"
+name: crm-static-site
+resources:
+  - key: crm-site
+    kind: static_site
+    spec:
+      name: Main Sequence CRM
+      root_directory: ""
+      framework: vite
+      node_version: "24"
+      output_directory: dist
+      routing_mode: spa
+      automatic_deployment: true
+      automatic_redeployment:
+        enabled: true
+        tag_regex: null
+      revision_retention_count: 3
+      build_environment:
+        VITE_COMMAND_CENTER_PARENT_ORIGIN: http://localhost:5173
+        VITE_CRM_FASTAPI_RELEASE_UID: e3cfd6ae-8fd1-4060-9a55-efb0ca9768b8
