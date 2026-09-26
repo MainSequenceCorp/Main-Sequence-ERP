@@ -9,7 +9,8 @@ launch entry, and press F5. It starts the sibling FastAPI project on
 `/extensions/` to FastAPI, `/tau/` to Tau, and `/docs/` to the guide server.
 The launcher checks that these ports are free, refreshes the API repository's
 Main Sequence sign-in, and gives the API, Tau, and Vite platform proxy the same
-user session. Stopping the launch stops all four processes.
+user session. Slow bootstrap and platform-proxy probes report warnings without
+stopping the local CRM services. Stopping the launch stops all four processes.
 
 Open `http://127.0.0.1:38644/contacts` directly for local development. This
 top-level Vite page calls `/api/crm/v1/` through the same-origin proxy. It does
@@ -37,7 +38,10 @@ cd /Users/jose/mainsequence-dev/main-sequence-workbench/projects/main-sequence-c
 Set `CRM_LOCAL_API_PORT`, `CRM_LOCAL_TAU_PORT`, `CRM_LOCAL_GUIDE_PORT`, or
 `CRM_LOCAL_SITE_PORT` only if you also need to move a dedicated port. The
 launcher passes the matching origins to Vite. The browser never receives the
-Main Sequence token.
+Main Sequence token. The launcher obtains a fresh SDK access token before
+starting, and the local Vite proxy renews it when it nears expiry. This uses
+the CLI sign-in stored on this machine; if renewal fails, sign in to Main
+Sequence again and restart the stack.
 
 Before the first launch, run `uv sync --locked` in the sibling API repository
 and `npm ci` here. The configuration uses that API repository's `.venv` and the

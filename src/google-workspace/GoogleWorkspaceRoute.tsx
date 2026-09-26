@@ -30,8 +30,17 @@ const selectClass = "cc-control cc-input";
 const message = (cause: unknown) => cause instanceof Error ? cause.message : "The Google Workspace request failed.";
 const toUtc = (local: string) => new Date(local).toISOString();
 const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+function pendingAttempt(key: string): string | null {
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(key) ?? "null") as { uid?: unknown; expiresAt?: unknown } | null;
+    if (typeof value?.uid === "string" && typeof value.expiresAt === "number" && value.expiresAt > Date.now()) return value.uid;
+  } catch { /* Ignore a stale or malformed browser value. */ }
+  window.sessionStorage.removeItem(key);
+  return null;
+}
 
 export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; bootstrap: Bootstrap; source: Source }) {
+  const attemptKey = `crm.google.oauth.attempt.${bootstrap.current_user.uid}.${source}`;
   const [connection, setConnection] = useState<Connection | null>(null);
   const [attemptUid, setAttemptUid] = useState<string | null>(null);
   const [authorizationUrl, setAuthorizationUrl] = useState<string | null>(null);
@@ -53,6 +62,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
     setConnection(result.items[0] ?? null);
   };
 
+  useEffect(() => { setAttemptUid(pendingAttempt(attemptKey)); }, [attemptKey]);
   useEffect(() => { void reloadConnection().catch(cause => setError(message(cause))); }, [api]);
   useEffect(() => {
     if (source !== "calendar" || !connection?.granted_sources.includes("calendar")) return;
@@ -69,35 +79,101 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
   useEffect(() => {
     if (!attemptUid) return;
     let active = true;
+    let inFlight = false;
+    let failures = 0;
+    let timer: number | undefined;
+    let requestController: AbortController | null = null;
+    const schedule = (delay: number) => {
+      if (active && document.visibilityState === "visible") timer = window.setTimeout(() => void poll(), delay);
+    };
     const poll = async () => {
+      if (!active || inFlight) return;
+      if (!pendingAttempt(attemptKey)) {
+        setAttemptUid(null); setAuthorizationUrl(null);
+        setError("Google authorization expired. Start again.");
+        return;
+      }
+      inFlight = true;
+      requestController = new AbortController();
       try {
-        const result = await api.request<{ status: string; completion_handle?: string }>({ path: `${EXTENSIONS_API_ROOT}/google/oauth/attempts/${attemptUid}/` });
+        const result = await api.request<{ status: string; completion_handle?: string }>({ path: `${EXTENSIONS_API_ROOT}/google/oauth/attempts/${attemptUid}/`, signal: AbortSignal.any([requestController.signal, AbortSignal.timeout(10_000)]) });
         if (!active) return;
+        failures = 0;
+        setError(null);
         if (result.status === "ready" && result.completion_handle) {
-          const connected = await api.request<Connection>({ method: "POST", path: `${EXTENSIONS_API_ROOT}/google/oauth/complete/`, body: { completion_handle: result.completion_handle } });
+          let connected: Connection | undefined;
+          try {
+            connected = await api.request<Connection>({ method: "POST", path: `${EXTENSIONS_API_ROOT}/google/oauth/complete/`, body: { completion_handle: result.completion_handle }, signal: AbortSignal.timeout(75_000) });
+          } catch {
+            // Completion may have committed before its response was lost. Read state
+            // before offering another attempt; never replay the write blindly.
+            try {
+              const current = await api.request<{ items: Connection[] }>({ path: `${EXTENSIONS_API_ROOT}/google/connections/`, signal: AbortSignal.timeout(10_000) });
+              connected = current.items.find(item => item.status === "connected" && item.granted_sources.includes(source));
+            } catch { /* The user can refresh once the local API responds. */ }
+            if (!connected && active) {
+              window.sessionStorage.removeItem(attemptKey);
+              setAttemptUid(null); setAuthorizationUrl(null);
+              setError("Google approved access, but CRM could not confirm the connection. Refresh this page before trying again.");
+            }
+          }
           if (!active) return;
-          setConnection(connected); setAttemptUid(null); setAuthorizationUrl(null);
-          setNotice(`${connected.display_email} is connected. Review source items before importing.`);
+          if (connected) {
+            window.sessionStorage.removeItem(attemptKey);
+            setConnection(connected); setAttemptUid(null); setAuthorizationUrl(null);
+            setNotice(`${connected.display_email} is connected. Review source items before importing.`);
+          }
+        } else if (result.status === "completed") {
+          await reloadConnection();
+          if (!active) return;
+          window.sessionStorage.removeItem(attemptKey);
+          setAttemptUid(null); setAuthorizationUrl(null);
         } else if (result.status === "expired") {
+          window.sessionStorage.removeItem(attemptKey);
           setAttemptUid(null); setAuthorizationUrl(null);
           setError("Google authorization expired. Start again.");
         } else if (result.status === "failed") {
+          window.sessionStorage.removeItem(attemptKey);
           setAttemptUid(null); setAuthorizationUrl(null);
           setError("Google authorization did not finish. Start again.");
         }
-      } catch (cause) { if (active) { setAttemptUid(null); setError(message(cause)); } }
+      } catch {
+        failures++;
+        if (active && document.visibilityState === "visible") setError("CRM API is temporarily unavailable. Retrying the Google connection…");
+      } finally {
+        requestController = null;
+        inFlight = false;
+        schedule(Math.min(5_000 * 2 ** failures, 30_000));
+      }
     };
-    void poll();
-    const timer = window.setInterval(() => void poll(), 2000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [api, attemptUid]);
+    const onVisibilityChange = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState === "visible") schedule(0);
+      else requestController?.abort();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    onVisibilityChange();
+    return () => { active = false; window.clearTimeout(timer); requestController?.abort(); document.removeEventListener("visibilitychange", onVisibilityChange); };
+  }, [api, attemptUid, attemptKey]);
 
   const start = async () => {
-    setBusy(true); setError(null); setNotice(null);
+    const authorizationWindow = window.open("about:blank", "_blank");
+    const timeout = AbortSignal.timeout(75_000);
+    if (authorizationWindow) {
+      authorizationWindow.opener = null;
+      authorizationWindow.document.title = "Connecting Google Workspace";
+      authorizationWindow.document.body.textContent = "Waiting for the CRM API to prepare Google authorization…";
+    }
+    setBusy(true); setError(null); setNotice(null); setAuthorizationUrl(null);
     try {
-      const result = await api.request<{ authorization_url: string; attempt_uid: string }>({ method: "POST", path: `${EXTENSIONS_API_ROOT}/google/oauth/start/`, body: { source } });
+      const result = await api.request<{ authorization_url: string; attempt_uid: string }>({ method: "POST", path: `${EXTENSIONS_API_ROOT}/google/oauth/start/`, body: { source }, signal: timeout });
+      window.sessionStorage.setItem(attemptKey, JSON.stringify({ uid: result.attempt_uid, expiresAt: Date.now() + 600_000 }));
       setAuthorizationUrl(result.authorization_url); setAttemptUid(result.attempt_uid);
-    } catch (cause) { setError(message(cause)); } finally { setBusy(false); }
+      if (authorizationWindow) authorizationWindow.location.replace(result.authorization_url);
+    } catch (cause) {
+      authorizationWindow?.close();
+      setError(timeout.aborted ? "The CRM API did not respond. Check the local Main Sequence sign-in and API connection, then try again." : message(cause));
+    } finally { setBusy(false); }
   };
 
   const disconnect = async () => {
@@ -161,8 +237,8 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
     <ApplicationPageStack>
       <ApplicationCard header={<div className="card-heading"><h2>Google account</h2><p>Google grants read access to your account. CRM access remains controlled by Main Sequence.</p></div>}>
         <p>{connection?.status === "connected" ? `Connected: ${connection.display_email}` : connection?.status === "reauthorization_required" ? "Google access expired. Reconnect this account." : "No Google account connected."}</p>
-        {!granted ? <Button disabled={busy} onClick={() => void start()} variant="primary">Connect {sourceLabels[source]}</Button> : null}
-        {authorizationUrl ? <p><a href={authorizationUrl} rel="noopener noreferrer" target="_blank">Open Google authorization in a new tab</a>. After approval, return here; this page will finish the connection.</p> : null}
+        {!granted ? <Button disabled={busy || !!attemptUid} onClick={() => void start()} variant="primary">{busy ? "Preparing Google authorization…" : `Connect ${sourceLabels[source]}`}</Button> : null}
+        {authorizationUrl ? <p>Google authorization opens in a new tab. If it did not open, <a href={authorizationUrl} rel="noopener noreferrer" target="_blank">open it here</a>. After approval, return here; this page will finish the connection.</p> : null}
         {attemptUid ? <p role="status">Waiting for Google authorization. The link expires after 10 minutes.</p> : null}
         {connection?.status === "connected" ? <Button disabled={busy} onClick={() => void disconnect()} variant="secondary">Disconnect Google account</Button> : null}
       </ApplicationCard>

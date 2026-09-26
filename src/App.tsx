@@ -24,6 +24,15 @@ const allowLoopbackParent = import.meta.env.DEV || import.meta.env.VITE_ALLOW_LO
 const releaseUid = import.meta.env.VITE_CRM_FASTAPI_RELEASE_UID as string | undefined;
 const localDevelopment = import.meta.env.DEV && window.parent === window;
 
+function CurrentUserIndicator({ name }: { name: string }) {
+  return <div className="crm-current-user-indicator">
+    <div className="crm-current-user-indicator__badge">
+      <span>Signed in as</span>
+      <strong title={name}>{name}</strong>
+    </div>
+  </div>;
+}
+
 function usePath() {
   const getLocation = () => window.location.pathname + window.location.search + window.location.hash;
   const [location, setLocation] = useState(getLocation);
@@ -177,6 +186,7 @@ export default function App() {
     navigate(href);
   };
 
+  const pageWithIdentity = (page: ReactNode) => <><CurrentUserIndicator name={ready.bootstrap.current_user.display_name} />{page}</>;
   const renderShell = (page: ReactNode) => solutionSellingEnabled || googleWorkspaceEnabled ? <ApplicationNavigationShell
     activeApplicationId={path.startsWith("/solution-selling") ? "solution-selling" : path.startsWith("/google-workspace") ? "google-workspace" : "crm"}
     activeDestinationId={activeDestinationId}
@@ -191,7 +201,7 @@ export default function App() {
     openApplicationId={openApplicationId}
     overlayTrigger="floating"
     presentation="auto"
-  >{page}</ApplicationNavigationShell> : <ApplicationNavigationPanelShell
+  >{pageWithIdentity(page)}</ApplicationNavigationShell> : <ApplicationNavigationPanelShell
     activeDestinationId={activeDestinationId}
     application={application}
     ariaLabel="CRM navigation"
@@ -199,7 +209,7 @@ export default function App() {
     onMenuOpenChange={setMenuOpen}
     onNavigate={intent => onNavigate(intent.destinationId)}
     presentation="auto"
-  >{page}</ApplicationNavigationPanelShell>;
+  >{pageWithIdentity(page)}</ApplicationNavigationPanelShell>;
 
   if (assistantConfig) return <Suspense fallback={renderShell(<main className="crm-assistant-unavailable" role="status">Preparing assistant…</main>)}><AssistantExperience
     key={`${ready.bootstrap.current_user.uid}:${assistantConfig.mode}:${assistantConfig.mode === "platform" ? assistantConfig.agentUid : assistantConfig.basePath}`}

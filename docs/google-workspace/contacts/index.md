@@ -17,7 +17,7 @@ Connect your Google account with read access to saved Contacts, preview up to 50
 
 ## Common tasks
 
-Select **Connect Google Contacts** if the source is not yet authorized. Open the Google authorization link in a new tab, approve access, and return to CRM. Select **Preview selected source**. Each result starts at **Skip**. Choose **Create contact** or **Link existing Contact** when appropriate, then select **Apply choice** for that person. Check the proposed match before linking.
+Select **Connect Google Contacts** if the source is not yet authorized. Google authorization opens in a new tab; use the fallback link if needed. Approve access and return to CRM. Select **Preview selected source**. Each result starts at **Skip**. Choose **Create contact** or **Link existing Contact** when appropriate, then select **Apply choice** for that person. Check the proposed match before linking.
 
 ## Understand what you see
 
@@ -25,4 +25,4 @@ An existing source link means the Google person is already connected to a CRM Co
 
 ## If something goes wrong
 
-If **Connect** reports that the integration is not configured, ask your CRM operator to follow [Set up Google access](../set-up-google-access.md). If authorization expires or fails, start it again. If a preview expires, load it again before applying a choice. Edit an already linked Contact in the normal CRM Contact editor.
+If **Connect** reports that the integration is not configured, ask your CRM operator to follow [Set up Google access](../set-up-google-access.md). If the preparation tab closes and CRM reports that its API did not respond, the local Main Sequence sign-in or API connection needs attention; Google authorization has not started. After Google approval, return to the CRM tab. CRM checks the pending connection while that tab is visible, slowing its retries if the API becomes unavailable. Refreshing the same browser tab resumes that check for up to ten minutes; it does not ask for Google consent again. If CRM cannot confirm the final connection, refresh the page to check whether it was saved before trying again. If authorization expires or fails, start it again. If a preview expires, load it again before applying a choice. Edit an already linked Contact in the normal CRM Contact editor.

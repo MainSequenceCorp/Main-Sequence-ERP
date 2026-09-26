@@ -64,9 +64,9 @@ function start(name, command, args, cwd, env) {
   return child;
 }
 
-async function runOnce(name, command, args, cwd) {
+async function runOnce(name, command, args, cwd, env = process.env) {
   await new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, stdio: "ignore" });
+    const child = spawn(command, args, { cwd, env, stdio: "ignore" });
     child.once("error", reject);
     child.once("exit", code => code === 0 ? resolve() : reject(new Error(`${name} failed (exit ${code}); check the local sign-in and repository setup.`)));
   });
@@ -98,9 +98,15 @@ try {
   await Promise.all(Object.entries(ports).map(([name, port]) => assertPortFree(name, port)));
   await Promise.all([access(apiPython), access(mainsequence), access(path.join(siteRoot, "node_modules/vite/bin/vite.js"))]);
 
-  // Refresh the SDK user session before passing credentials to either server.
+  // Obtain a new access JWT first. The CLI's refresh-token command copies its
+  // current session token into .env, which may otherwise be about to expire.
+  const signInEnv = { ...process.env };
+  delete signInEnv.MAINSEQUENCE_ACCESS_TOKEN;
+  delete signInEnv.MAINSEQUENCE_REFRESH_TOKEN;
+  await runOnce("Main Sequence local sign-in renewal", apiPython,
+    ["-c", "from mainsequence.cli.api import refresh_access; refresh_access()"], apiRoot, signInEnv);
   await runOnce("Main Sequence local sign-in refresh", mainsequence,
-    ["code-repository", "refresh-token", "--path", apiRoot], apiRoot);
+    ["code-repository", "refresh-token", "--path", apiRoot], apiRoot, signInEnv);
   const apiEnv = parseEnv(await readFile(path.join(apiRoot, ".env"), "utf8"));
   for (const name of ["MAINSEQUENCE_ACCESS_TOKEN", "MAINSEQUENCE_REFRESH_TOKEN"]) {
     if (!apiEnv[name]) throw new Error(`The API .env is missing ${name}; sign in with the Main Sequence SDK CLI.`);
@@ -146,16 +152,26 @@ try {
   const site = start("CRM Vite", process.execPath,
     ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(ports.site), "--strictPort"], siteRoot, siteEnv);
   await waitFor("CRM Vite", `http://127.0.0.1:${ports.site}/contacts`, site);
-  const directBootstrap = await fetch(`http://127.0.0.1:${ports.api}/api/crm/v1/bootstrap/`);
-  const proxiedBootstrap = await fetch(`http://127.0.0.1:${ports.site}/api/crm/v1/bootstrap/`);
-  if (directBootstrap.status !== proxiedBootstrap.status ||
-      directBootstrap.headers.get("content-type") !== proxiedBootstrap.headers.get("content-type")) {
-    throw new Error("Vite's CRM API proxy does not match the local API response.");
+  try {
+    const proxiedBootstrap = await fetch(`http://127.0.0.1:${ports.site}/api/crm/v1/bootstrap/`,
+      { signal: AbortSignal.timeout(10000) });
+    if (proxiedBootstrap.ok) console.log(`Vite to CRM API: connected (bootstrap HTTP ${proxiedBootstrap.status})`);
+    else console.warn(`Vite to CRM API: bootstrap HTTP ${proxiedBootstrap.status}; local CRM services remain available`);
+  } catch {
+    console.warn("Vite to CRM API: bootstrap not responding yet; local CRM services remain available");
   }
-  console.log(`Vite to CRM API: connected (bootstrap HTTP ${proxiedBootstrap.status})`);
   await waitFor("Vite to Tau", `http://127.0.0.1:${ports.site}/tau/health`, site);
   await waitFor("Vite to user guide", `http://127.0.0.1:${ports.site}/docs/`, site);
-  await waitFor("Vite to Main Sequence", `http://127.0.0.1:${ports.site}/__mainsequence__/api/v1/users/me/`, site);
+  // The platform proxy is used on demand. A slow backend must not tear down
+  // the already-ready CRM API, Tau, guide, and Vite processes.
+  try {
+    const response = await fetch(`http://127.0.0.1:${ports.site}/__mainsequence__/api/v1/users/me/`,
+      { signal: AbortSignal.timeout(10000) });
+    if (response.ok) console.log("Vite to Main Sequence: connected");
+    else console.warn(`Vite to Main Sequence: HTTP ${response.status}; local CRM remains available`);
+  } catch {
+    console.warn("Vite to Main Sequence: not responding yet; local CRM remains available");
+  }
   console.log(`CRM local stack is ready: http://127.0.0.1:${ports.site}/contacts`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));

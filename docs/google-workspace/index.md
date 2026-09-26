@@ -20,7 +20,7 @@ Nothing is imported automatically. A preview expires after 15 minutes. When you 
 
 ## Choose a feature
 
-Open **Google Workspace** in CRM, then choose **Google Contacts**, **Gmail correspondents**, or **Calendar meetings** in its navigation. If that source is not authorized yet, choose **Connect**, open the Google authorization link in a new tab, select your Google account, and grant the requested access. Return to the original CRM window when the new tab says authorization is finished.
+Open **Google Workspace** in CRM, then choose **Google Contacts**, **Gmail correspondents**, or **Calendar meetings** in its navigation. If that source is not authorized yet, choose **Connect**. Google authorization opens in a new tab; use the fallback link if the browser blocks it. Select your Google account and grant the requested access. Return to the original CRM window when the new tab says authorization is finished.
 
 For Gmail, enter a query and a date range of at most 90 days. For Calendar, choose a calendar and a date range of at most 90 days. Select **Preview selected source**. Each item starts at **Skip**; deliberately choose **Create**, **Link**, or **Update linked meeting** where offered, then apply that item’s choice. A meeting needs a CRM Company. An ambiguous Contact match needs your selection.
 

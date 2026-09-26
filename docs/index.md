@@ -10,6 +10,8 @@ slug: /
 
 Use this guide to find CRM features, complete common tasks, and understand the results you see on
 screen. Select **Help** at the bottom of the CRM navigation to return here from any CRM work area.
+The name at the upper right of CRM shows the Main Sequence user currently signed in. It stays
+visible as you move between CRM pages and disappears while CRM reconnects to a new session.
 
 ## Find a feature
 
