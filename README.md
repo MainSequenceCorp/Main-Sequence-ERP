@@ -27,6 +27,8 @@ by the API. Bootstrap selects local Tau when it is ready, with no platform
 Agent UID. The Assistant then uses the local `/tau` A2A proxy.
 The startup screen uses the same session, API connection, and readiness stages
 locally and when embedded; only the transport selected behind those stages differs.
+In local mode, a stalled bootstrap shows a retry action after 45 seconds so a
+slow Main Sequence dependency cannot leave the page loading indefinitely.
 
 To start the same stack from a terminal, run:
 

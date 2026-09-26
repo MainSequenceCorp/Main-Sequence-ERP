@@ -113,7 +113,10 @@ export default function App() {
       for (let index = 0; index < maxAttempts; index++) {
         try {
           setGate("readiness");
-          const bootstrap = await api.request<Bootstrap>({ path: `${API_ROOT}/bootstrap/`, signal: controller.signal });
+          const bootstrapSignal = localDevelopment
+            ? AbortSignal.any([controller.signal, AbortSignal.timeout(45_000)])
+            : controller.signal;
+          const bootstrap = await api.request<Bootstrap>({ path: `${API_ROOT}/bootstrap/`, signal: bootstrapSignal });
           if (bootstrap.readiness.status !== "ready") throw new CrmApiError("CRM dependencies are not ready.", 503);
           if (!bootstrap.capabilities.includes("crm.read")) throw new Error("The CRM bootstrap response does not permit access.");
           if (controller.signal.aborted) return;
@@ -121,6 +124,10 @@ export default function App() {
           return;
         } catch (cause) {
           if (controller.signal.aborted) return;
+          if (localDevelopment && cause instanceof DOMException && cause.name === "TimeoutError") {
+            setError("The CRM API did not finish its Main Sequence readiness check. Check the local backend, then retry.");
+            return;
+          }
           const transient = cause instanceof CrmApiError
             ? (localDevelopment ? cause.status >= 500 : [502, 503, 504].includes(cause.status))
             : localDevelopment && cause instanceof TypeError;
