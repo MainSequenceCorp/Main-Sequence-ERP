@@ -316,6 +316,30 @@ body {
   background: color-mix(in srgb, var(--foreground) 40%, transparent);
 }
 
+.crm-quick-add-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--application-card-grid-gap);
+  margin-top: var(--application-card-grid-gap);
+}
+
+.google-candidate {
+  padding-block: var(--application-card-grid-gap);
+  border-bottom: 1px solid var(--border);
+}
+
+.google-candidate__name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .solution-matrix section,
 .solution-matrix-summary section {
   min-width: 0;

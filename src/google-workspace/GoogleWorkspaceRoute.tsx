@@ -3,6 +3,7 @@ import { Button, Field, Input } from "@dev-mainsequence/command-center-sdk/contr
 import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { API_ROOT, EXTENSIONS_API_ROOT, type CrmApi } from "../api";
 import type { Bootstrap } from "../models";
+import { QuickAddModal } from "../crm-records/QuickAddModal";
 
 type Source = "contacts" | "gmail" | "calendar";
 type Action = "create" | "link" | "update" | "skip";
@@ -10,6 +11,7 @@ interface Connection { uid: string; display_email: string; granted_sources: Sour
 interface Candidate {
   source: Source;
   first_name?: string | null; last_name?: string | null; email?: string | null;
+  emails?: string[]; phones?: string[];
   subject?: string; scheduled_at?: string; end_at?: string | null; time_zone?: string | null;
   organizer?: string | null; attendees?: (string | null)[]; status?: string;
 }
@@ -24,12 +26,31 @@ interface PreviewItem {
 }
 interface PreviewResult { items: PreviewItem[]; next_page_token: string | null }
 interface Calendar { id: string; summary: string; primary: boolean }
+interface ContactFields {
+  first_name: string | null; last_name: string | null; title: string | null;
+  emails: { email: string; type: "other" }[];
+  phones: { number: string; type: "other" }[];
+}
 
 const sourceLabels: Record<Source, string> = { contacts: "Google Contacts", gmail: "Gmail correspondents", calendar: "Calendar meetings" };
 const selectClass = "cc-control cc-input";
 const message = (cause: unknown) => cause instanceof Error ? cause.message : "The Google Workspace request failed.";
 const toUtc = (local: string) => new Date(local).toISOString();
 const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+// CrmApi is scoped to one signed-in CRM session. Share this read across source
+// pages and React development remounts without sharing it across users.
+const connectionReads = new WeakMap<CrmApi, Promise<Connection | null>>();
+function connectionFor(api: CrmApi, refresh = false): Promise<Connection | null> {
+  if (refresh) connectionReads.delete(api);
+  let read = connectionReads.get(api);
+  if (!read) {
+    read = api.request<{ items: Connection[] }>({ path: `${EXTENSIONS_API_ROOT}/google/connections/` })
+      .then(result => result.items[0] ?? null)
+      .catch(cause => { connectionReads.delete(api); throw cause; });
+    connectionReads.set(api, read);
+  }
+  return read;
+}
 function pendingAttempt(key: string): string | null {
   try {
     const value = JSON.parse(window.sessionStorage.getItem(key) ?? "null") as { uid?: unknown; expiresAt?: unknown } | null;
@@ -39,10 +60,65 @@ function pendingAttempt(key: string): string | null {
   return null;
 }
 
+function ContactCreateModal({ candidate, busy, error, onClose, onSave }: {
+  candidate: Candidate; busy: boolean; error: string | null; onClose: () => void;
+  onSave: (fields: ContactFields) => Promise<boolean>;
+}) {
+  const [firstName, setFirstName] = useState(candidate.first_name ?? "");
+  const [lastName, setLastName] = useState(candidate.last_name ?? "");
+  const [title, setTitle] = useState("");
+  const [emails, setEmails] = useState<string[]>(candidate.emails?.length ? candidate.emails : candidate.email ? [candidate.email] : []);
+  const [phones, setPhones] = useState<string[]>(candidate.phones ?? []);
+  const [validation, setValidation] = useState<string | null>(null);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const cleanedEmails = emails.map(value => value.trim()).filter(Boolean);
+    const cleanedPhones = phones.map(value => value.trim()).filter(Boolean);
+    if (!firstName.trim() && !lastName.trim() && !cleanedEmails.length) {
+      setValidation("Enter a name or at least one email address."); return;
+    }
+    if (new Set(cleanedEmails.map(value => value.toLowerCase())).size !== cleanedEmails.length) {
+      setValidation("Contact email addresses must be unique."); return;
+    }
+    setValidation(null);
+    const saved = await onSave({
+      first_name: firstName.trim() || null, last_name: lastName.trim() || null, title: title.trim() || null,
+      emails: cleanedEmails.map(email => ({ email, type: "other" })),
+      phones: cleanedPhones.map(number => ({ number, type: "other" })),
+    });
+    if (saved) onClose();
+  };
+  return <QuickAddModal onClose={onClose}>
+    <form onSubmit={event => void submit(event)}>
+      <h2 id="crm-quick-add-heading">Create CRM Contact</h2>
+      <p>Review the Google details before saving this Contact to CRM.</p>
+      {validation || error ? <p role="alert">{validation || error}</p> : null}
+      <Field label="First name"><Input value={firstName} maxLength={255} onChange={event => setFirstName(event.target.value)} /></Field>
+      <Field label="Last name"><Input value={lastName} maxLength={255} onChange={event => setLastName(event.target.value)} /></Field>
+      <Field label="Title"><Input value={title} maxLength={255} onChange={event => setTitle(event.target.value)} /></Field>
+      {emails.map((email, index) => <Field label={`Email ${index + 1}`} key={`email-${index}`}>
+        <Input type="email" value={email} onChange={event => setEmails(current => current.map((value, at) => at === index ? event.target.value : value))} />
+        <Button type="button" variant="secondary" onClick={() => setEmails(current => current.filter((_, at) => at !== index))}>Remove email</Button>
+      </Field>)}
+      <Button type="button" variant="secondary" onClick={() => setEmails(current => [...current, ""])}>Add email</Button>
+      {phones.map((phone, index) => <Field label={`Phone ${index + 1}`} key={`phone-${index}`}>
+        <Input value={phone} maxLength={100} onChange={event => setPhones(current => current.map((value, at) => at === index ? event.target.value : value))} />
+        <Button type="button" variant="secondary" onClick={() => setPhones(current => current.filter((_, at) => at !== index))}>Remove phone</Button>
+      </Field>)}
+      <Button type="button" variant="secondary" onClick={() => setPhones(current => [...current, ""])}>Add phone</Button>
+      <div className="crm-quick-add-actions">
+        <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={busy}>{busy ? "Creating Contact…" : "Create Contact"}</Button>
+      </div>
+    </form>
+  </QuickAddModal>;
+}
+
 export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; bootstrap: Bootstrap; source: Source }) {
   const attemptKey = `crm.google.oauth.attempt.${bootstrap.current_user.uid}.${source}`;
   const [connection, setConnection] = useState<Connection | null>(null);
   const [attemptUid, setAttemptUid] = useState<string | null>(null);
+  const [statusCheck, setStatusCheck] = useState(0);
   const [authorizationUrl, setAuthorizationUrl] = useState<string | null>(null);
   const [calendars, setCalendars] = useState<Calendar[]>([]);
   const [calendarId, setCalendarId] = useState("primary");
@@ -53,27 +129,34 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
   const [companies, setCompanies] = useState<{ uid: string; name: string }[]>([]);
   const [choices, setChoices] = useState<Record<string, { action: Action; target_uid?: string; company_uid?: string; subject?: string; status?: "planned" | "completed" | "cancelled" }>>({});
   const [rowResults, setRowResults] = useState<Record<string, string>>({});
+  const [createdTargets, setCreatedTargets] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [editingContact, setEditingContact] = useState<PreviewItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const reloadConnection = async () => {
-    const result = await api.request<{ items: Connection[] }>({ path: `${EXTENSIONS_API_ROOT}/google/connections/` });
-    setConnection(result.items[0] ?? null);
+    setConnection(await connectionFor(api, true));
   };
 
   useEffect(() => { setAttemptUid(pendingAttempt(attemptKey)); }, [attemptKey]);
-  useEffect(() => { void reloadConnection().catch(cause => setError(message(cause))); }, [api]);
+  useEffect(() => {
+    let active = true;
+    void connectionFor(api).then(value => { if (active) setConnection(value); })
+      .catch(cause => { if (active) setError(message(cause)); });
+    return () => { active = false; };
+  }, [api]);
   useEffect(() => {
     if (!attemptUid) return;
     let active = true;
     let inFlight = false;
-    let failures = 0;
     let timer: number | undefined;
     let requestController: AbortController | null = null;
-    const schedule = (delay: number) => {
-      if (active && document.visibilityState === "visible") timer = window.setTimeout(() => void poll(), delay);
+    const schedule = () => {
+      if (active && !inFlight && timer === undefined && document.visibilityState === "visible") {
+        timer = window.setTimeout(() => { timer = undefined; void poll(); }, 0);
+      }
     };
     const poll = async () => {
       if (!active || inFlight) return;
@@ -85,9 +168,8 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
       inFlight = true;
       requestController = new AbortController();
       try {
-        const result = await api.request<{ status: string; completion_handle?: string }>({ path: `${EXTENSIONS_API_ROOT}/google/oauth/attempts/${attemptUid}/`, signal: AbortSignal.any([requestController.signal, AbortSignal.timeout(10_000)]) });
+        const result = await api.request<{ status: string; completion_handle?: string }>({ path: `${EXTENSIONS_API_ROOT}/google/oauth/attempts/${attemptUid}/`, signal: AbortSignal.any([requestController.signal, AbortSignal.timeout(30_000)]) });
         if (!active) return;
-        failures = 0;
         setError(null);
         if (result.status === "ready" && result.completion_handle) {
           let connected: Connection | undefined;
@@ -109,6 +191,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
           if (!active) return;
           if (connected) {
             window.sessionStorage.removeItem(attemptKey);
+            connectionReads.set(api, Promise.resolve(connected));
             setConnection(connected); setAttemptUid(null); setAuthorizationUrl(null);
             setNotice(`${connected.display_email} is connected. Review source items before importing.`);
           }
@@ -127,23 +210,24 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
           setError("Google authorization did not finish. Start again.");
         }
       } catch (cause) {
-        failures++;
-        if (active && document.visibilityState === "visible") setError(`Google connection status failed: ${message(cause)} Retrying…`);
+        if (active && document.visibilityState === "visible") setError(`Google connection status failed: ${message(cause)} Use Check connection to try again.`);
       } finally {
         requestController = null;
         inFlight = false;
-        schedule(Math.min(5_000 * 2 ** failures, 30_000));
       }
     };
     const onVisibilityChange = () => {
       window.clearTimeout(timer);
-      if (document.visibilityState === "visible") schedule(0);
+      timer = undefined;
+      if (document.visibilityState === "visible") schedule();
       else requestController?.abort();
     };
+    const onFocus = () => schedule();
     document.addEventListener("visibilitychange", onVisibilityChange);
-    onVisibilityChange();
-    return () => { active = false; window.clearTimeout(timer); requestController?.abort(); document.removeEventListener("visibilitychange", onVisibilityChange); };
-  }, [api, attemptUid, attemptKey]);
+    window.addEventListener("focus", onFocus);
+    schedule();
+    return () => { active = false; window.clearTimeout(timer); requestController?.abort(); document.removeEventListener("visibilitychange", onVisibilityChange); window.removeEventListener("focus", onFocus); };
+  }, [api, attemptUid, attemptKey, statusCheck]);
 
   const start = async () => {
     const authorizationWindow = window.open("about:blank", "_blank");
@@ -186,7 +270,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
         ...(source === "calendar" ? { calendar_id: calendarId, time_min: toUtc(timeMin), time_max: toUtc(timeMax) } : {}),
       };
       const result = await api.request<PreviewResult>({ method: "POST", path: `${EXTENSIONS_API_ROOT}/google/preview/`, body, signal: AbortSignal.timeout(120_000) });
-      setPreview(result); setChoices({}); setRowResults({});
+      setPreview(result); setChoices({}); setRowResults({}); setCreatedTargets({});
       if (source === "calendar" && result.items.length && !companies.length) {
         try {
           const companyResult = await api.request<{ items: { uid: string; name: string }[] }>({ path: `${API_ROOT}/companies/`, query: { page_index: 0, page_size: 100 } });
@@ -208,12 +292,12 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
     setChoices(current => ({ ...current, [key]: { ...(current[key] ?? { action: "skip" }), ...change } }));
   };
 
-  const commit = async (item: PreviewItem) => {
+  const commit = async (item: PreviewItem, action?: Action, contactFields?: ContactFields): Promise<boolean> => {
     const key = item.preview_token;
-    const choice = choices[key] ?? { action: "skip" as const };
-    if (choice.action === "skip") { setRowResults(current => ({ ...current, [key]: "Skipped" })); return; }
-    if (choice.action === "link" && !choice.target_uid) { setError("Choose a matching CRM Contact to link."); return; }
-    if (item.candidate.source === "calendar" && choice.action !== "link" && !choice.company_uid && !item.existing_company_uid) { setError("Choose a CRM Company for this meeting."); return; }
+    const choice = { ...(choices[key] ?? { action: "skip" as Action }), ...(action ? { action } : {}) };
+    if (choice.action === "skip") { setRowResults(current => ({ ...current, [key]: "Skipped" })); return true; }
+    if (choice.action === "link" && !choice.target_uid) { setError("Choose a matching CRM Contact to link."); return false; }
+    if (item.candidate.source === "calendar" && choice.action !== "link" && !choice.company_uid && !item.existing_company_uid) { setError("Choose a CRM Company for this meeting."); return false; }
     setBusy(true); setError(null);
     try {
       const result = await api.request<{ status: string; target_uid: string }>({
@@ -227,10 +311,13 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
             subject: choice.subject || item.candidate.subject,
             status: choice.status || item.candidate.status,
           } : {}),
+          ...(contactFields ? { contact_fields: contactFields } : {}),
         },
       });
-      setRowResults(current => ({ ...current, [key]: `Imported to ${result.target_uid}` }));
-    } catch (cause) { setError(message(cause)); } finally { setBusy(false); }
+      setRowResults(current => ({ ...current, [key]: item.candidate.source === "calendar" ? "Meeting saved in CRM." : choice.action === "link" ? "Existing CRM Contact linked." : "Contact created in CRM." }));
+      setCreatedTargets(current => ({ ...current, [key]: result.target_uid }));
+      return true;
+    } catch (cause) { setError(message(cause)); return false; } finally { setBusy(false); }
   };
 
   const granted = connection?.status === "connected" && connection.granted_sources.includes(source);
@@ -244,7 +331,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
         <p>{connection?.status === "connected" ? `Connected: ${connection.display_email}` : connection?.status === "reauthorization_required" ? "Google access expired. Reconnect this account." : "No Google account connected."}</p>
         {!granted ? <Button disabled={busy || !!attemptUid} onClick={() => void start()} variant="primary">{busy ? "Preparing Google authorization…" : `Connect ${sourceLabels[source]}`}</Button> : null}
         {authorizationUrl ? <p>Google authorization opens in a new tab. If it did not open, <a href={authorizationUrl} rel="noopener noreferrer" target="_blank">open it here</a>. After approval, return here; this page will finish the connection.</p> : null}
-        {attemptUid ? <p role="status">Waiting for Google authorization. The link expires after 10 minutes.</p> : null}
+        {attemptUid ? <div><p role="status">Waiting for Google authorization. Return to this tab after approval; the link expires after 10 minutes.</p><Button disabled={busy} onClick={() => setStatusCheck(value => value + 1)} variant="secondary">Check connection</Button></div> : null}
         {connection?.status === "connected" ? <Button disabled={busy} onClick={() => void disconnect()} variant="secondary">Disconnect Google account</Button> : null}
       </ApplicationCard>
       {granted ? <ApplicationCard header={<div className="card-heading"><h2>Preview {sourceLabels[source]}</h2><p>Only selected items are copied into CRM. Imported records become visible to other authorized CRM users.</p></div>}>
@@ -260,25 +347,31 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
         </form>
         {source === "calendar" && !calendars.length ? <Button disabled={busy} onClick={() => void loadCalendars()} variant="secondary">Load my calendars</Button> : null}
       </ApplicationCard> : null}
-      {preview ? <ApplicationCard header={<div className="card-heading"><h2>Review candidates</h2><p>{preview.items.length} items on this page. Nothing is created until you apply a choice.</p></div>}>
+      {preview ? <ApplicationCard header={<div className="card-heading"><h2>Review candidates</h2><p>{preview.items.length} items on this page. Nothing is created until you save a Contact or apply a meeting choice.</p></div>}>
         {preview.items.length === 0 ? <p>No candidates in this selection.</p> : preview.items.map((item, index) => {
           const key = item.preview_token;
           const choice = choices[key] ?? { action: "skip" as Action };
           const calendar = item.candidate.source === "calendar";
           return <div className="google-candidate" key={key}>
-            <h3>{calendar ? item.candidate.subject : [item.candidate.first_name, item.candidate.last_name].filter(Boolean).join(" ") || item.candidate.email || `Contact ${index + 1}`}</h3>
+            <h3>{!calendar && !item.existing_target_uid && !rowResults[key] && canCreate
+              ? <button type="button" className="google-candidate__name" onClick={() => { setError(null); setEditingContact(item); }}>{[item.candidate.first_name, item.candidate.last_name].filter(Boolean).join(" ") || item.candidate.email || `Contact ${index + 1}`}</button>
+              : calendar ? item.candidate.subject : [item.candidate.first_name, item.candidate.last_name].filter(Boolean).join(" ") || item.candidate.email || `Contact ${index + 1}`}</h3>
             <p>{calendar ? `${item.candidate.scheduled_at} · ${item.candidate.organizer || "No organizer"} · ${item.candidate.status}` : item.candidate.email || "No email"}</p>
             {item.existing_target_uid ? <p>Already linked to CRM record {item.existing_target_uid}{item.existing_target_archived ? " (archived or unavailable)" : ""}.</p> : item.matches.length ? <p>{item.matches.length === 1 ? "One possible CRM Contact match." : "Several possible CRM Contact matches. Review before linking."}</p> : null}
-            {!rowResults[key] ? <>
+            {!rowResults[key] && !calendar ? <>
+              {!item.existing_target_uid && canCreate ? <Button disabled={busy} onClick={() => { setError(null); setEditingContact(item); }} variant="primary">Review and create Contact</Button> : null}
+              {!item.existing_target_uid && item.matches.length ? <>
+                <Field label="Existing CRM Contact"><select className={selectClass} value={choice.target_uid || ""} onChange={event => setChoice(key, { action: "link", target_uid: event.target.value })}>
+                  <option value="">Choose a match</option>{item.matches.map(match => <option value={match.uid} key={match.uid}>{match.name || match.uid}</option>)}
+                </select></Field>
+                <Button disabled={busy || !choice.target_uid} onClick={() => void commit(item, "link")} variant="secondary">Link selected Contact</Button>
+              </> : null}
+            </> : !rowResults[key] ? <>
               <Field label="Decision"><select className={selectClass} value={choice.action} onChange={event => setChoice(key, { action: event.target.value as Action })}>
                 <option value="skip">Skip</option>
-                {!item.existing_target_uid && canCreate ? <option value="create">Create {calendar ? "meeting" : "contact"}</option> : null}
-                {!item.existing_target_uid && (!calendar ? item.matches.length > 0 : false) ? <option value="link">Link existing Contact</option> : null}
+                {!item.existing_target_uid && canCreate ? <option value="create">Create meeting</option> : null}
                 {item.existing_target_uid && !item.existing_target_archived && calendar && bootstrap.capabilities.includes("crm.edit") ? <option value="update">Update linked meeting</option> : null}
               </select></Field>
-              {choice.action === "link" ? <Field label="CRM Contact"><select className={selectClass} value={choice.target_uid || ""} onChange={event => setChoice(key, { target_uid: event.target.value })}>
-                <option value="">Choose a match</option>{item.matches.map(match => <option value={match.uid} key={match.uid}>{match.name || match.uid}</option>)}
-              </select></Field> : null}
               {calendar && (choice.action === "create" || choice.action === "update") ? <>
                 <Field label="CRM Company" required><select className={selectClass} value={choice.company_uid || item.existing_company_uid || ""} onChange={event => setChoice(key, { company_uid: event.target.value })} required>
                   <option value="">Choose a Company</option>{companies.map(company => <option value={company.uid} key={company.uid}>{company.name}</option>)}
@@ -289,11 +382,12 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
                 </select></Field>
               </> : null}
               <Button disabled={busy} onClick={() => void commit(item)} variant={choice.action === "skip" ? "secondary" : "primary"}>Apply choice</Button>
-            </> : <p role="status">{rowResults[key]}</p>}
+            </> : <p role="status">{rowResults[key]} {createdTargets[key] ? <a href={`/${calendar ? "interactions" : "contacts"}/${createdTargets[key]}`}>Open in CRM</a> : null}</p>}
           </div>;
         })}
         {preview.next_page_token ? <Button disabled={busy} onClick={() => void loadPreview(undefined, preview.next_page_token!)} variant="secondary">Next source page</Button> : null}
       </ApplicationCard> : null}
     </ApplicationPageStack>
+    {editingContact ? <ContactCreateModal candidate={editingContact.candidate} busy={busy} error={error} onClose={() => setEditingContact(null)} onSave={fields => commit(editingContact, "create", fields)} /> : null}
   </ApplicationPage>;
 }
