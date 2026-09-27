@@ -377,6 +377,62 @@ body {
   border-top: 1px solid var(--border);
 }
 
+.google-preview-form {
+  --input: var(--border);
+  display: grid;
+  gap: var(--application-card-grid-gap);
+  max-width: 48rem;
+}
+
+.google-preview-form > .cc-button {
+  justify-self: start;
+}
+
+.google-gmail-guidance {
+  display: grid;
+  gap: 0.65rem;
+  padding: var(--application-card-grid-gap);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  line-height: var(--line-height-copy);
+}
+
+.google-gmail-guidance p,
+.google-result-filter p {
+  margin: 0;
+}
+
+.google-query-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.google-gmail-guidance code {
+  overflow-wrap: anywhere;
+}
+
+.google-preview-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--muted-foreground);
+}
+
+.google-result-filter {
+  --input: var(--border);
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: var(--application-card-grid-gap);
+  border-bottom: 1px solid var(--border);
+}
+
+.google-result-filter p {
+  color: var(--muted-foreground);
+  font-size: var(--font-size-body-sm);
+}
+
 @media (max-width: 35rem) {
   .google-contact-form__name {
     grid-template-columns: minmax(0, 1fr);

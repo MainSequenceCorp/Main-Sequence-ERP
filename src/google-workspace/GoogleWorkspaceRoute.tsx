@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, Field, Input } from "@dev-mainsequence/command-center-sdk/controls";
+import { ActivityIndicator } from "@dev-mainsequence/command-center-sdk/feedback";
 import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { API_ROOT, EXTENSIONS_API_ROOT, type CrmApi } from "../api";
 import type { Bootstrap } from "../models";
@@ -137,6 +138,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
   const [calendars, setCalendars] = useState<Calendar[]>([]);
   const [calendarId, setCalendarId] = useState("primary");
   const [gmailQuery, setGmailQuery] = useState("in:anywhere");
+  const [resultSearch, setResultSearch] = useState("");
   const [timeMin, setTimeMin] = useState(() => localInput(new Date(Date.now() - 7 * 86_400_000)));
   const [timeMax, setTimeMax] = useState(() => localInput(new Date()));
   const [preview, setPreview] = useState<PreviewResult | null>(null);
@@ -276,6 +278,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
   const loadPreview = async (event?: FormEvent, pageToken?: string) => {
     event?.preventDefault();
     setBusy(true); setPreviewLoading(true); setError(null); setNotice(null);
+    setPreview(null);
     try {
       const body = {
         source,
@@ -284,7 +287,7 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
         ...(source === "calendar" ? { calendar_id: calendarId, time_min: toUtc(timeMin), time_max: toUtc(timeMax) } : {}),
       };
       const result = await api.request<PreviewResult>({ method: "POST", path: `${EXTENSIONS_API_ROOT}/google/preview/`, body, signal: AbortSignal.timeout(120_000) });
-      setPreview(result); setChoices({}); setRowResults({}); setCreatedTargets({});
+      setPreview(result); setResultSearch(""); setChoices({}); setRowResults({}); setCreatedTargets({});
       if (source === "calendar" && result.items.length && !companies.length) {
         try {
           const companyResult = await api.request<{ items: { uid: string; name: string }[] }>({ path: `${API_ROOT}/companies/`, query: { page_index: 0, page_size: 100 } });
@@ -336,6 +339,13 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
 
   const granted = connection?.status === "connected" && connection.granted_sources.includes(source);
   const canCreate = bootstrap.capabilities.includes("crm.create");
+  const matchingItems = preview?.items.filter(item => {
+    if (source !== "gmail" || !resultSearch.trim()) return true;
+    const needle = resultSearch.trim().toLowerCase();
+    const name = [item.candidate.first_name, item.candidate.last_name].filter(Boolean).join(" ");
+    return [name, item.candidate.email, ...(item.candidate.emails ?? [])]
+      .some(value => value?.toLowerCase().includes(needle));
+  }) ?? [];
   return <ApplicationPage maxWidth="wide">
     <ApplicationPageHeader eyebrow="Google Workspace" title={sourceLabels[source]} description="Bring selected people and meetings into CRM after review." />
     <ApplicationPageStack>
@@ -349,20 +359,40 @@ export function GoogleWorkspaceRoute({ api, bootstrap, source }: { api: CrmApi; 
         {connection?.status === "connected" ? <Button disabled={busy} onClick={() => void disconnect()} variant="secondary">Disconnect Google account</Button> : null}
       </ApplicationCard>
       {granted ? <ApplicationCard header={<div className="card-heading"><h2>Preview {sourceLabels[source]}</h2><p>Only selected items are copied into CRM. Imported records become visible to other authorized CRM users.</p></div>}>
-        <form onSubmit={event => void loadPreview(event)}>
-          {source === "gmail" ? <Field label="Gmail search query" required><Input value={gmailQuery} maxLength={200} onChange={event => setGmailQuery(event.target.value)} required /></Field> : null}
+        <form className="google-preview-form" onSubmit={event => void loadPreview(event)}>
+          {source === "gmail" ? <>
+            <Field label="Search Gmail messages" description="Use Gmail search operators. The CRM adds the From and Until range below to your query." required>
+              <Input value={gmailQuery} maxLength={200} onChange={event => setGmailQuery(event.target.value)} required />
+            </Field>
+            <div className="google-gmail-guidance">
+              <p>Choose a starting point, then edit the query to search your mailbox:</p>
+              <div className="google-query-presets" aria-label="Gmail search examples" role="group">
+                <Button onClick={() => setGmailQuery("in:inbox")} size="small" type="button" variant="secondary">Inbox</Button>
+                <Button onClick={() => setGmailQuery("in:sent")} size="small" type="button" variant="secondary">Sent</Button>
+                <Button onClick={() => setGmailQuery("in:anywhere")} size="small" type="button" variant="secondary">Everywhere</Button>
+              </div>
+              <p>For a narrower search, try <code>from:person@example.com</code>, <code>to:person@example.com</code>, or <code>subject:proposal</code>. <code>in:anywhere</code> also includes Spam and Trash.</p>
+              <p>These operators come from <a href="https://support.google.com/mail/answer/7190?hl=en" rel="noopener noreferrer" target="_blank">Gmail search help</a>. The Gmail API supports most of the same syntax. The CRM reads names and addresses from matching messages’ From, To, and Cc headers; it does not search message bodies for people.</p>
+            </div>
+          </> : null}
           {source === "calendar" ? calendars.length ? <Field label="Calendar" required><select className={selectClass} value={calendarId} onChange={event => setCalendarId(event.target.value)} required>
             <option value="">Choose a calendar</option>{calendars.map(calendar => <option key={calendar.id} value={calendar.id}>{calendar.summary}</option>)}
           </select></Field> : <Field label="Calendar ID" description="Use primary for your main calendar, or load your calendar list." required><Input value={calendarId} onChange={event => setCalendarId(event.target.value)} required /></Field> : null}
           {source !== "contacts" ? <><Field label="From" required><Input type="datetime-local" value={timeMin} onChange={event => setTimeMin(event.target.value)} required /></Field>
             <Field label="Until" required><Input type="datetime-local" value={timeMax} onChange={event => setTimeMax(event.target.value)} required /></Field></> : null}
-          <Button disabled={busy} type="submit" variant="primary">{previewLoading ? "Loading source preview…" : "Preview selected source"}</Button>
-          {previewLoading ? <p role="status">Reading Google and checking CRM matches. This may take a moment.</p> : null}
+          <Button disabled={busy} type="submit" variant="primary">Preview selected source</Button>
+          {previewLoading ? <div className="google-preview-loading" role="status"><ActivityIndicator size="small" /><span>Reading {sourceLabels[source]} and checking CRM matches…</span></div> : null}
         </form>
         {source === "calendar" && !calendars.length ? <Button disabled={busy} onClick={() => void loadCalendars()} variant="secondary">Load my calendars</Button> : null}
       </ApplicationCard> : null}
       {preview ? <ApplicationCard header={<div className="card-heading"><h2>Review candidates</h2><p>{preview.items.length} items on this page. Nothing is created until you save a Contact or apply a meeting choice.</p></div>}>
-        {preview.items.length === 0 ? <p>No candidates in this selection.</p> : preview.items.map((item, index) => {
+        {source === "gmail" && preview.items.length ? <div className="google-result-filter">
+          <Field label="Search previewed people" description="Filters names and email addresses on this page only. To search more Gmail messages, change the query above and preview again.">
+            <Input type="search" value={resultSearch} onChange={event => setResultSearch(event.target.value)} />
+          </Field>
+          <p role="status">Showing {matchingItems.length} of {preview.items.length} people on this page.</p>
+        </div> : null}
+        {preview.items.length === 0 ? <p>No candidates in this selection.{source === "gmail" ? " Try another Gmail query or date range." : ""}</p> : matchingItems.length === 0 ? <p>No people on this page match your search. Clear the search or preview another Gmail selection.</p> : matchingItems.map((item, index) => {
           const key = item.preview_token;
           const choice = choices[key] ?? { action: "skip" as Action };
           const calendar = item.candidate.source === "calendar";
