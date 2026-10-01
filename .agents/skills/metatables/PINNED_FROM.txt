@@ -1,0 +1,7 @@
+schema=1
+library_name=mainsequence-metatable
+namespace=metatables
+pinned_version=0.1.5
+skills_path=/Users/jose/mainsequence-dev/main-sequence-workbench/worktrees-ms9/main-sequence-crm-5f1b0619-9997-449c-b986-36990ae49e14/.venv/lib/python3.13/site-packages/metatables/_client_skills
+copied_at_utc=2026-10-01T12:00:50Z
+command=metatables copy-metatables-skills
