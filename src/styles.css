@@ -354,6 +354,25 @@ body {
   color: var(--danger);
 }
 
+.google-interaction-person,
+.interaction-person {
+  display: grid;
+  gap: var(--application-card-grid-gap);
+  padding: var(--application-card-grid-gap);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.google-interaction-person h4,
+.interaction-person h3 {
+  margin: 0;
+}
+
+.google-interaction-person > button,
+.interaction-person > button {
+  justify-self: start;
+}
+
 .google-contact-form__name {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -403,10 +422,25 @@ body {
   margin: 0;
 }
 
-.google-query-presets {
+.google-query-presets,
+.google-calendar-presets {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.google-calendar-ranges {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.google-calendar-ranges > .cc-field {
+  max-width: 12rem;
+}
+
+.google-calendar-ranges p {
+  margin: 0;
+  color: var(--muted-foreground);
 }
 
 .google-gmail-guidance code {
@@ -440,8 +474,32 @@ body {
 }
 
 .google-candidate {
+  --input: var(--border);
+  display: grid;
+  gap: var(--application-card-grid-gap);
   padding-block: var(--application-card-grid-gap);
   border-bottom: 1px solid var(--border);
+}
+
+.google-candidate h3,
+.google-candidate p {
+  margin: 0;
+}
+
+.google-candidate > .cc-button {
+  justify-self: start;
+}
+
+.google-candidate__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--application-card-grid-gap);
+  margin-top: var(--application-card-grid-gap);
+}
+
+.google-candidate__actions p {
+  margin: 0;
 }
 
 .google-candidate__name {
@@ -548,18 +606,15 @@ body {
   overflow: hidden;
 }
 
-.crm-assistant-rail {
-  display: flex;
-  flex-direction: column;
+/* The rail, the launcher, and the expanded rail are Command Center AI's (ChatRail, ChatLauncher,
+   ChatPageLayout). These rules place them and style the model providers page around them. */
+.crm-assistant-page {
   min-width: 0;
   min-height: 0;
   height: 100%;
-  overflow: hidden;
-  background: var(--card);
-  border-left: 1px solid var(--border);
+  background: var(--background);
 }
 
-.crm-assistant-rail__header,
 .crm-assistant-page__header {
   display: flex;
   align-items: center;
@@ -569,139 +624,30 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
-.crm-assistant-rail__heading,
-.crm-assistant-page__title > div {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.crm-assistant-rail__heading strong,
-.crm-assistant-rail__heading span,
-.crm-assistant-page__title h1,
-.crm-assistant-page__title p {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.crm-assistant-rail__heading span,
-.crm-assistant-page__title p {
-  color: var(--muted-foreground);
-  font-size: var(--font-size-body-sm);
-}
-
-.crm-assistant-agent-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: var(--font-size-page-title);
-}
-
-.crm-assistant-agent-icon svg { width: 1.5rem; height: 1.5rem; }
-
-.crm-assistant-rail__body,
-.crm-assistant-page__thread {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.crm-assistant-launcher {
-  position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
-  z-index: 90;
-  box-shadow: var(--shadow-panel);
-}
-
-.crm-assistant-page {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  background: var(--background);
-}
-
-.crm-assistant-explorer {
-  display: flex;
-  flex: 0 0 20rem;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  background: var(--card);
-  border-right: 1px solid var(--border);
-}
-
-.crm-assistant-explorer > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.75rem;
-}
-
-.crm-assistant-explorer > header > div,
-.crm-assistant-page__actions,
-.crm-assistant-page__title {
+.crm-assistant-page__title,
+.crm-assistant-page__actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
 }
 
-.crm-assistant-explorer__search { padding: 0 0.75rem 0.75rem; }
-.crm-assistant-explorer__list { flex: 1; min-height: 0; overflow-y: auto; padding: 0.25rem 0.5rem; }
-.crm-assistant-session { display: flex; align-items: center; min-width: 0; }
-.crm-assistant-session-button { flex: 1; justify-content: flex-start; min-width: 0; text-align: left; }
-.crm-assistant-session-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.crm-assistant-session-button svg { width: 1.25rem; height: 1.25rem; flex: none; }
-.crm-assistant-context { display: grid; gap: 0.25rem; margin: 0 0.75rem 0.75rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); overflow-wrap: anywhere; }
-.crm-assistant-context span { color: var(--muted-foreground); font-size: var(--font-size-body-sm); }
-.crm-assistant-page__conversation { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .crm-assistant-page__title { flex: 1; }
+.crm-assistant-page__title > div { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .crm-assistant-page__title h1 { margin: 0; font-size: var(--font-size-page-title); }
-.crm-assistant-page__title p { margin: 0; }
-.crm-assistant-page__thread { width: min(100%, 64rem); margin-inline: auto; }
-.crm-assistant-explorer-scrim { display: none; }
+.crm-assistant-page__title p { margin: 0; color: var(--muted-foreground); font-size: var(--font-size-body-sm); }
+.crm-assistant-page__title h1,
+.crm-assistant-page__title p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crm-assistant-providers { height: 100%; min-height: 0; overflow-y: auto; }
 .crm-assistant-providers__body { padding: 1rem; }
 .crm-assistant-unavailable { padding: 2rem; }
 .crm-assistant-notice { position: fixed; right: 1rem; bottom: 1rem; z-index: 130; display: grid; gap: 0.25rem; max-width: min(24rem, calc(100vw - 2rem)); padding: 0.85rem 1rem; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-panel); }
 
-.crm-local-chat { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; }
-.crm-local-chat__turns { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem; }
-.crm-local-chat__turn { display: grid; gap: 0.25rem; max-width: 90%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); white-space: pre-wrap; overflow-wrap: anywhere; }
-.crm-local-chat__turn--user { margin-left: auto; background: var(--card); }
-.crm-local-chat__turn--agent { margin-right: auto; background: var(--background); }
-.crm-local-chat__composer { display: grid; gap: 0.5rem; padding: 1rem; border-top: 1px solid var(--border); }
-.crm-local-chat__composer textarea { width: 100%; min-height: 5rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); color: var(--foreground); font: inherit; resize: vertical; }
-.crm-local-chat__composer textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.crm-local-chat__composer button { justify-self: end; }
-
 @media (min-width: 1400px) {
   .crm-assistant-layout--rail { grid-template-columns: minmax(0, 1fr) 540px; }
-}
-
-@media (max-width: 1399px) {
-  .crm-assistant-rail { position: fixed; inset-block: 0; right: 0; z-index: 110; width: min(540px, calc(100vw - 10px)); box-shadow: var(--shadow-panel); }
-}
-
-@media (max-width: 1023px) {
-  .crm-assistant-explorer { position: fixed; inset-block: 0; left: 0; z-index: 121; width: min(20rem, calc(100vw - 3rem)); box-shadow: var(--shadow-panel); }
-  .crm-assistant-explorer-scrim { display: block; position: fixed; inset: 0; z-index: 120; background: color-mix(in srgb, var(--foreground) 35%, transparent); }
 }
 
 @media (max-width: 767px) {
   .crm-assistant-page__header { flex-wrap: wrap; }
   .crm-assistant-page__actions { width: 100%; justify-content: flex-end; }
-  .crm-assistant-agent-icon { width: 2.25rem; height: 2.25rem; }
 }

@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
+import { constants } from "node:fs";
 import { readFile, access } from "node:fs/promises";
 import net from "node:net";
+import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
@@ -9,6 +11,7 @@ const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const apiRoot = path.resolve(siteRoot, "../mainsequencecrmapi-b825d486-6f2f-42da-a79b-08e53f2fb2d5");
 const apiPython = path.join(apiRoot, ".venv/bin/python");
 const mainsequence = path.join(apiRoot, ".venv/bin/mainsequence");
+const tauCaBundle = process.env.CRM_LOCAL_TAU_CA_BUNDLE ?? path.join(homedir(), ".config/deepmachine/ca-bundle.pem");
 const ports = {
   api: Number(process.env.CRM_LOCAL_API_PORT ?? 38641),
   tau: Number(process.env.CRM_LOCAL_TAU_PORT ?? 38642),
@@ -97,6 +100,11 @@ try {
   if (new Set(Object.values(ports)).size !== 4) throw new Error("The four local ports must be distinct.");
   await Promise.all(Object.entries(ports).map(([name, port]) => assertPortFree(name, port)));
   await Promise.all([access(apiPython), access(mainsequence), access(path.join(siteRoot, "node_modules/vite/bin/vite.js"))]);
+  try {
+    await access(tauCaBundle, constants.R_OK);
+  } catch {
+    throw new Error(`Tau local CA bundle is missing or unreadable: ${tauCaBundle}. Set CRM_LOCAL_TAU_CA_BUNDLE to the trusted PEM bundle used by Sentinel.`);
+  }
 
   // Obtain a new access JWT first. The CLI's refresh-token command copies its
   // current session token into .env, which may otherwise be about to expire.
@@ -122,6 +130,7 @@ try {
     TAU_LOCAL_MODE: "true",
     TAU_LOCAL_PROVIDER: "deemachine-ollama",
     TAU_LOCAL_MODEL: "qwen3.8:27b",
+    SSL_CERT_FILE: tauCaBundle,
     TAU_EXCLUDE_BASE_TOOLS: "true",
     TAU_EXCLUDE_MAINSEQUENCE_MCP: "true",
   };

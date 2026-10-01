@@ -12,9 +12,10 @@ import { emptyMatrix, type DiagnosisMatrix, type KeyPlayerPain, type PainChainLi
 import type { ModuleRecord, ModuleResource } from "./types";
 
 type Values = Record<string, unknown>;
+type InteractionPerson = { contact_uid: string | null; email: string | null; display_name: string | null; role: "organizer" | "attendee" };
 
 const defaults: Record<ModuleResource, Values> = {
-  interactions: { company_uid: "", contact_uid: null, deal_uid: null, subject: "", kind: "call", status: "planned", scheduled_at: null, occurred_at: null, objective: null, research_notes: null, discussion_plan: null, outcome_notes: null, next_steps: null },
+  interactions: { company_uid: null, participants: [{ contact_uid: null, email: null, display_name: "", role: "attendee" }], deal_uid: null, subject: "", kind: "call", status: "planned", scheduled_at: null, occurred_at: null, objective: null, research_notes: null, discussion_plan: null, outcome_notes: null, next_steps: null },
   leads: { contact_uid: "", profile_uid: null, owner_uid: null, status: "to_contact", next_task_uid: null, notes: null },
   "prospecting-profiles": { name: "", market_context: "", role: "", potential_pain: "", likely_reasons: [], likely_impacts: [], research_guidance: null, opening_message: null, suggested_next_commitment: null, diagnosis_template: null },
   prompters: { name: "", kind: "", description: null, template: "" },
@@ -40,13 +41,18 @@ function toLocalInput(value: unknown): string {
 
 function validate(resource: ModuleResource, values: Values): string | null {
   const required: Record<ModuleResource, string[]> = {
-    interactions: ["company_uid", "subject"], leads: ["contact_uid"],
+    interactions: ["subject"], leads: ["contact_uid"],
     "prospecting-profiles": ["name", "market_context", "role", "potential_pain"],
     prompters: ["name", "kind", "template"], assessments: ["deal_uid", "company_uid"],
     diagnoses: ["interaction_uid", "contact_uid", "business_issue"],
   };
   const missing = required[resource].find(key => !asString(values[key]).trim());
   if (missing) return `Complete ${missing.replaceAll("_", " ")} before saving.`;
+  if (resource === "interactions") {
+    const people = values.participants as InteractionPerson[];
+    if (!people.length || people.some(person => !person.contact_uid && !person.email?.trim() && !person.display_name?.trim())) return "Add at least one person and identify each by Contact, email, or name.";
+    if (values.deal_uid && !values.company_uid) return "Choose the Deal's Company.";
+  }
   if (resource === "assessments") {
     const players = values.key_players as KeyPlayerPain[];
     const links = values.pain_chain as PainChainLink[];
@@ -87,6 +93,8 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
   const lines = (key: string, label: string) => <Field description="Enter one item per line." label={label}><Textarea onChange={event => set(key, event.target.value.split("\n").map(line => line.trim()).filter(Boolean))} rows={4} value={asLines(values[key]).join("\n")} /></Field>;
   const ref = (key: string, label: string, target: "contacts" | "companies" | "deals" | "tasks" | "interactions" | "prospecting-profiles" | "assessments", optionalField = false, description?: string, disabled = false) => <ReferenceField api={api} description={description} disabled={disabled} label={label} onChange={value => set(key, value ?? (optionalField ? null : ""))} optional={optionalField} resource={target} value={optional(key)} />;
   const timestamp = (key: string, label: string) => <Field label={label}><Input onChange={event => set(key, event.target.value ? new Date(event.target.value).toISOString() : null)} type="datetime-local" value={toLocalInput(values[key])} /></Field>;
+  const people = Array.isArray(values.participants) ? values.participants as InteractionPerson[] : [];
+  const setPerson = (index: number, change: Partial<InteractionPerson>) => set("participants", people.map((person, at) => at === index ? { ...person, ...change } : person));
 
   function selectDeal(uid: string | null, selected?: Record<string, unknown>) {
     setCreatedDeal(null);
@@ -122,8 +130,17 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
   <form className="solution-editor" onSubmit={submit}>
     <ApplicationCard header={<h2>{resource === "assessments" ? (record ? "Edit opportunity assessment" : "Create opportunity assessment") : (record ? "Edit record" : "New record")}</h2>}>
       {resource === "interactions" ? <>
-        {ref("company_uid", "Company", "companies")}
-        {ref("contact_uid", "Primary Contact", "contacts", true)}
+        <p>Record the people involved. A Company is optional context.</p>
+        {people.map((person, index) => <div className="interaction-person" key={index}>
+          <h3>Person {index + 1}</h3>
+          <ReferenceField api={api} label="CRM Contact" optional onChange={value => setPerson(index, { contact_uid: value })} resource="contacts" value={person.contact_uid} />
+          <Field label="Email"><Input onChange={event => setPerson(index, { email: event.target.value || null })} type="email" value={person.email ?? ""} /></Field>
+          <Field label="Name"><Input onChange={event => setPerson(index, { display_name: event.target.value || null })} value={person.display_name ?? ""} /></Field>
+          <ChoiceField label="Role" onChange={value => setPerson(index, { role: value as InteractionPerson["role"] })} options={[{ value: "organizer", label: "Organizer" }, { value: "attendee", label: "Attendee" }]} value={person.role} />
+          <Button disabled={people.length === 1} onClick={() => set("participants", people.filter((_, at) => at !== index))} type="button" variant="secondary">Remove person</Button>
+        </div>)}
+        <Button disabled={people.length >= 100} onClick={() => set("participants", [...people, { contact_uid: null, email: null, display_name: "", role: "attendee" }])} type="button" variant="secondary">Add person</Button>
+        {ref("company_uid", "Company", "companies", true, "Optional organizational context.")}
         {ref("deal_uid", "Deal", "deals", true, "Optional; the Deal must belong to the selected Company.")}
         {text("subject", "Subject", true)}
         <ChoiceField label="Kind" onChange={value => set("kind", value)} options={[{ value: "call", label: "Call" }, { value: "meeting", label: "Meeting" }, { value: "workshop", label: "Workshop" }, { value: "email", label: "Email" }]} value={get("kind")} />

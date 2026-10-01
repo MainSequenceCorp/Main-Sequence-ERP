@@ -102,7 +102,7 @@ const sidebars = {
         {
           "type": "doc",
           "id": "google-workspace/calendar/index",
-          "label": "Calendar meetings"
+          "label": "Calendar events"
         }
       ]
     },

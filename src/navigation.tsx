@@ -69,7 +69,7 @@ export function buildGoogleWorkspaceApplication() {
   const destinations: NavigationDestinationDefinition[] = [
     { id: "google-workspace.contacts", label: "Google Contacts", description: "Review saved Google Contacts", href: "/google-workspace/contacts", icon: PeopleIcon },
     { id: "google-workspace.gmail", label: "Gmail correspondents", description: "Review people from selected message headers", href: "/google-workspace/gmail", icon: PeopleIcon },
-    { id: "google-workspace.calendar", label: "Calendar meetings", description: "Review Google Calendar events", href: "/google-workspace/calendar", icon: ActivityIcon },
+    { id: "google-workspace.calendar", label: "Calendar events", description: "Review events for CRM Interactions", href: "/google-workspace/calendar", icon: ActivityIcon },
   ];
   return defineNavigationApplication({ id: "google-workspace", label: "Google Workspace", description: "User-authorized imports", href: "/google-workspace/contacts", icon: TransferIcon, defaultDestinationId: "google-workspace.contacts", subApplications: [{ id: "google-workspace.main", label: "Google Workspace", destinations }] });
 }

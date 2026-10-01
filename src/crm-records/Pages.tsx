@@ -30,6 +30,9 @@ const field = (item: ModuleRecord, key: string): string => {
 };
 const date = (value: unknown): string => typeof value === "string" && value ? new Date(value).toLocaleString() : "—";
 const short = (value: string) => value.length > 16 ? `${value.slice(0, 8)}…` : value;
+type Person = { contact_uid?: string | null; email?: string | null; display_name?: string | null; role?: string };
+const people = (item: ModuleRecord): Person[] => Array.isArray(raw(item).participants) ? raw(item).participants as Person[] : [];
+const personLabel = (person: Person): string => person.display_name || person.email || (person.contact_uid ? `Contact ${short(person.contact_uid)}` : "Unknown person");
 
 function title(resource: ModuleResource, item: ModuleRecord): string {
   return resource === "interactions" ? field(item, "subject")
@@ -43,7 +46,7 @@ function columns(resource: ModuleResource): ResourceApplicationDefinition<Module
   const identity = { id: "identity", header: descriptions[resource].singular, importance: "primary" as const, renderCell: (item: ModuleRecord) => <ResourceIconLabelCell label={title(resource, item)} /> };
   const updated = { id: "updated", header: "Updated", importance: "tertiary" as const, renderCell: (item: ModuleRecord) => date(item.updated_at) };
   switch (resource) {
-    case "interactions": return [identity, { id: "company", header: "Company", importance: "secondary", renderCell: item => short(field(item, "company_uid")) }, { id: "kind", header: "Kind", importance: "secondary", getValue: item => field(item, "kind") }, { id: "status", header: "Status", importance: "secondary", renderCell: item => <ResourceStatusCell label={field(item, "status")} /> }, { id: "scheduled", header: "Scheduled", importance: "tertiary", renderCell: item => date(raw(item).scheduled_at) }];
+    case "interactions": return [identity, { id: "people", header: "People", importance: "secondary", renderCell: item => people(item).map(personLabel).join(", ") || "—" }, { id: "kind", header: "Kind", importance: "secondary", getValue: item => field(item, "kind") }, { id: "status", header: "Status", importance: "secondary", renderCell: item => <ResourceStatusCell label={field(item, "status")} /> }, { id: "scheduled", header: "Scheduled", importance: "tertiary", renderCell: item => date(raw(item).scheduled_at) }];
     case "leads": return [identity, { id: "status", header: "Status", importance: "secondary", renderCell: item => <ResourceStatusCell label={field(item, "status").replaceAll("_", " ")} /> }, { id: "next-task", header: "Next Task", importance: "secondary", renderCell: item => field(item, "next_task_uid") === "—" ? "No next action" : short(field(item, "next_task_uid")) }, updated];
     case "prospecting-profiles": return [identity, { id: "role", header: "Role", importance: "secondary", getValue: item => field(item, "role") }, { id: "market", header: "Market context", importance: "secondary", getValue: item => field(item, "market_context") }, { id: "pain", header: "Potential pain", importance: "tertiary", getValue: item => field(item, "potential_pain") }];
     case "prompters": return [identity, { id: "kind", header: "Kind", importance: "secondary", getValue: item => field(item, "kind") }, updated];
@@ -74,8 +77,8 @@ function MatrixSummary({ matrix }: { matrix: DiagnosisMatrix }) {
 function Overview({ item, resource, navigate }: { item: ModuleRecord; resource: ModuleResource; navigate: Navigate }) {
   const data = raw(item);
   if (resource === "interactions") return <div className="solution-overview"><dl>
-    <Fact label="Company" value={<RecordLink href="/companies" label="Company" navigate={navigate} uid={data.company_uid as string} />} />
-    <Fact label="Primary Contact" value={<RecordLink href="/contacts" label="Contact" navigate={navigate} uid={data.contact_uid as string | null} />} />
+    <Fact label="People" value={people(item).length ? <ul>{people(item).map((person, index) => <li key={index}>{person.contact_uid ? <RecordLink href="/contacts" label={personLabel(person)} navigate={navigate} uid={person.contact_uid} /> : personLabel(person)}{person.role === "organizer" ? " · Organizer" : ""}</li>)}</ul> : "No people recorded"} />
+    <Fact label="Company" value={<RecordLink href="/companies" label="Company" navigate={navigate} uid={data.company_uid as string | null} />} />
     <Fact label="Deal" value={<RecordLink href="/deals" label="Deal" navigate={navigate} uid={data.deal_uid as string | null} />} />
     <Fact label="Kind" value={field(item, "kind")} /><Fact label="Status" value={field(item, "status")} />
     <Fact label="Scheduled" value={date(data.scheduled_at)} /><Fact label="Occurred" value={date(data.occurred_at)} />

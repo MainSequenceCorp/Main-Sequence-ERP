@@ -4,10 +4,11 @@ import { ApplicationCard } from "@dev-mainsequence/command-center-sdk/layout";
 import { API_ROOT, type CrmApi } from "../api";
 import type { Company } from "../models";
 
-export function QuickCompanyForm({ api, onCreated, onCancel }: {
+export function QuickCompanyForm({ api, onCreated, onCancel, returnTo = "Deal" }: {
   api: CrmApi;
   onCreated: (company: Company) => void;
   onCancel: () => void;
+  returnTo?: string;
 }) {
   const [name, setName] = useState("");
   const [pending, setPending] = useState(false);
@@ -29,10 +30,10 @@ export function QuickCompanyForm({ api, onCreated, onCancel }: {
 
   return <form className="solution-editor" onSubmit={submit}>
     <ApplicationCard header={<h2 id="crm-quick-add-heading">Quick add Company</h2>}>
-      <p>Create the Company first, then return to the Deal you were preparing. The Deal is not saved yet.</p>
+      <p>Create the Company first, then return to the {returnTo} you were preparing. The {returnTo} is not saved yet.</p>
       <Field label="Company name" required><Input autoFocus maxLength={255} onChange={event => setName(event.target.value)} required value={name} /></Field>
       {error ? <p role="alert">{error}</p> : null}
     </ApplicationCard>
-    <div className="solution-editor__actions"><Button disabled={pending} onClick={onCancel} type="button">Back to Deal</Button><Button pending={pending} type="submit" variant="primary">Create Company and select</Button></div>
+    <div className="solution-editor__actions"><Button disabled={pending} onClick={onCancel} type="button">Back to {returnTo}</Button><Button pending={pending} type="submit" variant="primary">Create Company and select</Button></div>
   </form>;
 }

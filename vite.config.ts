@@ -5,7 +5,7 @@ import { parseEnv, promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { platformRequestProxy } from "@dev-mainsequence/command-center-sdk/vite";
+import { localAgentProxy, platformRequestProxy } from "@dev-mainsequence/command-center-sdk/vite";
 
 const localCrmApiOrigin = process.env.CRM_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38641";
 const localTauOrigin = process.env.CRM_LOCAL_TAU_ORIGIN ?? "http://127.0.0.1:38642";
@@ -55,7 +55,13 @@ function localPlatformSignInRenewal(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), localPlatformSignInRenewal(), platformRequestProxy()],
+  plugins: [
+    react(),
+    localPlatformSignInRenewal(),
+    platformRequestProxy(),
+    // The local Tau Agent, for the assistant's local source: only the chat's routes, this machine only.
+    localAgentProxy({ path: "/tau", target: localTauOrigin }),
+  ],
   server: {
     proxy: {
       "/api": {
@@ -65,11 +71,6 @@ export default defineConfig({
       "/extensions": {
         target: localCrmApiOrigin,
         changeOrigin: true,
-      },
-      "/tau": {
-        target: localTauOrigin,
-        changeOrigin: true,
-        rewrite: path => path.replace(/^\/tau(?=\/|$)/, ""),
       },
       "/docs": localGuideOrigin,
     },

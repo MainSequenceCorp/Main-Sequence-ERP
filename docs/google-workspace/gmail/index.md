@@ -17,7 +17,7 @@ Search a chosen part of your mailbox and preview sender and recipient addresses.
 
 ## Common tasks
 
-1. Select **Connect Gmail correspondents** if needed, complete Google consent in the new tab, and return to CRM.
+1. Select **Connect Google Workspace** if needed. Google requests Contacts, Gmail, and Calendar read permissions together. Complete consent in the new tab and return to CRM. If Gmail permission was declined, select **Complete Google permissions** when you want to request it again.
 2. Enter a query in **Search Gmail messages**. The **Inbox**, **Sent**, and **Everywhere** buttons fill in useful starting queries; you can edit them. Use operators such as `from:person@example.com`, `to:person@example.com`, or `subject:proposal` to narrow the search. The default `in:anywhere` includes Spam and Trash. These operators come from [Gmail search help](https://support.google.com/mail/answer/7190?hl=en); the Gmail API supports most of the same syntax.
 3. Choose **From** and **Until** dates no more than 90 days apart, then select **Preview selected source**. A spinner appears while the CRM reads matching Gmail messages and checks CRM matches. The CRM adds the selected date range to the Gmail query.
 4. Use **Search previewed people** to filter names and email addresses on the current results page. This filter does not request more Gmail messages. To search the mailbox again, change the Gmail query or dates and preview again.

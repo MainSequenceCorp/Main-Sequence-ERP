@@ -20,6 +20,6 @@ This map and the Docusaurus sidebar are generated from `documentation/navigation
   - [Set up Google access](google-workspace/set-up-google-access.md)
   - [Google Contacts](google-workspace/contacts/index.md)
   - [Gmail correspondents](google-workspace/gmail/index.md)
-  - [Calendar meetings](google-workspace/calendar/index.md)
+  - [Calendar events](google-workspace/calendar/index.md)
 - [Data transfer](data-transfer/index.md)
 - [Settings](settings/index.md)

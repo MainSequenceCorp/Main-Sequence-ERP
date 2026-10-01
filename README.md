@@ -19,12 +19,18 @@ not need a FastAPI release UID or a browser token. The launcher runs
 the server-verified identity. Sign in through the SDK CLI in the sibling API
 repository before launching the CRM. Tau uses Sentinel's local provider/model
 selection, `deemachine-ollama` and `qwen3.8:27b`, with its CRM tool exclusions.
+Like Sentinel, the launcher sets Tau's `SSL_CERT_FILE` to the trusted
+`~/.config/deepmachine/ca-bundle.pem` so model requests verify the provider's
+certificate. It fails at startup if that file is missing or unreadable. Set
+`CRM_LOCAL_TAU_CA_BUNDLE` to another trusted PEM bundle path if your local
+certificate is stored elsewhere; restart the full stack after changing it.
 The API loads optional module activation from its persisted `config/crm.yaml`;
 both Solution Selling and Google Workspace are active there.
 `/tau/health` and `/tau/ready` on Vite expose its local health checks. The
 readiness screen reports any remaining policy, catalog, or storage setup needed
 by the API. Bootstrap selects local Tau when it is ready, with no platform
-Agent UID. The Assistant then uses the local `/tau` A2A proxy.
+Agent UID. The Assistant then talks to it through `/tau`, which Vite forwards with the
+Command Center SDK's `localAgentProxy()`, using Command Center AI's local Agent source.
 The startup screen uses the same session, API connection, and readiness stages
 locally and when embedded; only the transport selected behind those stages differs.
 In local mode, a stalled bootstrap shows a retry action after 45 seconds so a

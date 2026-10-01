@@ -13,13 +13,13 @@ Select **CRM → Interactions**. Interactions are part of the core CRM and do no
 
 ## What you can do
 
-Record one call, meeting, workshop, or email exchange. Link it to a Company, optionally identify the primary Contact and a Deal, and keep preparation separate from what actually happened.
+Record one call, meeting, workshop, or email exchange between people. Add participants by CRM Contact, email, or name. Company and Deal provide optional context; preparation stays separate from what actually happened.
 
 ## Common tasks
 
-Select **New interaction**, choose the Company, enter a subject, and choose the kind and status. Add a scheduled time and your objective, research notes, or discussion plan if useful. Select **Create record**. After the conversation, open the Interaction, choose **Edit**, enter when it occurred, what you learned, and agreed next steps, then select **Save changes**.
+Select **New interaction**, add at least one person, enter a subject, and choose the kind and status. You can link any person to a CRM Contact or enter an email or name. Add a Company, Deal, scheduled time, objective, research notes, or discussion plan if useful. Select **Create record**. After the conversation, open the Interaction, choose **Edit**, enter when it occurred, what you learned, and agreed next steps, then select **Save changes**.
 
-A Deal is optional: you can record an introductory conversation before an opportunity exists. If you link a Deal, it must belong to the selected Company. The primary Contact is one person, not a complete attendee list.
+A Deal is optional: you can record an introductory conversation before an opportunity exists. If you link a Deal, choose its Company. The participant list records every person involved, including people who are not yet CRM Contacts.
 
 ## Understand what you see
 

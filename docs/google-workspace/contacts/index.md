@@ -13,11 +13,11 @@ Select **Google Workspace → Google Contacts**. The section appears when your C
 
 ## What you can do
 
-Connect your Google account with read access to saved Contacts, preview up to 50 people at a time, and decide what to do with each one. A preview does not create CRM records.
+Connect your Google account once for Contacts, Gmail, and Calendar read access, preview up to 50 saved people at a time, and decide what to do with each one. A preview does not create CRM records.
 
 ## Common tasks
 
-Select **Connect Google Contacts** if the source is not yet authorized. Google authorization opens in a new tab; use the fallback link if needed. Approve access and return to CRM. Select **Preview selected source**. Each result starts at **Skip**. Choose **Create contact** or **Link existing Contact** when appropriate, then select **Apply choice** for that person. Check the proposed match before linking.
+Select **Connect Google Workspace** if you have not connected an account. Google requests Contacts, Gmail, and Calendar read permissions together in a new tab; use the fallback link if needed. Approve the permissions you want and return to CRM. If Contacts permission is missing, select **Complete Google permissions** to request it again. Select **Preview selected source**. Review a person in the prefilled Contact form before saving, or select a proposed CRM match and choose **Link selected Contact**. Check the proposed match before linking.
 
 ## Understand what you see
 

@@ -71,7 +71,7 @@
       "items": [
         { "id": "contacts", "label": "Google Contacts", "kind": "feature", "applicationRoute": "/google-workspace/contacts" },
         { "id": "gmail", "label": "Gmail correspondents", "kind": "feature", "applicationRoute": "/google-workspace/gmail" },
-        { "id": "calendar", "label": "Calendar meetings", "kind": "feature", "applicationRoute": "/google-workspace/calendar" }
+        { "id": "calendar", "label": "Calendar events", "kind": "feature", "applicationRoute": "/google-workspace/calendar" }
       ]
     },
     {

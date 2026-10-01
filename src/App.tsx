@@ -55,6 +55,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState<ReadySession | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(false);
   const [openApplicationId, setOpenApplicationId] = useState<string | null>(() => window.location.pathname.startsWith("/solution-selling") ? "solution-selling" : window.location.pathname.startsWith("/google-workspace") ? "google-workspace" : "crm");
   const iframeRef = useRef<StaticSiteIframeClient | null>(null);
   const principalRef = useRef<string | null | undefined>(undefined);
@@ -201,9 +202,10 @@ export default function App() {
     activeDestinationId={activeDestinationId}
     applications={applications}
     ariaLabel="CRM sections"
-    collapsed={false}
+    collapsed={railCollapsed}
     label="CRM sections"
     menuOpen={menuOpen}
+    onCollapsedChange={setRailCollapsed}
     onMenuOpenChange={setMenuOpen}
     onNavigate={intent => onNavigate(intent.destinationId)}
     onOpenApplicationChange={setOpenApplicationId}

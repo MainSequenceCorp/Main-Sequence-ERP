@@ -21,20 +21,24 @@ separate assistant token.
 ## What you can do
 
 Ask questions and continue a conversation. The rail and full page use the same conversation. On
-a wide screen the rail sits beside the CRM; on a narrower screen it floats over the page. A
-deployed Agent also provides recent sessions and model provider settings. Local Tau offers a
-**New conversation** action and keeps that conversation in the local runtime.
+a wide screen the rail sits beside the CRM; on a narrower screen it floats over the page. Answers
+stream in with formatting, tables, and code, and you can open the assistant's reasoning and the
+tools it used. The assistant looks and works the same with the local Tau process in development
+and with the deployed Agent.
 
 ## Common tasks
 
 - In the rail, choose **Expand** for the full conversation and **Minimize** to return to the CRM page you were viewing.
-- In local development, choose **New conversation** to start a fresh Tau conversation.
-- With a deployed Agent, choose **New session** or select an existing session in the explorer. Use **Search sessions** to find a conversation, and **Model providers** to manage model access.
+- Press **Enter** to send and **Shift+Enter** for a new line. While the assistant is working, **Enter** adds your message to a queue that sends when it finishes; **Stop** ends the answer.
+- In the full page, choose **New session** or select a conversation in the explorer. **Search conversations** finds one by its title.
+- Choose a model in the picker under the message box. With local Tau, a new conversation's first message uses the model Tau was started with; your choice applies from the next message.
+- With a deployed Agent, **Model providers** manages model access.
 
 ## Understand what you see
 
-For a deployed Agent, the status badge tells you whether the assistant is idle, queued, working,
-complete, or in error. Local Tau shows a working message while it answers.
+The status badge on the full page tells you whether the assistant is idle, queued, working,
+complete, or in error. Until local Tau can reload conversations, a page reload starts a new local
+conversation, and the assistant says so.
 The assistant can make mistakes. Check important answers against CRM records and other reliable
 sources before taking action. Opening or chatting with the assistant does not itself update CRM
 records.

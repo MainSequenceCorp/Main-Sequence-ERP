@@ -4,8 +4,8 @@ export type InteractionKind = "call" | "meeting" | "workshop" | "email";
 export type InteractionStatus = "planned" | "completed" | "cancelled";
 
 export interface Interaction extends ModuleRecord {
-  company_uid: string;
-  contact_uid: string | null;
+  company_uid: string | null;
+  participants: { contact_uid: string | null; email: string | null; display_name: string | null; role: "organizer" | "attendee" }[];
   deal_uid: string | null;
   subject: string;
   kind: InteractionKind;

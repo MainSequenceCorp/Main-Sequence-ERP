@@ -25,14 +25,13 @@ function recordLabel(resource: ReferenceResource, record: Record<string, unknown
 type ReferenceRecord = Record<string, unknown>;
 type CreateAction = { label: string; onSelect: () => void };
 
-function PickerControl({ api, resource, value, onChange, optional, disabled, createAction, searchOnly, selectedOption }: {
+function PickerControl({ api, resource, value, onChange, optional, disabled, searchOnly, selectedOption }: {
   api: CrmApi;
   resource: ReferenceResource;
   value: string | null;
   onChange: (value: string | null, record?: ReferenceRecord) => void;
   optional: boolean;
   disabled?: boolean;
-  createAction?: CreateAction;
   searchOnly?: boolean;
   selectedOption?: ResourcePickerOption | null;
 }) {
@@ -90,7 +89,6 @@ function PickerControl({ api, resource, value, onChange, optional, disabled, cre
     {...controlProps}
     emptyMessage={error ? "Search unavailable." : searchOnly && !search.trim() ? `Type to search existing ${resource.replaceAll("-", " ")}.` : `No ${resource.replaceAll("-", " ")} found.`}
     fullWidth
-    headerAction={createAction}
     loading={loading}
     onOpenChange={next => { setOpen(next); if (!next) setSearch(""); }}
     onSearchValueChange={next => { setSearch(next); setLoading(Boolean(next.trim())); }}
@@ -118,7 +116,7 @@ export function ReferenceField({ api, label, resource, value, onChange, optional
   selectedOption?: ResourcePickerOption | null;
 }) {
   return <Field description={description} disabled={disabled} label={label} required={!optional}>
-    <div className="crm-reference-field"><div className="crm-reference-field__picker"><PickerControl api={api} createAction={createAction} disabled={disabled} onChange={onChange} optional={optional} resource={resource} searchOnly={searchOnly} selectedOption={selectedOption} value={value} /></div>
+    <div className="crm-reference-field"><div className="crm-reference-field__picker"><PickerControl api={api} disabled={disabled} onChange={onChange} optional={optional} resource={resource} searchOnly={searchOnly} selectedOption={selectedOption} value={value} /></div>
       {createAction && !disabled ? <Button onClick={createAction.onSelect} type="button" variant="secondary">{createAction.label}</Button> : null}</div>
   </Field>;
 }
