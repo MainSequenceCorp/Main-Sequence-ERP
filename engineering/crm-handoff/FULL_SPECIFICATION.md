@@ -129,6 +129,7 @@ specs/                         # engineering docs; do not serve
  documentation/                # user-guide navigation/build configuration
 .agents/skills/mainsequence_crm/# application-owned coding skills from this pack
 .agents/skills/mainsequence/    # SDK/platform-owned; never hand-edit
+.agents/skills/metatables/      # MetaTables client-owned; never hand-edit
 .agents/skills/command-center/  # npm SDK-owned; never hand-edit
 .agents/skills/ms_tau_sdk/      # optional SDK-owned
 ```
@@ -137,7 +138,7 @@ Python packaging uses a src-layout under `python/`; declare package discovery ac
 
 ## Dependency policy
 
-Pin the reviewed platform packages first: `mainsequence==8.1.21`, Command Center SDK `0.4.1`; add `ms-tau-sdk==1.2.8` only for the optional agent lane. Resolve FastAPI, React, Vite, TypeScript and test dependencies into lockfiles against those packages' actual compatibility declarations. Do not invent unverified version ranges or promise an untested combination. Source commit and package version must agree; a checkout at a newer main does not silently supersede this contract baseline.
+Pin the reviewed platform packages first: `mainsequence>=9.0.1,<10` with its MetaTables client `mainsequence-metatable>=0.1.5,<0.2` (imported as `metatables`), Command Center SDK `0.4.1`; add `ms-tau-sdk==1.2.8` only for the optional agent lane. Resolve FastAPI, React, Vite, TypeScript and test dependencies into lockfiles against those packages' actual compatibility declarations. Do not invent unverified version ranges or promise an untested combination. Source commit and package version must agree; a checkout at a newer main does not silently supersede this contract baseline. The M-series source pins still record the `mainsequence` 8.1.21 MetaTables implementation; for MetaTables, follow the current client contract described in `02_metatables_and_integrity.md`.
 
 Use Python 3.13 or a later version explicitly tested by the target SDKs. `uv sync --locked` and `npm ci` are the normal repeatable install paths after lockfiles exist. The Python API must not install the npm package to discover schemas; it reads the pinned language-neutral contract checkout/bundle through the validation script.
 
@@ -157,7 +158,7 @@ Migration and runtime are different processes. Do not assume class caches popula
 
 The application's `RegistryPort` consumes a trusted binding artifact or existing platform deployment resolver. It returns, per logical table: MetaTable UID, canonical DataSource UID, physical name/schema, provider registry UID and active lifecycle state. These are operational metadata, not browser parameters. Verify the table's authored name and schema match the expected model, all tables belong to the correct provider/workspace deployment, and all are active. Fail readiness on missing/ambiguous/stale bindings. Do not call `.register()`, `prepare_for_alembic()`, or private `_bind_meta_table()` to repair runtime startup.
 
-The gateway holds this mapping independently of SQLAlchemy class caches. Compile using the authored SQLAlchemy tables only after validating their physical names against the resolved catalog. Scope every table referenced by a join, subquery or DML CTE. No raw SQL endpoint is exposed to the browser.
+The gateway holds this mapping independently of SQLAlchemy class caches. Compile using the authored SQLAlchemy tables only after validating their physical names against the resolved catalog. Send each statement with the binding's DataSource; the engine enforces the caller's permissions on every table a join, subquery or DML CTE touches, so build no declared table scope. No raw SQL endpoint is exposed to the browser.
 
 ## Execution and cancellation
 
@@ -180,13 +181,15 @@ Declare regular models using `PlatformManagedMetaTable` and SQLAlchemy 2 declara
 The full table/field/constraint dictionary is `contracts/data_dictionary.json`. It is application design, not an SDK registration payload. Use normal SQLAlchemy FK/index/check declarations. Generate migration revisions through the CLI, review generated changes, and never edit a revision that may already be applied. There are no time-indexed CRM tables, hash-derived physical names, direct startup registration toggles or hand-crafted backend migration payloads.
 
 ```bash
-mainsequence migrations scaffold   --package mainsequence_crm   --module mainsequence_crm.migrations   --namespace mainsequence-crm   --base mainsequence_crm.db.base:CrmBase   --metadata mainsequence_crm.db.base:CrmBase.metadata
-mainsequence migrations current --provider mainsequence_crm.migrations:migration
-mainsequence migrations revision --provider mainsequence_crm.migrations:migration -m "CRM core"
-mainsequence migrations upgrade --provider mainsequence_crm.migrations:migration head
+metatables migrations scaffold   --package mainsequence_crm   --module mainsequence_crm.migrations   --namespace mainsequence-crm   --base mainsequence_crm.db.base:CrmBase   --metadata mainsequence_crm.db.base:CrmBase.metadata
+metatables migrations current --provider mainsequence_crm.migrations:migration
+metatables migrations revision --provider mainsequence_crm.migrations:migration -m "CRM core"
+metatables migrations upgrade --provider mainsequence_crm.migrations:migration head
 ```
 
-Run these from the correctly resolved CodeRepository/Git context with its installed SDK. CLI-generated module paths and supported flags must match the pinned package; retain the generated SDK environment/template rather than hand-writing an alternative migration runner. The standard lifecycle is reservation → Alembic DDL → catalog finalization. Migration database credentials are temporary secrets and never become API runtime configuration.
+Run these from the correctly resolved CodeRepository/Git context with its installed `metatables` client, the `mainsequence-metatable` package that has owned MetaTables since `mainsequence` 9. CLI-generated module paths and supported flags must match the pinned package; retain the generated provider environment/template rather than hand-writing an alternative migration runner. The standard lifecycle is reservation → Alembic DDL → catalog finalization. Migration database credentials are temporary secrets and never become API runtime configuration.
+
+The M-series pins describe the MetaTables implementation in `mainsequence` 8.1.21 and remain this pack's historical evidence. Before relying on them, read the version-matched client guidance in `.agents/skills/metatables/`, refreshed with `metatables copy-metatables-skills`. In the current client, governed SQL sends one compiled statement with its DataSource (`metatables.compiled_sql.v1`), and the database engine enforces the authenticated user's permissions on every table the statement touches. The declared table scopes of 8.x were removed on purpose: do not recreate them, parse SQL, or add per-query catalog checks in their place.
 
 ## Resolve conflicting skill wording
 
@@ -197,17 +200,17 @@ The broad MetaTables skill contains older wording about shape-derived identity a
 The documented runtime API is `MetaTable.execute_operation(compiled_operation)`, not a transaction context (M02/M04). PostgreSQL supports data-modifying CTEs, but its support does **not** prove the platform parser, permission checker and transport support the intended statement. The first integration test must demonstrate:
 
 - a SQLAlchemy-compiled write with a DML CTE and final write/RETURNING is accepted;
-- both read and write scope cover every referenced table, including CTE children;
-- hidden writes cannot be smuggled through read-only scope or `operation="select"`;
+- the engine enforces the caller's read and write permissions on every table the statement touches, including CTE children;
+- hidden writes cannot be smuggled through read execution (`operation="select"`);
 - a deliberate failure after the first logical modification rolls back every domain/audit/receipt row;
 - typed UUID, JSONB, Decimal, date, timezone-aware timestamp and null bindings round-trip;
 - conditional zero-row gates cause **no** downstream writes;
 - no write is auto-paginated or executed twice by the SDK;
 - concurrent compare-and-swap attempts produce one success and a safe retry/conflict, not two partial successes.
 
-Prefer a final `INSERT INTO command_receipt ... RETURNING response_json` and `operation="insert"`, even for a business command called "update contact". The operation label matches the actual outer SQL, not the HTTP verb. This avoids a SELECT-wrapped write being treated as a pageable read. Scope must still mark every inner update/delete as write and the platform must enforce those rights.
+Prefer a final `INSERT INTO command_receipt ... RETURNING response_json` and `operation="insert"`, even for a business command called "update contact". The operation label matches the actual outer SQL, not the HTTP verb. This avoids a SELECT-wrapped write being treated as a pageable read. The engine must still enforce write permission on every table an inner update/delete touches.
 
-**If the platform rejects this shape:** preserve the failing compiled payload, SDK/backend revisions, table scopes and negative tests; request a platform-owned atomic execution capability with all-or-nothing writes, permission validation, timeout handling and idempotent outcome retrieval. Do not invent an available `MetaTable.transaction()` or bypass MetaTables using a direct database session. Read-only views can proceed; the mutation release cannot pass its completion gate without this requirement.
+**If the platform rejects this shape:** preserve the failing compiled payload, SDK, `metatables` client and backend revisions, the DataSource and negative tests; request a platform-owned atomic execution capability with all-or-nothing writes, permission validation, timeout handling and idempotent outcome retrieval. Do not invent an available `MetaTable.transaction()` or bypass MetaTables using a direct database session. Read-only views can proceed; the mutation release cannot pass its completion gate without this requirement.
 
 ## Workspace mutation gate
 
@@ -287,7 +290,7 @@ Readiness fails with an actionable configuration check until initialization succ
 
 # 03 — Field-level data model
 
-This is the target authoring dictionary. It does not instruct the assistant to run copied Atomic DDL. Generate SQLAlchemy model declarations with column labels/descriptions, then use the SDK migration CLI. Every `source` annotation identifies a mapping, not a requirement to keep the original framework.
+This is the target authoring dictionary. It does not instruct the assistant to run copied Atomic DDL. Generate SQLAlchemy model declarations with column labels/descriptions, then use the `metatables migrations` CLI. Every `source` annotation identifies a mapping, not a requirement to keep the original framework.
 
 **18 tables**, plus the SDK-owned Alembic registry root. No CRM authentication tables.
 
@@ -1243,7 +1246,7 @@ Completion evidence: files changed; commands/tests actually run; output summary;
 ## CRM-002 — Prove governed atomic commands and runtime bindings
 Dependencies: CRM-001. Read: M02, M03, M04, M05, M08.
 
-1. Use disposable provider-scoped MetaTables. Prove gated DML CTE + final INSERT receipt, all scopes, rollback and once-only writes.
+1. Use disposable provider-scoped MetaTables. Prove gated DML CTE + final INSERT receipt, table-permission enforcement, rollback and once-only writes.
 2. Prove runtime catalog binding in a fresh process with no class cache or DDL credential.
 3. Prove JSONB, Decimal, date, timezone and UUID bindings. Record exact failing payload if unsupported.
 
@@ -1262,7 +1265,7 @@ Completion evidence: files changed; commands/tests actually run; output summary;
 Dependencies: CRM-002. Read: M03, M07, M08, A02.
 
 1. Implement the 18-table dictionary with labels/descriptions, composite scoped FKs, explicit prefixed names and checks.
-2. Generate migrations using the SDK CLI, inspect generated revisions, apply/finalize in disposable environment.
+2. Generate migrations using the `metatables migrations` CLI, inspect generated revisions, apply/finalize in disposable environment.
 3. Verify schema upgrade and active runtime bindings; never run migrations on HTTP startup.
 
 Completion evidence: files changed; commands/tests actually run; output summary; unresolved integration gaps; exact implementation commit.
@@ -1385,7 +1388,7 @@ The table is a required implementation test plan. Only local pack checks listed 
 | CON-02 | HTTP boundary | Serialized responses, not just Pydantic instances, conform; route catalogue and OpenAPI agree; SDK runtime invariants also tested. | integration |
 | AUTH-01 | Existing auth | Missing user state fails; existing human UID is used; process credentials/owner/release UID cannot substitute for caller. | integration |
 | AUTH-02 | Workspace isolation | Wrong-workspace ID in read, FK, merge, export, discovery or bulk selection never leaks rows/counts or permits mutation. | integration |
-| DB-01 | Atomic transport | DML CTE with final receipt INSERT executes once, all write scopes enforced, intentional constraint failure rolls back every table. | live-platform |
+| DB-01 | Atomic transport | DML CTE with final receipt INSERT executes once, write permissions enforced on every touched table, intentional constraint failure rolls back every table. | live-platform |
 | DB-02 | Concurrency | Two commands with same epoch produce one successful gate; stale entity version is never silently retried into an overwrite. | live-platform |
 | DB-03 | Unknown outcome | Disconnect after commit then replay same key returns original response; different payload same key conflicts; concurrent same key creates one entity/event. | live-platform |
 | DB-04 | Migration/bindings | CLI creates/reserves/finalizes correct provider scope; a fresh API process resolves active physical bindings without direct registration or secrets. | live-platform |
@@ -1466,7 +1469,7 @@ This is a detailed implementation specification, not a claim that the inspected 
 
 | Gap | Evidence needed | Until resolved |
 |---|---|---|
-| Governed DML CTE transaction shape | Live disposable-provider tests of all scoped writes, final INSERT receipt, rollback, operation classification and once-only execution | Do not release mutations relying on atomicity. Produce an exact platform capability handoff if rejected. |
+| Governed DML CTE transaction shape | Live disposable-provider tests of permission-checked writes to every touched table, final INSERT receipt, rollback, operation classification and once-only execution | Do not release mutations relying on atomicity. Produce an exact platform capability handoff if rejected. |
 | Runtime catalog binding in a fresh process | Verified existing deployment resolver or trusted finalized binding artifact; active status, authored name, schema and provider revision validation | Fail CRM readiness, not implicit .register() or a private class-binding call. |
 | Existing policy/directory integration | Actual application/platform APIs mapping the proposed CRM capabilities to the authenticated human/workspace | Fail closed. Do not add a local User/Role system or assume everyone with a token is an admin. |
 | Durable worker dispatch | Actual platform job runner contract and deployment evidence for a deterministic worker with persistent checkpoints | Stage/validate files may be developed; do not claim reliable accepted background execution. |

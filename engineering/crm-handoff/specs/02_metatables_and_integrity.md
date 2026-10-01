@@ -7,13 +7,15 @@ Declare regular models using `PlatformManagedMetaTable` and SQLAlchemy 2 declara
 The full table/field/constraint dictionary is `contracts/data_dictionary.json`. It is application design, not an SDK registration payload. Use normal SQLAlchemy FK/index/check declarations. Generate migration revisions through the CLI, review generated changes, and never edit a revision that may already be applied. There are no time-indexed CRM tables, hash-derived physical names, direct startup registration toggles or hand-crafted backend migration payloads.
 
 ```bash
-mainsequence migrations scaffold   --package mainsequence_crm   --module mainsequence_crm.migrations   --namespace mainsequence-crm   --base mainsequence_crm.db.base:CrmBase   --metadata mainsequence_crm.db.base:CrmBase.metadata
-mainsequence migrations current --provider mainsequence_crm.migrations:migration
-mainsequence migrations revision --provider mainsequence_crm.migrations:migration -m "CRM core"
-mainsequence migrations upgrade --provider mainsequence_crm.migrations:migration head
+metatables migrations scaffold   --package mainsequence_crm   --module mainsequence_crm.migrations   --namespace mainsequence-crm   --base mainsequence_crm.db.base:CrmBase   --metadata mainsequence_crm.db.base:CrmBase.metadata
+metatables migrations current --provider mainsequence_crm.migrations:migration
+metatables migrations revision --provider mainsequence_crm.migrations:migration -m "CRM core"
+metatables migrations upgrade --provider mainsequence_crm.migrations:migration head
 ```
 
-Run these from the correctly resolved CodeRepository/Git context with its installed SDK. CLI-generated module paths and supported flags must match the pinned package; retain the generated SDK environment/template rather than hand-writing an alternative migration runner. The standard lifecycle is reservation → Alembic DDL → catalog finalization. Migration database credentials are temporary secrets and never become API runtime configuration.
+Run these from the correctly resolved CodeRepository/Git context with its installed `metatables` client, the `mainsequence-metatable` package that has owned MetaTables since `mainsequence` 9. CLI-generated module paths and supported flags must match the pinned package; retain the generated provider environment/template rather than hand-writing an alternative migration runner. The standard lifecycle is reservation → Alembic DDL → catalog finalization. Migration database credentials are temporary secrets and never become API runtime configuration.
+
+The M-series pins describe the MetaTables implementation in `mainsequence` 8.1.21 and remain this pack's historical evidence. Before relying on them, read the version-matched client guidance in `.agents/skills/metatables/`, refreshed with `metatables copy-metatables-skills`. In the current client, governed SQL sends one compiled statement with its DataSource (`metatables.compiled_sql.v1`), and the database engine enforces the authenticated user's permissions on every table the statement touches. The declared table scopes of 8.x were removed on purpose: do not recreate them, parse SQL, or add per-query catalog checks in their place.
 
 ## Resolve conflicting skill wording
 
@@ -24,17 +26,17 @@ The broad MetaTables skill contains older wording about shape-derived identity a
 The documented runtime API is `MetaTable.execute_operation(compiled_operation)`, not a transaction context (M02/M04). PostgreSQL supports data-modifying CTEs, but its support does **not** prove the platform parser, permission checker and transport support the intended statement. The first integration test must demonstrate:
 
 - a SQLAlchemy-compiled write with a DML CTE and final write/RETURNING is accepted;
-- both read and write scope cover every referenced table, including CTE children;
-- hidden writes cannot be smuggled through read-only scope or `operation="select"`;
+- the engine enforces the caller's read and write permissions on every table the statement touches, including CTE children;
+- hidden writes cannot be smuggled through read execution (`operation="select"`);
 - a deliberate failure after the first logical modification rolls back every domain/audit/receipt row;
 - typed UUID, JSONB, Decimal, date, timezone-aware timestamp and null bindings round-trip;
 - conditional zero-row gates cause **no** downstream writes;
 - no write is auto-paginated or executed twice by the SDK;
 - concurrent compare-and-swap attempts produce one success and a safe retry/conflict, not two partial successes.
 
-Prefer a final `INSERT INTO command_receipt ... RETURNING response_json` and `operation="insert"`, even for a business command called "update contact". The operation label matches the actual outer SQL, not the HTTP verb. This avoids a SELECT-wrapped write being treated as a pageable read. Scope must still mark every inner update/delete as write and the platform must enforce those rights.
+Prefer a final `INSERT INTO command_receipt ... RETURNING response_json` and `operation="insert"`, even for a business command called "update contact". The operation label matches the actual outer SQL, not the HTTP verb. This avoids a SELECT-wrapped write being treated as a pageable read. The engine must still enforce write permission on every table an inner update/delete touches.
 
-**If the platform rejects this shape:** preserve the failing compiled payload, SDK/backend revisions, table scopes and negative tests; request a platform-owned atomic execution capability with all-or-nothing writes, permission validation, timeout handling and idempotent outcome retrieval. Do not invent an available `MetaTable.transaction()` or bypass MetaTables using a direct database session. Read-only views can proceed; the mutation release cannot pass its completion gate without this requirement.
+**If the platform rejects this shape:** preserve the failing compiled payload, SDK, `metatables` client and backend revisions, the DataSource and negative tests; request a platform-owned atomic execution capability with all-or-nothing writes, permission validation, timeout handling and idempotent outcome retrieval. Do not invent an available `MetaTable.transaction()` or bypass MetaTables using a direct database session. Read-only views can proceed; the mutation release cannot pass its completion gate without this requirement.
 
 ## Workspace mutation gate
 

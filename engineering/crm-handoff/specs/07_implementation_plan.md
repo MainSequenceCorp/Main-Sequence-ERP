@@ -20,7 +20,7 @@ Completion evidence: files changed; commands/tests actually run; output summary;
 ## CRM-002 — Prove governed atomic commands and runtime bindings
 Dependencies: CRM-001. Read: M02, M03, M04, M05, M08.
 
-1. Use disposable provider-scoped MetaTables. Prove gated DML CTE + final INSERT receipt, all scopes, rollback and once-only writes.
+1. Use disposable provider-scoped MetaTables. Prove gated DML CTE + final INSERT receipt, table-permission enforcement, rollback and once-only writes.
 2. Prove runtime catalog binding in a fresh process with no class cache or DDL credential.
 3. Prove JSONB, Decimal, date, timezone and UUID bindings. Record exact failing payload if unsupported.
 
@@ -39,7 +39,7 @@ Completion evidence: files changed; commands/tests actually run; output summary;
 Dependencies: CRM-002. Read: M03, M07, M08, A02.
 
 1. Implement the 18-table dictionary with labels/descriptions, composite scoped FKs, explicit prefixed names and checks.
-2. Generate migrations using the SDK CLI, inspect generated revisions, apply/finalize in disposable environment.
+2. Generate migrations using the `metatables migrations` CLI, inspect generated revisions, apply/finalize in disposable environment.
 3. Verify schema upgrade and active runtime bindings; never run migrations on HTTP startup.
 
 Completion evidence: files changed; commands/tests actually run; output summary; unresolved integration gaps; exact implementation commit.

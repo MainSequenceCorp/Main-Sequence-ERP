@@ -1,6 +1,6 @@
 # 03 — Field-level data model
 
-This is the target authoring dictionary. It does not instruct the assistant to run copied Atomic DDL. Generate SQLAlchemy model declarations with column labels/descriptions, then use the SDK migration CLI. Every `source` annotation identifies a mapping, not a requirement to keep the original framework.
+This is the target authoring dictionary. It does not instruct the assistant to run copied Atomic DDL. Generate SQLAlchemy model declarations with column labels/descriptions, then use the `metatables migrations` CLI. Every `source` annotation identifies a mapping, not a requirement to keep the original framework.
 
 **18 tables**, plus the SDK-owned Alembic registry root. No CRM authentication tables.
 

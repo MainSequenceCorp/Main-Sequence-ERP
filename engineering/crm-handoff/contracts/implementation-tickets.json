@@ -31,7 +31,7 @@
         "M08"
       ],
       "acceptance": [
-        "Use disposable provider-scoped MetaTables. Prove gated DML CTE + final INSERT receipt, all scopes, rollback and once-only writes.",
+        "Use disposable provider-scoped MetaTables. Prove gated DML CTE + final INSERT receipt, table-permission enforcement, rollback and once-only writes.",
         "Prove runtime catalog binding in a fresh process with no class cache or DDL credential.",
         "Prove JSONB, Decimal, date, timezone and UUID bindings. Record exact failing payload if unsupported."
       ]
@@ -67,7 +67,7 @@
       ],
       "acceptance": [
         "Implement the 18-table dictionary with labels/descriptions, composite scoped FKs, explicit prefixed names and checks.",
-        "Generate migrations using the SDK CLI, inspect generated revisions, apply/finalize in disposable environment.",
+        "Generate migrations using the `metatables migrations` CLI, inspect generated revisions, apply/finalize in disposable environment.",
         "Verify schema upgrade and active runtime bindings; never run migrations on HTTP startup."
       ]
     },

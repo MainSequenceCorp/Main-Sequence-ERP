@@ -4,6 +4,7 @@
   "sdk_owned_namespaces_must_not_be_edited": [
     ".agents/skills/command-center",
     ".agents/skills/mainsequence",
+    ".agents/skills/metatables",
     ".agents/skills/ms_tau_sdk"
   ],
   "skills": [

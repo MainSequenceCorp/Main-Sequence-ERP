@@ -4,7 +4,7 @@ This is a detailed implementation specification, not a claim that the inspected 
 
 | Gap | Evidence needed | Until resolved |
 |---|---|---|
-| Governed DML CTE transaction shape | Live disposable-provider tests of all scoped writes, final INSERT receipt, rollback, operation classification and once-only execution | Do not release mutations relying on atomicity. Produce an exact platform capability handoff if rejected. |
+| Governed DML CTE transaction shape | Live disposable-provider tests of permission-checked writes to every touched table, final INSERT receipt, rollback, operation classification and once-only execution | Do not release mutations relying on atomicity. Produce an exact platform capability handoff if rejected. |
 | Runtime catalog binding in a fresh process | Verified existing deployment resolver or trusted finalized binding artifact; active status, authored name, schema and provider revision validation | Fail CRM readiness, not implicit .register() or a private class-binding call. |
 | Existing policy/directory integration | Actual application/platform APIs mapping the proposed CRM capabilities to the authenticated human/workspace | Fail closed. Do not add a local User/Role system or assume everyone with a token is an admin. |
 | Durable worker dispatch | Actual platform job runner contract and deployment evidence for a deterministic worker with persistent checkpoints | Stage/validate files may be developed; do not claim reliable accepted background execution. |

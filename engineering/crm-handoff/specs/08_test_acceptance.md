@@ -9,7 +9,7 @@ The table is a required implementation test plan. Only local pack checks listed 
 | CON-02 | HTTP boundary | Serialized responses, not just Pydantic instances, conform; route catalogue and OpenAPI agree; SDK runtime invariants also tested. | integration |
 | AUTH-01 | Existing auth | Missing user state fails; existing human UID is used; process credentials/owner/release UID cannot substitute for caller. | integration |
 | AUTH-02 | Workspace isolation | Wrong-workspace ID in read, FK, merge, export, discovery or bulk selection never leaks rows/counts or permits mutation. | integration |
-| DB-01 | Atomic transport | DML CTE with final receipt INSERT executes once, all write scopes enforced, intentional constraint failure rolls back every table. | live-platform |
+| DB-01 | Atomic transport | DML CTE with final receipt INSERT executes once, write permissions enforced on every touched table, intentional constraint failure rolls back every table. | live-platform |
 | DB-02 | Concurrency | Two commands with same epoch produce one successful gate; stale entity version is never silently retried into an overwrite. | live-platform |
 | DB-03 | Unknown outcome | Disconnect after commit then replay same key returns original response; different payload same key conflicts; concurrent same key creates one entity/event. | live-platform |
 | DB-04 | Migration/bindings | CLI creates/reserves/finalizes correct provider scope; a fresh API process resolves active physical bindings without direct registration or secrets. | live-platform |

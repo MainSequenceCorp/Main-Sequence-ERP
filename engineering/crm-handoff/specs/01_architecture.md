@@ -69,6 +69,7 @@ specs/                         # engineering docs; do not serve
  documentation/                # user-guide navigation/build configuration
 .agents/skills/mainsequence_crm/# application-owned coding skills from this pack
 .agents/skills/mainsequence/    # SDK/platform-owned; never hand-edit
+.agents/skills/metatables/      # MetaTables client-owned; never hand-edit
 .agents/skills/command-center/  # npm SDK-owned; never hand-edit
 .agents/skills/ms_tau_sdk/      # optional SDK-owned
 ```
@@ -77,7 +78,7 @@ Python packaging uses a src-layout under `python/`; declare package discovery ac
 
 ## Dependency policy
 
-Pin the reviewed platform packages first: `mainsequence==8.1.21`, Command Center SDK `0.4.1`; add `ms-tau-sdk==1.2.8` only for the optional agent lane. Resolve FastAPI, React, Vite, TypeScript and test dependencies into lockfiles against those packages' actual compatibility declarations. Do not invent unverified version ranges or promise an untested combination. Source commit and package version must agree; a checkout at a newer main does not silently supersede this contract baseline.
+Pin the reviewed platform packages first: `mainsequence>=9.0.1,<10` with its MetaTables client `mainsequence-metatable>=0.1.5,<0.2` (imported as `metatables`), Command Center SDK `0.4.1`; add `ms-tau-sdk==1.2.8` only for the optional agent lane. Resolve FastAPI, React, Vite, TypeScript and test dependencies into lockfiles against those packages' actual compatibility declarations. Do not invent unverified version ranges or promise an untested combination. Source commit and package version must agree; a checkout at a newer main does not silently supersede this contract baseline. The M-series source pins still record the `mainsequence` 8.1.21 MetaTables implementation; for MetaTables, follow the current client contract described in `02_metatables_and_integrity.md`.
 
 Use Python 3.13 or a later version explicitly tested by the target SDKs. `uv sync --locked` and `npm ci` are the normal repeatable install paths after lockfiles exist. The Python API must not install the npm package to discover schemas; it reads the pinned language-neutral contract checkout/bundle through the validation script.
 
@@ -97,7 +98,7 @@ Migration and runtime are different processes. Do not assume class caches popula
 
 The application's `RegistryPort` consumes a trusted binding artifact or existing platform deployment resolver. It returns, per logical table: MetaTable UID, canonical DataSource UID, physical name/schema, provider registry UID and active lifecycle state. These are operational metadata, not browser parameters. Verify the table's authored name and schema match the expected model, all tables belong to the correct provider/workspace deployment, and all are active. Fail readiness on missing/ambiguous/stale bindings. Do not call `.register()`, `prepare_for_alembic()`, or private `_bind_meta_table()` to repair runtime startup.
 
-The gateway holds this mapping independently of SQLAlchemy class caches. Compile using the authored SQLAlchemy tables only after validating their physical names against the resolved catalog. Scope every table referenced by a join, subquery or DML CTE. No raw SQL endpoint is exposed to the browser.
+The gateway holds this mapping independently of SQLAlchemy class caches. Compile using the authored SQLAlchemy tables only after validating their physical names against the resolved catalog. Send each statement with the binding's DataSource; the engine enforces the caller's permissions on every table a join, subquery or DML CTE touches, so build no declared table scope. No raw SQL endpoint is exposed to the browser.
 
 ## Execution and cancellation
 

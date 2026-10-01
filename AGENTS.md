@@ -1,6 +1,6 @@
 # Main Sequence CRM frontend
 
-The project-owned implementation handoff is in `engineering/crm-handoff/`. Read `START_HERE.md`, the pinned source lock, the relevant project skill in `engineering/crm-handoff/.agents/skills/mainsequence_crm/`, and the installed Command Center SDK skill before changing CRM behavior. The local `.agents/` folder is managed by the workspace and remains SDK-owned.
+The project-owned implementation handoff is in `engineering/crm-handoff/`. Read `START_HERE.md`, the pinned source lock, the relevant project skill in `engineering/crm-handoff/.agents/skills/mainsequence_crm/`, and the installed Command Center SDK skill before changing CRM behavior. The local `.agents/` folder is managed by the workspace and remains SDK-owned. MetaTables guidance comes from the `metatables` client (`mainsequence-metatable`) skills in `.agents/skills/metatables/`; refresh them with `uv run metatables copy-metatables-skills --path .` after upgrading that package.
 
 ## Main Sequence CRM implementation routing
 

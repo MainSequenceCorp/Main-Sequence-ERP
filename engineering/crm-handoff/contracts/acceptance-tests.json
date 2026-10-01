@@ -34,7 +34,7 @@
     {
       "id": "DB-01",
       "area": "Atomic transport",
-      "assertion": "DML CTE with final receipt INSERT executes once, all write scopes enforced, intentional constraint failure rolls back every table.",
+      "assertion": "DML CTE with final receipt INSERT executes once, write permissions enforced on every touched table, intentional constraint failure rolls back every table.",
       "environment": "live-platform"
     },
     {
