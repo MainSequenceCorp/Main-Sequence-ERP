@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { parseEnv, promisify } from "node:util";
+import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -29,13 +28,13 @@ function localPlatformSignInRenewal(): Plugin {
       const env = { ...process.env };
       delete env.MAINSEQUENCE_ACCESS_TOKEN;
       delete env.MAINSEQUENCE_REFRESH_TOKEN;
-      const python = path.join(apiRoot, ".venv/bin/python");
+      // SDK 9 keeps the sign-in in the OS credential store, not in the API's .env;
+      // `auth token` renews it when it nears expiry and prints only the access token.
       const mainsequence = path.join(apiRoot, ".venv/bin/mainsequence");
-      await execFileAsync(python, ["-c", "from mainsequence.cli.api import refresh_access; refresh_access()"], { cwd: apiRoot, env, timeout: 45_000 });
-      await execFileAsync(mainsequence, ["code-repository", "refresh-token", "--path", apiRoot], { cwd: apiRoot, env, timeout: 45_000 });
-      const values = parseEnv(await readFile(path.join(apiRoot, ".env"), "utf8"));
-      if (tokenNeedsRenewal(values.MAINSEQUENCE_ACCESS_TOKEN)) throw new Error("Local sign-in renewal returned an expired token.");
-      process.env.MAINSEQUENCE_ACCESS_TOKEN = values.MAINSEQUENCE_ACCESS_TOKEN;
+      const { stdout } = await execFileAsync(mainsequence, ["auth", "token", "--json"], { cwd: apiRoot, env, timeout: 45_000 });
+      const token = (JSON.parse(stdout) as { access_token?: string }).access_token;
+      if (tokenNeedsRenewal(token)) throw new Error("Local sign-in renewal returned an expired token.");
+      process.env.MAINSEQUENCE_ACCESS_TOKEN = token;
     })().finally(() => { renewal = null; });
     return renewal;
   };

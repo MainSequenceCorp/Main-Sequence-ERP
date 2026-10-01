@@ -7,10 +7,11 @@ launch entry, and press F5. It starts the sibling FastAPI project on
 `127.0.0.1:38641`, Tau local mode on `127.0.0.1:38642`, the user guide on
 `127.0.0.1:38643`, and Vite on `127.0.0.1:38644`. Vite forwards `/api/` and
 `/extensions/` to FastAPI, `/tau/` to Tau, and `/docs/` to the guide server.
-The launcher checks that these ports are free, refreshes the API repository's
-Main Sequence sign-in, and gives the API, Tau, and Vite platform proxy the same
-user session. Slow bootstrap and platform-proxy probes report warnings without
-stopping the local CRM services. Stopping the launch stops all four processes.
+The launcher checks that these ports are free, refreshes the saved Main Sequence
+sign-in with the API repository's SDK, and gives the API, Tau, and Vite platform
+proxy the same user session. Slow bootstrap and platform-proxy probes report
+warnings without stopping the local CRM services. Stopping the launch stops all
+four processes.
 
 Open `http://127.0.0.1:38644/contacts` directly for local development. This
 top-level Vite page calls `/api/crm/v1/` through the same-origin proxy. It does
@@ -52,8 +53,10 @@ the CLI sign-in stored on this machine; if renewal fails, sign in to Main
 Sequence again and restart the stack.
 
 Before the first launch, run `uv sync --locked` in the sibling API repository
-and `npm ci` here. The configuration uses that API repository's `.venv` and the
-local Node 24 runtime at
+and `npm ci` here. The launcher needs Main Sequence SDK 9 in that environment
+for `mainsequence refresh-token` and `mainsequence auth token`; sign in once with
+`mainsequence login`. The configuration uses that API repository's `.venv` and
+the local Node 24 runtime at
 `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node`.
 If your Node 24 installation is elsewhere, change `runtimeExecutable` in
 `.vscode/launch.json`. The single Node debug session supervises the stack;
@@ -105,11 +108,16 @@ Environment UUIDs. If neither runtime is available, bootstrap returns
 The frontend does not read an assistant-specific environment variable, choose
 an Agent, or expose a platform credential.
 
-The local launcher supplies `MAINSEQUENCE_ENDPOINT` and a refreshed
-`MAINSEQUENCE_ACCESS_TOKEN` to Vite from the sibling API repository's private
-`.env`. The SDK's `/__mainsequence__` development proxy attaches that token on
-the server side; never use a `VITE_` variable or browser storage for it. The
-local CRM API and this platform proxy resolve the same signed-in user.
+The local launcher supplies `MAINSEQUENCE_ENDPOINT` and a short-lived
+`MAINSEQUENCE_ACCESS_TOKEN` to Vite from the saved Main Sequence session, using
+`mainsequence auth token` from the sibling API repository's environment. Main
+Sequence SDK 9 keeps that session in the operating system credential store, not
+in the API repository's `.env`; the launcher's `mainsequence refresh-token`
+renews it and removes credential entries an earlier SDK left in that `.env`.
+The API and Tau start without token variables and load the same session. The
+SDK's `/__mainsequence__` development proxy attaches that token on the server
+side; never use a `VITE_` variable or browser storage for it. The local CRM API
+and this platform proxy resolve the same signed-in user.
 Deployed chat uses the Command Center iframe's
 `sendPlatformRequest` bridge. Its host must allow the AI package's platform
 routes, and the Agent runtime must allow the site's browser origin for direct

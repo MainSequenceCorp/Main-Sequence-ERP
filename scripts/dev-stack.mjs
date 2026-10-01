@@ -1,11 +1,11 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { constants } from "node:fs";
 import { readFile, access } from "node:fs/promises";
 import net from "node:net";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseEnv } from "node:util";
+import { parseEnv, promisify } from "node:util";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const apiRoot = path.resolve(siteRoot, "../mainsequencecrmapi-b825d486-6f2f-42da-a79b-08e53f2fb2d5");
@@ -18,6 +18,7 @@ const ports = {
   guide: Number(process.env.CRM_LOCAL_GUIDE_PORT ?? 38643),
   site: Number(process.env.CRM_LOCAL_SITE_PORT ?? 38644),
 };
+const execFileAsync = promisify(execFile);
 const children = new Map();
 let stopping = false;
 
@@ -76,6 +77,21 @@ async function runOnce(name, command, args, cwd, env = process.env) {
   console.log(`${name}: complete`);
 }
 
+// `auth token --json` prints the session's endpoint and a short-lived access
+// token for local tools; the refresh token stays in the credential store.
+async function savedSessionToken(env) {
+  let stdout;
+  try {
+    ({ stdout } = await execFileAsync(mainsequence, ["auth", "token", "--json"], { cwd: apiRoot, env, timeout: 45_000 }));
+  } catch (error) {
+    throw new Error(`Main Sequence access token failed (exit ${error.code}); check the local sign-in and repository setup.`);
+  }
+  const session = JSON.parse(stdout);
+  if (!session.endpoint || !session.access_token) throw new Error("Main Sequence access token: the SDK CLI returned no endpoint or token.");
+  console.log("Main Sequence access token: complete");
+  return session;
+}
+
 async function waitFor(name, url, child, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline && !stopping) {
@@ -106,23 +122,22 @@ try {
     throw new Error(`Tau local CA bundle is missing or unreadable: ${tauCaBundle}. Set CRM_LOCAL_TAU_CA_BUNDLE to the trusted PEM bundle used by Sentinel.`);
   }
 
-  // Obtain a new access JWT first. The CLI's refresh-token command copies its
-  // current session token into .env, which may otherwise be about to expire.
+  // Renew the saved sign-in first. Main Sequence SDK 9 keeps it in the OS
+  // credential store, not in the API repository's .env; run there, the CLI also
+  // removes credential entries an earlier SDK left in that .env.
   const signInEnv = { ...process.env };
   delete signInEnv.MAINSEQUENCE_ACCESS_TOKEN;
   delete signInEnv.MAINSEQUENCE_REFRESH_TOKEN;
-  await runOnce("Main Sequence local sign-in renewal", apiPython,
-    ["-c", "from mainsequence.cli.api import refresh_access; refresh_access()"], apiRoot, signInEnv);
   await runOnce("Main Sequence local sign-in refresh", mainsequence,
-    ["code-repository", "refresh-token", "--path", apiRoot], apiRoot, signInEnv);
+    ["refresh-token"], apiRoot, signInEnv);
   const apiEnv = parseEnv(await readFile(path.join(apiRoot, ".env"), "utf8"));
-  for (const name of ["MAINSEQUENCE_ACCESS_TOKEN", "MAINSEQUENCE_REFRESH_TOKEN"]) {
-    if (!apiEnv[name]) throw new Error(`The API .env is missing ${name}; sign in with the Main Sequence SDK CLI.`);
-  }
+  // API and Tau start without token variables, so the SDK loads the same saved
+  // session when it is imported; Vite's platform proxy gets an access token.
   const sharedEnv = {
-    ...process.env,
+    ...signInEnv,
     ...apiEnv,
   };
+  const session = await savedSessionToken(sharedEnv);
   const apiEnvForProcess = { ...sharedEnv, CRM_LOCAL_TAU_ORIGIN: `http://127.0.0.1:${ports.tau}` };
   const tauEnv = {
     ...sharedEnv,
@@ -136,8 +151,8 @@ try {
   };
   const siteEnv = {
     ...process.env,
-    MAINSEQUENCE_ENDPOINT: apiEnv.MAINSEQUENCE_ENDPOINT ?? process.env.MAINSEQUENCE_ENDPOINT,
-    MAINSEQUENCE_ACCESS_TOKEN: apiEnv.MAINSEQUENCE_ACCESS_TOKEN,
+    MAINSEQUENCE_ENDPOINT: session.endpoint,
+    MAINSEQUENCE_ACCESS_TOKEN: session.access_token,
     CRM_LOCAL_API_ORIGIN: `http://127.0.0.1:${ports.api}`,
     CRM_LOCAL_TAU_ORIGIN: `http://127.0.0.1:${ports.tau}`,
     CRM_LOCAL_GUIDE_ORIGIN: `http://127.0.0.1:${ports.guide}`,
