@@ -75,11 +75,11 @@ keyring==25.7.0
     # via
     #   mainsequence
     #   mainsequence-metatable
-mainsequence==9.0.1
+mainsequence==9.0.2
     # via
     #   main-sequence-crm
     #   mainsequence-metatable
-mainsequence-metatable==0.1.5
+mainsequence-metatable==0.1.6
     # via main-sequence-crm
 mako==1.4.3
     # via alembic
