@@ -3,8 +3,12 @@ name = "main-sequence-crm"
 version = "0.1.9"
 requires-python = ">=3.13"
 dependencies = [
-  "mainsequence>=9.0.2,<10",
-  "mainsequence-metatable>=0.1.6,<0.2",
+  # Only the engineering/crm-handoff validators run in this Python environment.
+  # They need these (same ranges as engineering/crm-handoff/scripts/requirements.txt).
+  # The frontend launcher uses the sibling CRM API repository's environment.
+  "jsonschema[format]>=4.23,<5",
+  "referencing>=0.35,<1",
+  "PyYAML>=6,<7",
 ]
 
 [tool.uv]
