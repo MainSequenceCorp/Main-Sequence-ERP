@@ -75,8 +75,15 @@ value for `VITE_CRM_FASTAPI_RELEASE_UID` in `.env.local`, then open
 `http://127.0.0.1:38644/test-harness.html`. That harness only tests the embed
 protocol; normal local development uses the direct Vite page above.
 
-The repository's `.mainsequence/workflows/crm-site.yaml` declares automatic
-Static Site deployment. Its build environment points to the CRM FastAPI
+The repository's `.mainsequence/workflows/crm-site.yaml` is its only deployment
+workflow. It declares automatic Static Site deployment through the explicit
+`execution.steps.deploy_site` step. Keep future frontend deployment targets in
+this file. The backend's branch-scoped validator accepted workflow API 2.3.0
+with no errors or warnings on 2026-10-09; this was validation only, not a rollout.
+The sibling API project keeps its API, assistant and migration Job together in
+its own `crm-api.yaml`, with both runtimes gated on the migration step.
+
+The site's build environment points to the CRM FastAPI
 release and trusts `http://localhost:5173` as the current development Command
 Center parent origin. The explicit `VITE_ALLOW_LOOPBACK_PARENT=true` build flag
 allows that one configured loopback parent for this development site; the iframe

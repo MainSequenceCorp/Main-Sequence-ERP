@@ -106,6 +106,12 @@ Rules for the inputs:
   `$connect-command-center-ai-to-the-platform`.
 - `auth`: who is signed in, `{ userUid }`. The package never needs the credential.
 - `environmentUid`: the active Organization Environment. Session lists and details are scoped by it.
+  It must be the Agent's own Environment: an Agent belongs to the branch it was deployed from, and
+  the platform lists only the sessions of Agents in the Environment you pass. Pass another one and
+  the session list comes back empty, without an error. An application embedded through the
+  SDK's static-site iframe gets no Environment from the host, and must not take the person's
+  Command Center Environment either. Its own API tells it the Environment and the Agent when the
+  page loads (see "Get The Environment And The Agent From Your API" below).
 - `defaultSession` with `showsDefaultSession`: the Agent (`agentUid`), a stable `handleUniqueId`,
   the `name` a new session gets, `status` (`loading` until the application knows the Agent), and
   an optional `unavailableMessage`. The platform returns the same session for the same person,
@@ -120,6 +126,51 @@ Rules for the inputs:
   session needs a model choice.
 - `requestedSessionId`, `launchTarget`, `avoidImplicitSessionSelection`, and
   `onRequestedSessionRemoved` choose other sessions; follow `$manage-agent-sessions`.
+
+## Get The Environment And The Agent From Your API
+
+An Agent is deployed once per branch, so the development and production Agents of one repository
+are two Agents, each in its own Environment. A deployed application never holds either UID in its
+build. Its own API, a FastAPI release in the same Environment, tells it both when the page loads:
+
+- **The Environment.** The release runs with its Environment's UID in
+  `MAINSEQUENCE_ORGANIZATION_ENVIRONMENT_UID`.
+- **The Agent.** The API's workflow resource declares the Agent in its `access` block: under
+  `resources` by the Harness Agent resource's key when the same workflow file declares it, under
+  `agents` by its name otherwise. The API then lists Agents with its own credentials
+  (`GET /api/v1/agents/`; a deployed release reads its own Environment) and takes the one whose
+  `code_repository_branch_uid` is its own branch, the one Agent that branch deploys. Because it
+  answers each request, it can also choose a different Agent for different people.
+- **The answer.** The API returns both from an endpoint the application already calls when it
+  starts. The endpoint and its field names belong to the application.
+
+```tsx
+// `context` is the application's own call to its API; null until it answers.
+const environmentUid = context?.environmentUid ?? null;
+const agentUid = context?.agentUid ?? null;
+
+const defaultSession = useMemo<ChatDefaultSession>(
+  () => ({
+    agentUid,
+    handleUniqueId: "my_application_assistant",
+    name: "My application assistant",
+    status: context === null ? "loading" : environmentUid && agentUid ? "ready" : "error",
+    unavailableMessage: "The assistant is not set up for this Environment.",
+  }),
+  [agentUid, context, environmentUid],
+);
+// <ChatEngineProvider environmentUid={environmentUid} defaultSession={defaultSession} ...>
+```
+
+- Take both values from the same answer, so they cannot drift apart. Never take the Environment
+  from the host's iframe context or from the person's Command Center Environment: the platform
+  keeps that preference to Command Center's own screens.
+- When the API names neither or only one, show the assistant as unavailable, as above, instead of
+  guessing.
+- A re-created Agent has a new UID. It reaches the application with the API's next deployment,
+  which the same push starts; the application is not rebuilt for it.
+- For local development, run the API against the platform so it answers the same way, or use the
+  scripted stand-in.
 
 ## Render The Thread And The Settings
 
@@ -184,3 +235,8 @@ storage and the build.
    transcript; open the model provider settings. Automate it with Playwright when the application
    has browser tests.
 4. Against the platform, through the forwarder of `$connect-command-center-ai-to-the-platform`.
+5. In every deployed Environment, open the conversation and confirm in the network panel that the
+   API's answer names that Environment and its Agent, that the `agent-sessions` requests carry that
+   Environment's `organization_environment_uid`, and that the default session opens with that
+   Environment's Agent. An empty session list for a person who has sessions means the Environment
+   and the Agent do not match.

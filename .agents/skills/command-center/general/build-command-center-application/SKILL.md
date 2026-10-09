@@ -60,6 +60,7 @@ Choose the highest-level composition that owns the required lifecycle:
 | Domain-object collection | `ResourceListPage` | `$build-resource-list` |
 | One domain object with summary, actions, and sections | `ResourceDetailShell` | `$build-resource-detail` |
 | Searchable single or multiple choice | `ResourcePicker` | `$build-resource-picker` |
+| Many items chosen side by side from a long list (who gets access) | `ResourceTransferList` | `$build-resource-picker` |
 | List, row, detail, or bulk operation | Resource action contracts | `$add-resource-actions` |
 | A chat or AI capabilities: a conversation with a Main Sequence Agent, agent sessions, model providers | None in the SDK; install `@dev-mainsequence/command-center-ai` as `$use-command-center-sdk` describes | `$use-command-center-ai` |
 
@@ -117,9 +118,11 @@ Use `ResourceDetailShell` for one identified domain object. Compose it from:
 - related-resource collections rendered with the embedded list composition; and
 - domain-specific content contributed inside the standard shell.
 
-Keep tab state controlled by the host router when it must survive navigation or deep links. Route
-the implementation to `$build-resource-detail`. Product-specific composition remains in the
-consumer application.
+Keep tab state controlled by the host router when it must survive navigation or deep links, and
+resolve hidden and disabled tabs with `resolveResourceDetailTabs` instead of filtering them by hand.
+The shell's tabs own the keyboard model, tab icons, and the More menu for tabs that do not fit; an
+application never builds its own tab strip. Route the implementation to `$build-resource-detail`.
+Product-specific composition remains in the consumer application.
 
 ## Route Backend And Contract Work
 
