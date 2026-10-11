@@ -10,6 +10,7 @@ const url = exactSiteOrigin(process.env.DOCS_SITE_URL || "http://localhost");
 const config = {
   title: `${title} Help`,
   tagline: `Learn how to use ${title}`,
+  favicon: "img/crm-people-favicon.png",
   url,
   baseUrl: "/docs/",
   trailingSlash: true,

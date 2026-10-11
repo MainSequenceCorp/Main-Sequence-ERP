@@ -83,6 +83,21 @@ with no errors or warnings on 2026-10-09; this was validation only, not a rollou
 The sibling API project keeps its API, assistant and migration Job together in
 its own `crm-api.yaml`, with both runtimes gated on the migration step.
 
+## CRM application icon
+
+The approved people-and-relationships icon is used by the application navigation,
+browser favicon, Apple touch icon, web manifest, and user guide. The source is
+`public/crm-people-icon-512.png`: a transparent, single-frame 512×512 PNG under
+512 KiB.
+
+The deployment workflow's `spec.navigation_link.icon_mask_path` points to that
+same source. Main Sequence sanitizes it to a monochrome alpha mask, and Command
+Center renders it in the current theme color. The fallback is `app-window`.
+The workflow-managed entry is enabled for the explicitly listed user; it is not
+organization-wide. Its deployed icon comes from the exact workflow commit.
+
+## CRM API binding
+
 On 2026-10-11 the frontend binding was updated to active CRM API release
 `2de75e21-bfe1-4b77-b668-6916488ed317`, which advertises authenticated application
 MCP. For a future API resource recreation, run the sibling API's

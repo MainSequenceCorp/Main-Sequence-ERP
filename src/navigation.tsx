@@ -8,7 +8,7 @@ function Icon({ className, children }: IconProps & { children: ReactNode }) {
 }
 
 export function CrmIcon({ className }: IconProps) {
-  return <Icon className={className}><path d="M4 19V7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V19M8 6V4h8v2M3 19h18M8 11h3m2 0h3m-8 4h3m2 0h3" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" /></Icon>;
+  return <img alt="" aria-hidden="true" className={className} src="/crm-people-icon-192.png" />;
 }
 function PeopleIcon({ className }: IconProps) {
   return <Icon className={className}><path d="M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6 6 0 0 1 12 0M16 10a3 3 0 1 0 0-6M15.5 14.5A5.5 5.5 0 0 1 21.5 20" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" /></Icon>;

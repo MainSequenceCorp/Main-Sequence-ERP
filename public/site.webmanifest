@@ -1,0 +1,21 @@
+{
+  "name": "Main Sequence CRM",
+  "short_name": "CRM",
+  "description": "Customer relationships, sales pipelines, and CRM activity in Main Sequence.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#111f78",
+  "icons": [
+    {
+      "src": "/crm-people-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/crm-people-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
