@@ -101,19 +101,14 @@ Keep these distinctions:
   persisted JobRun and never launches an automatic retry. Do not infer
   readiness from CodeRepository creation returning successfully.
 - `OrganizationEnvironment` is shared by exact compatible
-  CodeRepositoryBranches from one or several CodeRepositories. Its DataSource is routing
-  configuration, not environment identity.
-- `DataSource` is the sole canonical physical database identity. New
-  MetaTable work routes through the CodeRepositoryBranch's backend-derived
-  Organization Environment; there is no generic CodeRepository-to-DataSource
-  membership.
-- `MetaTable` is the platform catalog boundary for a physical relational
-  table. Platform-managed rows belong directly to one Organization Environment
-  and use its canonical DataSource. External-registered rows, including
-  Connection/DataSource imports, belong to one explicit Organization Environment
-  while retaining their selected DataSource. CodeRepository-owned
-  table shapes are authored in SQLAlchemy metadata and bound to
-  PostgreSQL/TimescaleDB, MySQL, or SQL Server data sources.
+  CodeRepositoryBranches from one or several CodeRepositories. It owns platform
+  execution and configuration context.
+- `MetaTable` is an independent MetaTables application catalog boundary for a
+  physical table. The application owns storage registration, catalog grants and
+  table operations without platform Organization or Environment ownership.
+  CodeRepository-owned shapes are authored in SQLAlchemy metadata and use
+  SQLite, PostgreSQL, or TimescaleDB. Delegate storage configuration and
+  capabilities to the owning application's installed guidance.
 - `TimeIndexMetaTable` is the `MetaTable` specialization for time-indexed
   storage. It owns the time index, cadence, ordered identity dimensions,
   partition strategy, and time-series progress behavior.
@@ -133,8 +128,8 @@ Keep these distinctions:
   admits source by cloning once, resolving and proving the full commit is reachable
   from that branch's exact remote ref, deriving SDK metadata from the same admitted
   archive, and staging one normalized checksummed compressed context in the output tenancy.
-  Every image-build run protects that immutable relational artifact; GCP and
-  Azure derive request locations from it, and retries never reclone Git,
+  Every image-build run protects that immutable relational artifact; GCP, Azure
+  and AWS derive request locations from it, and retries never reclone Git,
   reinterpret provider strings, or choose branch state. CodeRepository authors and
   MCP callers never provide a bucket, object key, source URI, or signed token.
 - Image ownership is explicit: public bases, tools, and bundles are
@@ -189,16 +184,16 @@ Keep these distinctions:
   containing logical CodeRepository UID, exact CodeRepositoryBranch UID, descriptive branch
   name, and Organization Environment UID. That authenticated target chain is
   the resource-composition and routing authority, not the action principal.
-  Every runtime credential authenticates one persisted responsible User, and
-  normal DRF, role, service-identity, object, and operation authorization
-  applies to that User without a token-scope action allowlist. Git is used only
+  Every runtime credential authenticates its workload User. Without delegation,
+  that User's ordinary permissions apply; verified delegation selects the person,
+  including their admin roles, while retaining the workload for runtime proof,
+  billing and audit. Invalid delegation is refused. Git is used only
   by a genuine local checkout to discover a persisted CodeRepositoryBranch; a
   deployed image never requires `.git` and cannot select another branch or
   environment.
-- For Agent execution, distinguish the runtime responsible User from the
-  AgentSession owner. The runtime responsible User authorizes and audits the
-  service action; `AgentSession.created_by_user` owns the invocation and its
-  model-provider credentials. An A2A child and handle inherit that User from
+- For Agent execution, distinguish the authenticated workload, effective User
+  and AgentSession owner. `AgentSession.created_by_user` owns the invocation and
+  its authorized model-provider selection. An A2A child and handle inherit that User from
   the exact immediate parent session, whose Agent proves the calling service.
   Every target runtime hydrates independently after exact session
   authorization; credentials never travel in A2A content and service ownership
@@ -425,20 +420,19 @@ Job, API, or CLI record.
 ## Design MetaTables
 
 Use a MetaTable for a CodeRepository table whose shape is authored in SQLAlchemy or
-for an existing physical relational table registered into the platform.
+for an existing physical table registered in the independent MetaTables application.
 
 For a CodeRepository-owned table, SQLAlchemy metadata is the authored table shape.
-The physical backend is one of PostgreSQL/TimescaleDB, MySQL, or SQL Server.
+The physical backend is one of SQLite, PostgreSQL, or TimescaleDB.
 Record the dialect explicitly and keep the shape compatible with it. Do not
 turn the Blueprint into Python code.
 
 Record:
 
 - relational or time-indexed table kind;
-- physical database dialect: `postgresql`, `timescaledb`, `mysql`, or `mssql`;
-- management mode: `platform_managed` or `external_registered`;
-- schema-management mode: `backend_managed`, `alembic_managed`, or
-  `external_registered`;
+- physical database dialect: `sqlite`, `postgresql`, or `timescaledb`;
+- application-owned management and schema-evolution intent, resolved through
+  the independent MetaTables guidance;
 - physical schema and unqualified SQLAlchemy table name;
 - row grain in one precise sentence;
 - business key;
@@ -551,6 +545,36 @@ rows are operational evidence and never Blueprint fields.
 
 ## Design APIs
 
+For accepted idle-latency requirements, record the desired replica floor and
+its resource-cost rationale in existing deployment expectations; for accepted
+throughput requirements, record the desired replica ceiling and the per-replica
+capacity it assumes. Current workflow API `2.3.0` accepts `min_scale` (`0`
+through `50`, default `0`) and `max_scale` (`1` through `50`) for FastAPI and
+Harness Agents; `min_scale` never exceeds `max_scale`, and an omitted
+`max_scale` defaults to `10` for FastAPI and `5` for Harness Agents. A floor of
+`1` keeps the deployed revision warm; it does not guarantee zero downtime or
+bypass readiness and runtime admission. A ceiling only bounds how many replicas
+autoscaling may start; it does not reserve cluster capacity.
+The release owns this policy; the Agent Card, session runtime configuration,
+and workflow `env_vars` do not. PATCH/MCP updates save desired state and the next
+successful workflow-driven deployment applies its immutable revision snapshot.
+Update omission preserves each value and an explicit zero floor resets
+scale-to-zero. Runtime release and bound Harness Agent summaries expose both
+desired values as numeric stats, including a zero floor; Static Sites and
+unbound Agents omit them.
+
+For accepted per-replica capacity, record the number of requests one replica
+serves at once. Current workflow API `2.3.0` also accepts, for FastAPI and
+Harness Agents, `container_concurrency` (`1` through `1000`, the hard limit of
+requests in flight per replica), `concurrency_target` (`1` through `1000` and at
+most `container_concurrency`, the per-replica autoscaling target) and
+`timeout_seconds` (`1` through `600`). Each is optional: omitted on creation it
+keeps no limit, Knative's default target and the platform's 300-second
+timeout; on update omission preserves it and explicit null resets it. An open
+WebSocket counts as one request for its whole lifetime, so a FastAPI release
+that serves WebSockets sizes `container_concurrency` for its connections too.
+Total capacity is about `max_scale` x `container_concurrency`.
+
 Use an API as a typed CodeRepository interface over accepted business behavior and
 data.
 
@@ -603,10 +627,21 @@ business request only with the credential returned by a ready response. Local
 and debug execution instead waits on its locally owned process; Django does
 not control that lifecycle.
 
-This FastAPI transport rule does not apply to a Harness Agent. A Harness Agent
-uses the Harness Agent product adapter in `coding-agents`; an ordinary FastAPI
-release uses the FastAPI adapter in `fapi`. They share only product-neutral
-ResourceRelease and Knative primitives.
+If an API operation must call Django on behalf of the inbound FastAPI caller,
+record that actor requirement and the operation-specific authorization rule.
+The implementation must present both the verified signed caller assertion and
+the revision-bound workload credential. Neither `X-User-UID` nor the workload
+credential's workload User is caller proof. Install the SDK request-identity
+integration once; application policy uses the verified requester when present,
+otherwise the authenticated person or workload. ADR-0046 requires coordinated rollout;
+do not claim actor-aware behavior is available until gateway forwarding and
+runtime verification are deployed. Service-only operations use workload
+identity without manufacturing an inbound actor.
+
+Harness Agents also verify signed request identity through their installed
+runtime SDK. They use the Harness Agent product adapter in `coding-agents`;
+ordinary FastAPI releases use the FastAPI adapter in `fapi`. FastAPI business
+routes, CORS and WebSocket configuration do not configure a Harness Agent.
 
 Do not add a WebSocket Blueprint domain, release kind, deployment target,
 workflow resource, or parallel application merely because one route upgrades
@@ -638,7 +673,9 @@ wildcard (`site-dev` in development and `site` in production); this is not an
 Organization Environment mapping. The execution handoff uses the FastAPI
 release's canonical persisted `cors_allowed_origins`; CodeRepository code and workflow
 `env_vars` do not install or configure platform CORS middleware. A changed
-policy requires runtime redeployment before browser CORS headers change.
+policy takes effect immediately for Django's trusted preflight after the
+infrastructure #41 gateway cutover; application-response CORS headers still
+require runtime redeployment. See the ResourceRelease reference contract.
 
 When an accepted static site calls an accepted FastAPI release through
 platform delegation, record the exact source StaticSiteRelease UID, exact
@@ -706,10 +743,15 @@ Record:
 - explicit boundaries;
 - CodeRepository-agent skills;
 - optional accepted deployment intent using `automatic_deployment` and the
-  nested `automatic_redeployment_policy.tag_regex`; omit the policy to request
-  the generated branch-specific SemVer rule, and use explicit null only when
-  every synchronized commit is intended; and
+  nested `automatic_redeployment_policy.tag_regex`; omit it or use null to
+  deploy every push, or record a regex when only the repository's own release
+  tags (for example created by CI) should deploy; and
 - the project ASGI resource selected for the Harness Agent runtime.
+
+Accepted Harness Agent deployment intent may also record `min_scale`,
+`max_scale` and their availability, throughput and cost rationale within the
+existing `code_repository_to_agent` deployment block; implementation hands the
+values to `spec.min_scale` and `spec.max_scale`.
 
 The deployment handoff is exactly one workflow resource with
 `kind: harness_agent`. `harness_agent` is also the persisted release kind and
@@ -762,9 +804,10 @@ Record:
 - `deployment.root_directory`, `deployment.routing_mode`, and
   `deployment.automatic_deployment` only when those deployment choices are
   already accepted;
-- optional `deployment.automatic_redeployment_policy.tag_regex` only when the
-  promotion rule is accepted; omit it for the backend-generated branch SemVer
-  default or use null for every commit;
+- optional `deployment.automatic_redeployment_policy.tag_regex` only when a
+  tag-gated promotion rule is accepted; omit it or use null to deploy every
+  push. The platform renders no tag names; the repository creates its own
+  release tags, for example in CI;
 - optional `deployment.revision_retention_count` only when a positive
   non-default rollback-history decision is accepted; and
 - observable acceptance criteria.
@@ -774,16 +817,11 @@ the intended label, required allowlisted fallback icon key, optional
 repository-backed monochrome mask intent, enabled state, and recipient category in
 that Static Site's constraints and acceptance criteria. The implementation
 handoff uses the workflow's nested `navigation_link`; it does not add a
-top-level Blueprint links domain. Record that authenticated repository-action
-provenance must resolve to an active human User whose current permissions cover
-the exact CodeRepositoryBranch and complete affected audience. Ordinary pushes
-use exact signed provider identity; the canonical default-tag flow may use its
-short-lived exact branch/tag/commit correlation for one delivery. A later
-delivery cannot reuse it, and the request must predate delivery receipt. That correlation is causal
-identity evidence, not authorization persistence. Do not treat commit
-authorship, email, username, uncorrelated bot or deploy-key identity,
-Harness Agent identity, or the automation identity as audience approval, and do
-not claim placement grants target access.
+top-level Blueprint links domain. Record that the Organization automation
+identity applying the workflow authorizes placement, so anyone who can push to
+the exact CodeRepositoryBranch can place the link for the audiences the file
+names. The pusher's identity is recorded for audit only. Do not claim placement
+grants target access.
 
 When repository-backed mask intent is accepted, the implementation handoff
 uses workflow APIs `2.2.0` and `2.3.0` `navigation_link.icon_mask_path`; the Blueprint does
@@ -918,7 +956,7 @@ GitHubRepositoryBinding branch discovery is not an MCP tool in the current catal
 manual branch creation/import is retired by the ADR-031/ADR-0036 lifecycle.
 After bootstrap, only a signed provider push may create a missing CodeRepositoryBranch,
 and only when the Organization already owns the exact matching environment.
-Git does not create that environment or choose a DataSource. No MCP branch
+Git does not create that environment or choose application storage. No MCP branch
 creation/import tool exists. Canonical DRF repository detail returns the owning
 logical CodeRepository UID; it never computes a branch UID.
 
@@ -947,17 +985,11 @@ CodeRepository creation means `python`. Do not invent separate language, framewo
 profile, or scaffold version fields. The canonical CodeRepository response exposes the derived technology, the
 mandatory pinned framework image, and repository/commit-scoped SDK
 observations. A Vite CodeRepository keeps browser build variables on its
-StaticSiteRelease; its environment owns
-MetaTable DataSource routing like every other CodeRepositoryBranch. CodeRepository creation
-does not accept a DataSource selector. The backend always resolves the Organization's
-canonical production environment for `main` and may additionally derive the submitted
-bootstrap Environment's non-main branch. The CodeRepository stores and exposes no
-default MetaTables DataSource; managed
-MetaTable routing resolves only through the exact CodeRepositoryBranch's persisted
-Organization Environment. The read-only CodeRepositoryBranch
-`metatables_data_source` and `metatables_data_source_uid` projections stay in
-the public branch contract and reflect the branch Environment's routing
-configuration.
+StaticSiteRelease. MetaTables owns its storage registry independently of platform
+Environments and repository branches. CodeRepository creation accepts no storage
+selector. The platform resolves its production Environment for `main` and may derive
+the submitted bootstrap Environment's branch; these relations serve ordinary platform
+operations such as Secrets and Constants. Branch responses contain no storage routing.
 Do not infer framework-image paths, tags, or runtime versions: the physical
 infrastructure producer advertises those values, and CodeRepository creation resolves
 its advertised default when no image UID is supplied.
@@ -1000,3 +1032,104 @@ Stop and ask for direction when:
 - a required concept has no approved Blueprint contract;
 - the requested operation is not exposed through an approved interface;
 - implementation would start before the Blueprint decision is accepted.
+
+## Workflow Environment applicability
+
+Optional root `scope.environments` is a non-empty list of unique exact
+Environment names. Omission applies in the event branch's existing Environment.
+`production` matches its backend-owned production role; other names match
+case-sensitively. This is a file applicability filter, never Environment
+selection. A nonmatching file is structurally validated but skips source/target
+resolution, reconciliation and automatic deployment. It declares nothing on
+that branch, so the branch's targets bound to it are deleted. Validation reports `applicable` for scoped
+files. Generic deployment handlers honor the same exact-event result.
+
+## Jobs around deployment
+
+For a release requiring prerequisite or post-deployment work, keep the components
+in the existing `jobs`, `apis`, `code_repository_to_agent`, or `static_sites`
+Blueprint domains. Record invocation order, parallel work, exact candidate-image
+sharing, runtime limits and failure expectations in their existing relationships
+and deployment expectations. Handoff to code-repository-workflows for optional
+`execution.steps` with prepare_image/run_job/deploy, local needs and image_from.
+Django creates/reuses Jobs from their declarations. No manual Job creation or
+UID wiring is required. A schema migration is one example of a general Job.
+All targets in a connected group must admit the event under their promotion
+policies. Scope is an optional Environment filter, not a new deployment target.
+Post-deployment failure does not roll back an already active release. Script
+retry, cross-file dependencies, matrices and outputs are outside this contract.
+
+### Recorded model calls in application code
+
+For a direct model call such as document extraction, application code can use
+`mainsequence.client.InferenceClient` with the existing provider catalog and
+stored credentials. It records requests, outputs and usage without an Agent or
+AgentSession. The caller supplies full context and a stable idempotency key;
+Main Sequence history remains until explicitly deleted. Provider-native options
+and optional thinking/storage controls affect the selected upstream call.
+Record this as an SDK dependency of the existing API, Job or CLI component;
+it adds no Blueprint domain, MCP execution tool, or deployment. Specify who owns
+the conversation, the Environment, the exact model requirement, and retry-key
+handling. Runtime authentication supplies the workload and Environment;
+verified delegation selects the effective User for authorization. Human calls
+select an authorized Environment explicitly. Use a configured provider that
+User can access, never the workload creator as a credential fallback.
+
+
+## FastAPI MCP capability
+
+A FastAPI API may expose an application-owned authenticated `/mcp` alongside its
+HTTP routes. Workflow API `2.3.0` accepts `spec.mcp_enabled` (boolean, default
+false). The flag is desired release configuration, fingerprinted and snapshotted
+in immutable revisions; only the ready active revision advertises a connection.
+Workflow omission resets desired state; PATCH omission preserves it.
+`resource_release.mcp_endpoints` lists the FastAPI MCP endpoints you can see
+with their `mcp_connection`. `resource_release.list` accepts the same
+`mcp_available=true` filter and returns nullable `mcp_connection` metadata, also
+present on detail. A cold runtime may have an
+active connection; this is not a live-health guarantee.
+
+Call this project endpoint **FastAPI MCP** and the central platform endpoint
+**Django MCP**. Direct clients use the FastAPI MCP URL and shared Django OAuth
+login, without Command Center or a preconfigured Django MCP. Existing access and
+refresh JWT types are bound to that project resource; they do not authorize
+central platform operations. Discovery does not install client configuration.
+
+The application owns tools, business authorization and FastAPI/MCP lifespan;
+shared REST/MCP/harness functions are optional project design. No registry,
+generated REST adapter, Tau adapter or separate runtime is required. The SDK's
+MCP hosting/context integration is owned by its existing ADR 0038, with caller
+identity owned by ADR 0036; both are linked from platform ADR-0050. Verify launcher compatibility, live gateway challenges and
+client startup behavior before enabling a project; backend support alone does
+not prove that the deployed application has the mount.
+
+Record acceptance checks for the supported stateless POST/JSON profile,
+mounted-tool authorization with verified identity, composed application/MCP
+lifespans, permitted browser Origins and bounded cold-start behavior. A business
+mutation must not be replayed just because its response is uncertain. Hand off
+client discovery, consent and connection steps to `resource-release`; no new
+Blueprint keys or public-ingress exception are needed.
+
+For a Harness Agent consumer, hand off explicit workflow
+`spec.mcp_applications: [{resource: orders}]`, or entries with `repository` and
+`resource` for another repository in the same Environment. The resource key is
+the tool prefix, matches `^[a-z][a-z0-9_]{0,39}$`, is unique per Agent and cannot
+be `mainsequence`. The target must declare `mcp_enabled: true`. Configure no UID
+or URL. Bootstrap returns the resolved release UID and prefix; Tau registers
+`<name>__list_tools` and `<name>__call_tool` and resolves access as its authenticated User or verified requester
+per call. Registration grants no permission and does not limit other
+platform-client calls. Record these consumers in existing API/deployment
+handoff fields; no Blueprint field or version changes.
+
+## Requester-bound access
+
+An Organization admin may enable a Harness Agent to act for the person it serves.
+Account for ordinary reads and writes: create, update, run, share and delete
+use that person's ordinary permissions, including admin roles and the runtime Environment boundary.
+No separate Agent tool approval or operation exclusion applies. Without delegation
+a workload uses its own permissions; invalid delegation is rejected.
+A prompt-injected Agent can cause persistent changes within those rights while
+its request is active, for at most 24 hours from the original request. Use the
+requester policy and shared statement in `code-repository-workflows`; do not put
+person IDs or private lease proofs into repository deployment declarations.
+This changes authorization, not Blueprint fields or deployment ownership.

@@ -21,6 +21,36 @@ collection POST and the former `resource_release.create` MCP tool are retired.
 
 ## Preserve Canonical Ownership
 
+For accepted idle-latency requirements, record the desired replica floor and
+its resource-cost rationale in existing deployment expectations; for accepted
+throughput requirements, record the desired replica ceiling and the per-replica
+capacity it assumes. Current workflow API `2.3.0` accepts `min_scale` (`0`
+through `50`, default `0`) and `max_scale` (`1` through `50`) for FastAPI and
+Harness Agents; `min_scale` never exceeds `max_scale`, and an omitted
+`max_scale` defaults to `10` for FastAPI and `5` for Harness Agents. A floor of
+`1` keeps the deployed revision warm; it does not guarantee zero downtime or
+bypass readiness and runtime admission. A ceiling only bounds how many replicas
+autoscaling may start; it does not reserve cluster capacity.
+The release owns this policy; the Agent Card, session runtime configuration,
+and workflow `env_vars` do not. PATCH/MCP updates save desired state and the next
+successful workflow-driven deployment applies its immutable revision snapshot.
+Update omission preserves each value and an explicit zero floor resets
+scale-to-zero. Runtime release and bound Harness Agent summaries expose both
+desired values as numeric stats, including a zero floor; Static Sites and
+unbound Agents omit them.
+
+For accepted per-replica capacity, record the number of requests one replica
+serves at once. Current workflow API `2.3.0` also accepts, for FastAPI and
+Harness Agents, `container_concurrency` (`1` through `1000`, the hard limit of
+requests in flight per replica), `concurrency_target` (`1` through `1000` and at
+most `container_concurrency`, the per-replica autoscaling target) and
+`timeout_seconds` (`1` through `600`). Each is optional: omitted on creation it
+keeps no limit, Knative's default target and the platform's 300-second
+timeout; on update omission preserves it and explicit null resets it. An open
+WebSocket counts as one request for its whole lifetime, so a FastAPI release
+that serves WebSockets sizes `container_concurrency` for its connections too.
+Total capacity is about `max_scale` x `container_concurrency`.
+
 Pod Manager owns release persistence, validation, authorization, image and
 source resolution, automatic promotion, deployment orchestration, and run
 state. MCP owns only protocol adaptation and this operation guidance.
@@ -106,9 +136,16 @@ URL as opaque connection data instead of constructing a product hostname.
 ## Discover Existing Releases
 
 Use `resource_release.list` with bounded `limit` and `offset`. Prefer exact
-filters such as `code_repository_branch_uid`, `release_kind`, or `uid` before free-text
+filters such as `name`, `code_repository_branch_uid`, `release_kind`, or `uid` before free-text
 search. The response is the canonical paginated collection with `count`,
 `next`, `previous`, `results`, `controls`, and `actions`.
+
+`name` matches the exact shared release name for both runtime and static-site
+releases. Names can repeat across branches; use the deployment's owning branch
+UID or release kind to disambiguate and retain the returned release UID. A
+shared MetaTables API can belong to a different CodeRepository than its consumer,
+so do not assume that the consuming repository's branch owns the deployment.
+These filters narrow the existing authorized collection and grant no access.
 
 Use `resource_release.get` with `resource_release_uid` before configuration or
 deployment. Detail is discriminated by `release_kind`; do not assume runtime
@@ -198,6 +235,14 @@ Local/debug processes use their launcher-owned readiness flow because Django
 does not own those processes. MCP release lifecycle tools continue to manage
 deployment configuration and do not duplicate the runtime-access operation.
 
+For an application operation that needs to act for the inbound FastAPI caller,
+the `X-User-UID` gateway header alone is not proof. The staged ADR-0046
+contract requires a verified, release- and Environment-bound signed caller
+assertion alongside the revision-bound workload credential on an actor-aware
+Django operation. Do not enable that application behavior until gateway
+forwarding and runtime verification are deployed. Service-only calls use the
+workload identity without a caller assertion.
+
 REST requests continue to use the existing FastAPI Bearer flow. A non-browser
 WebSocket client that can set handshake headers may use that same UID-bound
 Bearer credential. A browser obtains a fresh one-time, target/origin/path-bound
@@ -244,26 +289,18 @@ Center SDK skills own frontend implementation.
 ## Configure Automatic Redeployment
 
 `automatic_deployment` is the master switch for repository-triggered
-redeployment. The only promotion rule is the nested target-owned policy:
+redeployment, and the nested target-owned `automatic_redeployment_policy` is
+the only promotion rule. Both are set only by the repository workflow file's
+`automatic_redeployment` block; releases expose them read-only, and
+`resource_release.update` rejects them.
 
-```json
-{
-  "automatic_deployment": true,
-  "automatic_redeployment_policy": {
-    "tag_regex": null
-  }
-}
-```
-
-- Omit `automatic_redeployment_policy` during creation to persist stable SemVer
-  on `main` or branch-qualified SemVer on another branch.
-- Send `{"tag_regex": null}` to allow every synchronized commit when the
-  master switch is enabled.
-- Send a bounded non-empty regex to require a full match against a valid short
-  Git tag pointing to the exact synchronized commit.
-- Never send `policy_revision`; it is read-only.
-- Never send a flat `tag_regex`, `trigger_mode`, `rule_type`, or a client-side
-  Git evaluation result.
+- An omitted or null `tag_regex` deploys every pushed commit while enabled.
+- A bounded regex requires a full match against a valid short Git tag pointing
+  to the exact commit. That commit may be the branch head or an older commit
+  reachable from it: a tag on an older commit deploys that commit (a tag
+  promotion), which every-push releases ignore. The repository creates its own
+  tags, for example in CI; the platform renders no tag names.
+- To change either setting, edit the workflow file and push.
 
 ## Create A Release
 
@@ -334,9 +371,13 @@ parent domain or nested subdomains. CORS is not API authentication: the caller m
 still present the FastAPI release's valid Bearer token and target the exact
 release UID.
 
-The public gateway delegates unauthenticated `OPTIONS` preflight to the exact
-release runtime and preserves its CORS headers. Normal requests remain
-Bearer-authenticated, and the gateway preserves the runtime's CORS response.
+The public gateway must complete unauthenticated `OPTIONS` preflight through
+Django's final response, without invoking the release runtime. This requires
+the infrastructure #41 gateway cutover after the Django deployment. Preflight
+uses the current effective origin policy; application-response CORS headers
+still require runtime redeployment. Normal private requests remain
+Bearer-authenticated. See the ResourceRelease reference's trusted FastAPI
+preflight contract for descriptors, methods, headers, and rollout requirements.
 
 ## Compose A Static Site With One FastAPI Release
 
@@ -360,7 +401,11 @@ GET /api/v1/resource-releases/<fastapi_release_uid>/exchange-launch/
 ```
 
 Use the exact source StaticSiteRelease UID and exact target FastAPI
-ResourceRelease UID. The backend derives the source origin; never submit or
+ResourceRelease UID. A target UID compiled into the site survives API
+deployments, but a rename or removal of the API's workflow key or file replaces
+the release; the call then returns 404 until the site is rebuilt with the new UID.
+A workflow static site that names the release in `build_environment` is rebuilt
+with the new UID automatically. The backend derives the source origin; never submit or
 infer an origin, user, Organization, branch, environment, target URL, or token
 claim. The target FastAPI release must explicitly admit that source through its
 current `cors_allowed_origins` policy.
@@ -382,44 +427,71 @@ API here.
 
 ## Read The Authenticated FastAPI Request User
 
-FastAPI releases served by `pod-orchestrator serve_fastapi` always receive the
-platform-authenticated human caller through request state. Pod Deployment
-Orchestrator owns and installs the middleware; code-repository code must not import or
-install `mainsequence.client.fastapi.LoggedUserContextMiddleware` or any other
-request-identity middleware.
+Install `mainsequence.server.fastapi.install_request_identity(app)` once in
+the application factory, following the installed SDK's version-matched skill.
+The SDK verifies the signed caller assertion and manages request context;
+Pod Deployment Orchestrator validates that integration at startup and owns
+hosting. Do not build another caller resolver from headers.
 
 ```python
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
+from mainsequence.client import User
+from mainsequence.server.fastapi import install_request_identity
 
 
 app = FastAPI()
+install_request_identity(app)
 
 
 @app.get("/me")
-def get_me(request: Request) -> dict[str, str | None]:
-    return {
-        "uid": request.state.user_uid,
-        "username": request.state.user.username,
-    }
+def get_me() -> dict[str, str]:
+    caller = User.get_logged_user()
+    effective_user = User.get_requester() or caller
+    return {"uid": str(effective_user.uid)}
 ```
 
-- `request.state.user` has canonical `uid` and optional `username`.
-- `request.state.user_uid` is the same public UUID string.
-- `request.state.user_id` does not exist.
-- FastAPI code passes request state explicitly to shared services; it does not
-  use `User.get_logged_user()` as the handler entry point.
+`User.get_logged_user()` is the authenticated caller, a person or workload.
+`User.get_requester()` is the verified delegated person when present. Apply
+application permissions to the requester when present and otherwise to the
+caller, including that User's ordinary admin/team rights. Keep the caller for
+audit. A missing delegation is ordinary caller access; invalid proof rejects
+the request and never falls back. Identity alone grants no business permission.
+Compatibility `request.state.user` and `request.state.user_uid` describe that
+same caller; there is no numeric `request.state.user_id`.
 
-The public FastAPI gateway removes caller-supplied identity headers, validates
-the release Bearer token through Django, installs Django's trusted UID headers,
-and removes the Bearer credential before code-repository code runs. Direct local
-launcher requests validate a Bearer token through `/api/v1/users/me/`. Every
-non-`OPTIONS` route is authenticated; CORS preflight remains outside identity
-resolution.
+The gateway removes client-supplied identity, forwards Django's signed proof,
+and removes the release Bearer before application code runs. A UID header alone
+is never proof. Local Bearer validation belongs to the same SDK integration.
+Public ingress, preflight, health and browser WebSocket tickets do not acquire
+this signed Bearer caller proof; use their own documented contracts. Receiving
+a nested requester does not permit forwarding it to Django as a new binding.
+Coordinate compatible SDK, launcher and gateway releases before claiming this
+works in a deployed application.
 
-Request identity names the human making the call. It is not the release owner,
-CodeRepositoryBranch, Organization Environment, runtime workload principal, or an
-authorization grant. Each route must still apply its own object and operation
-authorization using the canonical request UID.
+## Runtime authentication and recovery
+
+FastAPI and Harness Agent revisions authenticate to Django as their own
+workload User using a short-lived projected token. The platform supplies
+`MAINSEQUENCE_RUNTIME_CREDENTIAL_ID` and
+`MAINSEQUENCE_RUNTIME_IDENTITY_TOKEN_FILE`; the SDK reads the current file for
+each exchange. Do not author these values, copy the token into `.env`, inspect
+it through MCP, or configure a bootstrap secret. The secret exchange is removed.
+JobRuns retain their per-run session authentication; static sites have no
+runtime credential.
+
+Projected-token support starts at `mainsequence` 9.0.8 and `ms-tau-sdk` 1.4.0.
+These are the minimum for this authentication mechanism, not proof of support
+for later caller/delegation/MCP changes. Check the installed version's skills
+and rebuild pinned older dependencies before the next deployment. Existing
+credentials bound to an old human principal require a new revision; do not
+repair them by copying credentials or reactivating the old principal.
+
+For exchange failures, a missing/unreadable token file or `401` requires fixing
+runtime configuration or deployment; never switch to a secret or human token.
+`400` for `credential_secret` means an obsolete client. Let the SDK retry
+`429`/`503` with bounded backoff and `Retry-After`. The access token lasts
+15 minutes; retirement/revocation is checked on later calls. A new deployment
+and a non-secret authenticated operation provide evidence of recovery.
 
 ## Update Configuration
 
@@ -428,10 +500,14 @@ belong to that release kind.
 
 Runtime releases accept only:
 
-- `automatic_deployment`;
-- `automatic_redeployment_policy`;
-- positive release-owned `revision_retention_count`; and
-- for FastAPI only, `cors_allowed_origins`.
+- positive release-owned `revision_retention_count`;
+- `min_scale`, `max_scale`, `container_concurrency`, `concurrency_target` and
+  `timeout_seconds` within the limits described above; and
+- for FastAPI only, `cors_allowed_origins`, `public_ingress` and `mcp_enabled`.
+
+Added `public_ingress` paths become effective only after a matching ready
+revision deploys and activates. Removed paths lose public admission
+immediately; an explicitly submitted `[]` removes all public admission.
 
 Static sites additionally accept the canonical static configuration fields
 advertised by `resource_release.static_site_capabilities`, including the
@@ -444,6 +520,12 @@ ambiguous result before deciding whether another update is necessary.
 Browser build-environment values are not secret storage. Never place a token,
 credential, private key, or secret value in `build_environment`. Submitted
 values are write-only and responses expose only their keys.
+
+A FastAPI release runs as its workload User (`workload_user_uid`), which has
+no access until it is granted. Give it Secrets, Constants, Buckets and other
+objects through `access` in its workflow file, or by hand; the
+code-repository-workflows skill (Workload Identity, Declared Access) explains
+both.
 
 ## Deployment creation
 
@@ -459,12 +541,13 @@ checkout. The container cannot select another CodeRepositoryBranch or Organizati
 Environment through branch text, environment values, request data, or image
 metadata.
 
-The exchanged credential also authenticates its persisted responsible User.
-Runtime token scope neither grants nor removes API actions: canonical DRF,
-product-role, service-identity, object, and operation policy applies exactly as
-it would for another token belonging to that User. CodeRepositoryBranch and
-Organization Environment context still narrow resource discovery and routing;
-they are not a second action principal.
+The exchanged credential authenticates the release's workload User, independently
+of its creator, deployer or billing attribution. Calls without delegation use
+that workload's ordinary grants. Verified delegation uses the person's ordinary
+permissions; invalid supplied delegation is refused. Runtime proof, billing and
+audit retain the workload, and the runtime Environment still bounds access.
+Read the workflow skill's Workload Identity section for grants and requester
+settings, and the A2A skill for private source/delegation proof handling.
 
 ## Observe Deployment State
 
@@ -577,3 +660,80 @@ Stop and ask for direction when:
 - a create, update, or deployment response is ambiguous; or
 - the requested bulk action, log read, arbitrary-commit deployment, or other
   operation has no registered MCP tool.
+
+
+## FastAPI MCP capability
+
+A FastAPI API may expose an application-owned authenticated `/mcp` alongside its
+HTTP routes. Workflow API `2.3.0` accepts `spec.mcp_enabled` (boolean, default
+false). The flag is desired release configuration, fingerprinted and snapshotted
+in immutable revisions; only the ready active revision advertises a connection.
+Workflow omission resets desired state; PATCH omission preserves it.
+`resource_release.mcp_endpoints` lists the FastAPI MCP endpoints you can see
+with their `mcp_connection`. Present each release name with its
+`organization_environment_name`; keep `organization_environment_uid` and the
+release UID for exact tool calls, using them for display disambiguation only
+when names are still ambiguous. `resource_release.list` accepts the same
+`mcp_available=true` filter and returns nullable `mcp_connection` metadata, also
+present on detail. A cold runtime may have an
+active connection; this is not a live-health guarantee.
+
+Call this project endpoint **FastAPI MCP** and the central platform endpoint
+**Django MCP**. Direct clients use the FastAPI MCP URL and shared Django OAuth
+login, without Command Center or a preconfigured Django MCP. Existing access and
+refresh JWT types are bound to that project resource; they do not authorize
+central platform operations. Discovery does not install client configuration.
+
+The application owns tools, business authorization and FastAPI/MCP lifespan;
+shared REST/MCP/harness functions are optional project design. No registry,
+generated REST adapter, Tau adapter or separate runtime is required. Existing
+Main Sequence SDK ADR 0038 owns MCP hosting and ADR 0036 owns request identity;
+use the installed version's instructions. Backend support alone does not prove
+that the deployed application has the mount or compatible SDK/launcher/gateway.
+
+### Connect a client to a project
+
+1. Discover with `resource_release.mcp_endpoints`, using the intended
+   branch/name filters, or inspect a known release with `resource_release.get`. Retain `mcp_connection.url`, `transport`,
+   `resource_metadata_url`, `organization_environment_uid`, `organization_environment_name` and
+   `active_revision_uid`. Use the returned URL exactly; do not build a hostname
+   or substitute the desired revision. A known canonical project URL also
+   allows direct registration without a Django MCP connection.
+2. If `mcp_connection` is null, inspect the desired flag, active revision and
+   DeploymentRun. Enabling `mcp_enabled` does not mount a server or immediately
+   activate it. Push the implemented application and declaration through the
+   normal workflow, then re-read the active connection. A failed desired
+   deployment preserves the previous active capability; disabling takes effect
+   when the corresponding revision activates. Rollback follows its snapshot.
+3. When asked to configure a client, use that client's supported connection
+   interface with the returned URL and Streamable HTTP. Discovery itself does
+   not install connections. Preserve unrelated client settings; never put
+   credentials in configuration text or conversation content.
+4. Let the client follow the `401` challenge to Django's resource metadata and
+   shared browser login. Signing in alone does not approve a client: the person
+   reviews the client, callback host, resource and requested access, then allows
+   or denies consent. The client owns OAuth/PKCE and credential storage; no
+   pasted token, callback code, Command Center session or central MCP login is
+   required. A project OAuth credential is bound to that exact project and
+   cannot be used for another project or general platform operations.
+5. Validate initialization and read-only tool discovery before claiming the
+   connection works. Protected requests can activate a cold runtime; public
+   authentication discovery cannot. Follow bounded startup retry guidance for
+   safe discovery. After a business tool may have executed, inspect its result
+   or application idempotency contract before retrying, especially mutations.
+
+The supported initial profile is stateless, bounded JSON over canonical
+`POST /mcp`. Stateful sessions, subscriptions, resumable streams and MCP task
+execution are outside that profile; GET/DELETE at the mount and WebSocket
+upgrades are not supported. Do not use a trailing-slash or encoded path alias,
+or public-ingress rules to make `/mcp` anonymous. Browser preflight follows the
+platform's separate CORS handling. Native clients may omit `Origin`; any supplied
+Origin must be a concrete origin admitted by the release's effective CORS policy.
+
+`401` means authenticate with the client; `403` means inspect current release,
+Environment, Origin or delegation permissions instead of bypassing them. A
+startup/service-unavailable response does not prove a tool ran or failed safely.
+Release access admits the connection; project tools still authorize the effective
+person or workload using verified request context, including inside mounted ASGI
+and concurrent/threaded tool execution. REST route dependencies alone do not
+protect an MCP mount.

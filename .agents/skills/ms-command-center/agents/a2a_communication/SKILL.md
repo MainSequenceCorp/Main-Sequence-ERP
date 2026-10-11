@@ -69,6 +69,10 @@ For durable asynchronous work, use:
 ```
 
 `response_kind` is required for every controlled MCP call and has no default.
+A direct `message` must be answered within the platform limit of 90 seconds,
+counted from when the target receives it. The target then stops the turn and
+the call fails with `a2a_message_limit_exceeded`; no setting extends the limit.
+Use `task` for work that may take longer.
 Message mode forbids `completion_policy`. Task mode requires
 `completion_policy` equal to `poll` or `resume_caller`; `resume_caller`
 requires verified active caller-session proof. For an initial send,
@@ -101,14 +105,19 @@ when that User owns the session (or is a superuser). Organization administrators
 may inspect another User's conversation through the canonical read tools, but
 oversight access does not transfer session ownership or authorize sending a new
 message with that User's provider credentials. An Agent view or edit grant alone
-never authorizes cross-user conversation reads. Deployed Agent callers continue
-to use exact caller-session proof and do not use the human role matrix.
+never authorizes cross-user conversation reads. Deployed Agent callers use exact caller-session proof for A2A provenance.
+Verified delegation selects the person with their ordinary permissions, including
+admin roles. Without delegation a workload uses its own rights. Invalid delegation
+is rejected and never falls back to workload grants.
 
-The MCP catalog identifies protected operations with Tool `_meta`
-`mainsequence.ai/requires-caller-session-proof/v1: true`. A trusted host uses that marker to attach
-the proof under request `_meta` key `mainsequence.ai/caller-session-proof/v1`; it does not infer
-the behavior from a hard-coded tool name. This same host behavior applies to
-every `a2a.*` operation in this family and to `agent.update_runtime`.
+The trusted host attaches private proof under request `_meta` key
+`mainsequence.ai/caller-session-proof/v1` for provenance. Explicit delegation
+uses `mainsequence.ai/delegation/v1` with the same three session/lease fields;
+both proofs must agree when supplied. Absence keeps workload authority; null
+or invalid delegation is refused. There is no proof-request/requester tool
+marker or second Agent-approved catalog. A2A provenance still identifies the
+source conversation. Agent token resolution uses its ordinary endpoint/tool
+permissions; the internal sender keeps its connection token out of message results.
 
 `caller_session_proof_required` means the trusted runtime host failed to attach that private
 provenance. The protected operation has not reached its target authorization or deployment logic.
@@ -262,8 +271,11 @@ Each target runtime independently asks Django for the child session owner's
 model-provider credential after exact runtime/session authorization. Never
 read, serialize, forward, log, or place provider credentials in A2A message
 parts, session metadata, handle metadata, or tool output. The runtime
-credential's responsible User remains the acting principal and does not become
-the session owner or a credential fallback.
+credential authenticates the workload; explicit verified delegation selects
+the effective person for authorization. Neither source-session ownership nor
+stored requester attribution alone grants that authority. Runtime proof,
+billing and audit retain the workload, and its creator is never a provider
+credential fallback.
 
 ## Runtime Access Is Sensitive
 
@@ -311,8 +323,12 @@ This preserves request identity; it does not make direct `message` execution
 durably idempotent. A lost direct response is ambiguous and a resend may execute
 another turn. Select `task` when durable recovery is required.
 
-For a normal request, select `message`. For durable asynchronous work, select
-`task` only when `supported_response_kinds` contains `task`. Send the explicit
+For a normal request that is answered within the platform's 90-second Message
+limit, select `message`. For longer or durable asynchronous work, select
+`task` only when `supported_response_kinds` contains `task`. When the limit
+expires the runtime stops the turn and answers HTTP `504` with status
+`DEADLINE_EXCEEDED` and `ErrorInfo` reason `MESSAGE_RESPONSE_LIMIT_EXCEEDED`
+(domain `mainsequence.ai`). Send the explicit
 selection to the A2A v1 message endpoint returned in the atomic runtime-access
 bundle:
 
@@ -335,7 +351,7 @@ The complete direct-Message request envelope is:
   "message": {
     "messageId": "<stable-message-id>",
     "contextId": "<target-AgentSession.uid>",
-    "role": "ROLE_REQUESTER",
+    "role": "ROLE_USER",
     "parts": [
       {"text": "<bounded request>"}
     ]
@@ -362,28 +378,32 @@ contract.
 
 ### Requester and responder direction
 
-Model and serialize message direction directly as `requester` and `responder`. The Main Sequence
-A2A wire values are:
+The public A2A v1 boundary uses:
 
-- requester -> `ROLE_REQUESTER` on the wire;
-- responder -> `ROLE_RESPONDER` on the wire.
+- requester -> `ROLE_USER` on the wire;
+- responder -> `ROLE_AGENT` on the wire.
+
+The runtime adapter maps public `ROLE_USER` and `ROLE_AGENT` to the internal Tau
+binding directions `ROLE_REQUESTER` and `ROLE_RESPONDER`, respectively, and maps
+them back for public responses. Do not send internal binding values to the public
+endpoint or accept them as alternate response roles.
 
 These values are transport direction, not principal identity. An Agent calling another Agent is
-the requester for that exchange and sends `ROLE_REQUESTER`; it remains authenticated and audited
+the requester for that exchange and sends `ROLE_USER`; it remains authenticated and audited
 as an Agent through
 `caller_kind=agent`, the caller Agent and service UIDs, and the authorized
 parent-session UID. A human request uses the same requester wire direction but
 has `caller_kind=user`. Never infer, assert, or override caller identity from
 `message.role` or message metadata.
 
-Request messages serialize the direction as `ROLE_REQUESTER`; response messages serialize it as
-`ROLE_RESPONDER`. Do not emit or require the removed v0.3 `kind` discriminator on Message, Part,
+Request messages serialize the direction as `ROLE_USER`; response messages serialize it as
+`ROLE_AGENT`. Do not emit or require the removed v0.3 `kind` discriminator on Message, Part,
 or Task objects.
 
 ## Response Handling
 
 - For `message`, require a valid `message` result and consume only documented
-  response parts. The result must have the responder direction (`ROLE_RESPONDER`),
+  response parts. The result must have the public responder role (`ROLE_AGENT`),
   and its `contextId` must equal the target AgentSession UID.
   An empty successful answer is a runtime contract failure.
 - For `task`, require a valid `task` result and preserve its ID, context ID, and
@@ -393,11 +413,21 @@ or Task objects.
   error; never reinterpret it silently.
 - Validate strict JSON before using it as structured input.
 - Preserve the target session UID for the next turn in the same conversation.
-- Treat a timeout or disconnect as an ambiguous outcome. In direct `message`
-  mode, do not automatically resend because the first turn may have executed.
+- Treat a timeout or disconnect as an ambiguous outcome. A gateway `502` or
+  `504` received after the message was sent is also ambiguous and returns
+  `a2a_transport_outcome_ambiguous`. In direct `message` mode, do not
+  automatically resend because the first turn may have executed.
   Do not create a new target session or blindly send a new logical message.
 - Report target-agent failures without exposing credentials or internal
   transport details.
+- A target that did not answer a `message` within the 90-second platform limit
+  returns structured status 504 and `a2a_message_limit_exceeded`. The target
+  stopped the turn; work it started may have run. Move the work to `task`
+  instead of resending the same Message.
+- A canonical runtime HTTP rejection returns structured status 502 and
+  `a2a_runtime_rejected`, with the session/message and correlation identities.
+  Its durable audit records that rejection; inspect the result instead of
+  retrying the turn automatically.
 
 ## Delegation Boundaries
 
@@ -413,3 +443,19 @@ code-repository context.
 When responding to an incoming A2A request, answer agent-to-agent. Follow an
 explicit output schema exactly; otherwise return concise machine-usable
 content.
+
+## Requester inheritance
+
+An explicitly delegated A2A send carries its admitted person's identity and
+original request time into the receiving Task or chat turn, for both `poll` and
+`resume_caller`. A workload-only send carries no person, even when the source
+has an active requester. Source-session provenance alone never selects a person.
+Each executing Agent must be enabled before its runtime receives a person to
+act for. Stored requester attribution remains available as an audit fact.
+
+The trusted host preserves the platform-issued send reference on Task creation,
+continuation or chat activation alongside the base signed caller assertion.
+Django resolves the exact admitted send; neither model arguments nor workload
+grants choose the person. Invalid or revoked admission fails without a workload
+retry. A chain never restarts the 24-hour clock; stopping an ancestor session
+withdraws the descendants' access.

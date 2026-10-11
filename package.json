@@ -15,7 +15,7 @@
     "build:docs": "npm run docs:sync && docusaurus build documentation --out-dir ../dist/docs"
   },
   "dependencies": {
-    "@dev-mainsequence/command-center-ai": "0.0.11",
+    "@dev-mainsequence/command-center-ai": "0.0.13",
     "@dev-mainsequence/command-center-sdk": "0.5.17",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"

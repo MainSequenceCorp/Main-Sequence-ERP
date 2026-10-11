@@ -61,13 +61,11 @@ This skill does not own:
 
 When deployment intent includes a Command Center link, use workflow API
 `2.2.0` or `2.3.0` and the backend template's nested `navigation_link` shape. Do not add a
-top-level link resource or create a personal link. The exact declaration must
-be triggered by an active human User resolved from authenticated repository
-action provenance: exact signed provider identity for an ordinary push, or the
-canonical default-tag action's short-lived exact branch/tag/commit correlation
-for its matching tag webhook delivery; the request must predate delivery receipt
-and a later delivery cannot reuse it. The User's current exact-branch and complete
-affected-audience permissions must authorize the mutation.
+top-level link resource or create a personal link. The Organization automation
+identity that applies the workflow authorizes placement; its current
+exact-branch and complete affected-audience permissions must cover the
+mutation. Anyone who can push to the branch can therefore place the link for
+the audiences the file names. The pusher's identity is recorded for audit only.
 
 There is no navigation-grant registry or `navigation_link_grant.*` MCP contract.
 The Organization automation identity applies workflow state but is not the
@@ -164,6 +162,15 @@ exact active revision; the frontend selects only the source and target release
 UIDs. A new API deployment changes serving state behind the same URL without
 rebuilding the static site.
 
+The target UID usually reaches the frontend through a `build_environment` value
+and is compiled into the bundle. It survives API deployments, but not a rename
+or removal of the API's workflow key or file, which deletes that release and
+creates a new one with a new UID. The site's calls then return 404 until its
+`build_environment` holds the new UID and the site is rebuilt. A site declared in
+a workflow names the release instead, `{resource_release: {repository, key}}`,
+and Django resolves it at every build and rebuilds the site when the release is
+re-created; see `code-repository-workflows`.
+
 The target FastAPI release must allow the site's exact origin, or a supported
 one-label wildcard that covers it, through `cors_allowed_origins`. CORS alone
 does not grant access. Django also rechecks the current user, both releases,
@@ -201,10 +208,11 @@ constraints, and help text as authoritative. Do not infer them from this skill,
 an older CodeRepository, framework documentation, or the installed Command Center
 SDK.
 
-The advertised nested `automatic_redeployment_policy.tag_regex` is the only
-promotion rule. Omit the policy to persist stable SemVer on `main` or
-branch-qualified SemVer on another branch, or send explicit null for every
-synchronized commit. Do not send a flat regex, `trigger_mode`, `rule_type`, or
+The nested `automatic_redeployment_policy.tag_regex` is the only promotion
+rule, and only the repository workflow file sets it. An omitted or null rule
+deploys every pushed commit; a regex deploys the commit a matching tag points
+at, which may be an older commit reachable from the branch head. The repository
+creates its own tags. Do not send a flat regex, `trigger_mode`, `rule_type`, or
 another legacy policy shape, and do not evaluate Git refs in the client.
 
 The capability operation is read-only. It does not inspect the local
@@ -282,3 +290,12 @@ Stop and ask for direction when:
   another mutation; or
 - the requested work requires changing a Command Center SDK or DRF contract
   rather than consuming its current public surface.
+
+## Deployment dependencies
+
+A workflow may put general Jobs before or after a Static Site `deploy` step.
+Use the code-repository-workflows execution contract. The site owns its build,
+so its deploy step has no image_from; Jobs can use a declared Job's prepare_image
+step. All prerequisite Jobs must succeed before site submission. An unfinished
+workflow protects its referenced site from deletion; completed workflow history
+retains canonical UIDs and releases those live references.

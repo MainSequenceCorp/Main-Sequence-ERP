@@ -5,6 +5,19 @@ description: Prepare or review an existing Main Sequence CodeRepository as a tru
 
 # Main Sequence CodeRepository To Harness Agent
 
+To use project FastAPI MCP tools, add optional `spec.mcp_applications` to the
+Harness Agent workflow: `{resource: orders}` in the same file or
+`{repository: Inventory Service, resource: inventory}` in the same Environment.
+Targets must declare `mcp_enabled: true`. Resource keys are unique tool prefixes
+matching `^[a-z][a-z0-9_]{0,39}$`, excluding `mainsequence`. Configure no URL or
+UID. Bootstrap supplies names and resolved release UIDs; Tau registers
+`<name>__list_tools` and `<name>__call_tool` and resolves access as the authenticated
+User or verified requester per call. Registration grants no permission and does
+not limit other platform-client calls. Invalid references fail validation or
+session loading. Read `resource-release` FastAPI MCP capability for connection
+requirements. Verify that the installed Tau version supports this registration
+and delegation contract; backend bootstrap data alone does not install the tools.
+
 Use this skill to turn an existing Main Sequence CodeRepository into a
 repository-backed Harness Agent. Start with `code-repository-design` to obtain
 an accepted architecture and CodeRepository Blueprint when design work remains.
@@ -89,14 +102,16 @@ come from repository-owned skill directories outside both managed namespaces.
    behavior.
 8. Validate instructions, skills, executable behavior, source-card entries,
    paths, inputs, outputs, and side effects as one coherent contract.
-9. Synchronize the branch so Django indexes the declared `source_path` as an
-   exact-commit FastAPI `CodeRepositoryResource`; do not discover or copy its UID.
+9. Keep the declared `source_path` in the commit you will push. The push makes
+   Django index it as an exact-commit FastAPI `CodeRepositoryResource`; do not
+   discover or copy its UID. No local command indexes it: `code-repository
+   sync` only refreshes dependency files and does not commit or push.
 10. For deployment work, use `code-repository-workflows` to add one `kind: harness_agent` declaration
    for the branch and validate it through Django.
    Do not create a health or readiness route: the common launcher supplies
    `GET /ms-health-deployment`, and `ms-tau-sdk` registers its predicate
    automatically.
-11. Commit the repository changes, synchronize the branch, and observe the
+11. Commit the repository changes, push the branch, and observe the
    resulting DeploymentRun.
 12. Use `log-exploration` for the exact Agent, ResourceRelease, or DeploymentRun
    when runtime diagnosis is required.
@@ -201,6 +216,36 @@ capabilities, and the supported response-kind intersection.
 
 ## Harness Agent Workflow
 
+For accepted idle-latency requirements, record the desired replica floor and
+its resource-cost rationale in existing deployment expectations; for accepted
+throughput requirements, record the desired replica ceiling and the per-replica
+capacity it assumes. Current workflow API `2.3.0` accepts `min_scale` (`0`
+through `50`, default `0`) and `max_scale` (`1` through `50`) for FastAPI and
+Harness Agents; `min_scale` never exceeds `max_scale`, and an omitted
+`max_scale` defaults to `10` for FastAPI and `5` for Harness Agents. A floor of
+`1` keeps the deployed revision warm; it does not guarantee zero downtime or
+bypass readiness and runtime admission. A ceiling only bounds how many replicas
+autoscaling may start; it does not reserve cluster capacity.
+The release owns this policy; the Agent Card, session runtime configuration,
+and workflow `env_vars` do not. PATCH/MCP updates save desired state and the next
+successful workflow-driven deployment applies its immutable revision snapshot.
+Update omission preserves each value and an explicit zero floor resets
+scale-to-zero. Runtime release and bound Harness Agent summaries expose both
+desired values as numeric stats, including a zero floor; Static Sites and
+unbound Agents omit them.
+
+For accepted per-replica capacity, record the number of requests one replica
+serves at once. Current workflow API `2.3.0` also accepts, for FastAPI and
+Harness Agents, `container_concurrency` (`1` through `1000`, the hard limit of
+requests in flight per replica), `concurrency_target` (`1` through `1000` and at
+most `container_concurrency`, the per-replica autoscaling target) and
+`timeout_seconds` (`1` through `600`). Each is optional: omitted on creation it
+keeps no limit, Knative's default target and the platform's 300-second
+timeout; on update omission preserves it and explicit null resets it. An open
+WebSocket counts as one request for its whole lifetime, so a FastAPI release
+that serves WebSockets sizes `container_concurrency` for its connections too.
+Total capacity is about `max_scale` x `container_concurrency`.
+
 Use the backend-provided workflow template as the source for the current field
 shape. The deployment intent has this structure:
 
@@ -236,11 +281,21 @@ never identify the deployment.
 
 Set `automatic_deployment` to enable repository-event deployment. Configure
 `automatic_redeployment.enabled` and `tag_regex` as the release's update
-policy. A null `tag_regex` accepts every synchronized commit while enabled; a
-bounded regular expression full-matches accepted short tags.
+policy. An omitted or null `tag_regex` accepts every pushed commit while
+enabled; a bounded regular expression full-matches short tags the repository
+creates itself. Only the workflow file sets these values.
 
 Place plain runtime configuration values in `env_vars`. Store protected values
 through the platform's Secret and Constant facilities.
+
+The Agent runs as its own workload User, with no access until it is granted.
+Declare the objects it needs under the resource's `access`, or grant them by
+hand; the code-repository-workflows skill (Workload Identity, Declared Access)
+explains both. An Agent accesses Secrets through ordinary effective-user permissions.
+Anyone with edit on the Agent can change code that uses its access; granting
+access therefore trusts those editors. Its backing release follows the Agent's
+sharing. Read `resource-release` Runtime authentication and recovery before
+upgrading or redeploying pinned runtime SDK dependencies.
 
 ## Validation
 
@@ -280,3 +335,18 @@ Report:
 5. remaining implementation gaps or escalation items; and
 6. the `harness_agent` workflow result and observed DeploymentRun when
    deployment was requested.
+
+## Acting for the requester
+
+An Organization admin may enable `acts_for_requester`. Verified delegation uses
+the person's ordinary read/write permissions, including administrative roles,
+within the runtime Environment. Absent delegation uses the workload's own
+permissions; invalid delegation is rejected. No extra Agent-approved tools or
+exclusions apply to Secrets, credentials, billing or admin operations.
+
+The trusted host supplies private session/lease proof when acting for a person;
+never put it in model arguments or logs. Access is rechecked per call during
+active work, for at most 24 hours from the original request. The same MCP catalog
+requires authentication for people and workloads, including discovery. Prompt
+injection can cause persistent changes within those rights. Use the shared client
+statement in `code-repository-workflows`.
