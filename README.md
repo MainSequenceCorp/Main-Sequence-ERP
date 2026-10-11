@@ -64,9 +64,9 @@ it does not attach Python breakpoints inside API or Tau.
 
 This registered frontend CodeRepository also has a minimal Python environment
 for repository maintenance. The deployed Vite application builds with npm;
-Python is not its web runtime. Frontend releases use
-`command-center-sdk code-repository sync`, which versions the npm package and
-creates the backend-owned deployment tag.
+Python is not its web runtime. Publish reviewed changes with Git to the attached
+branch. Its push webhook applies the deployment workflow; the workflow's
+automatic redeployment policy currently deploys every branch push.
 
 The production frontend is embedded in Command Center and uses its delegated
 FastAPI transport. For a local iframe protocol test, set
@@ -82,6 +82,15 @@ this file. The backend's branch-scoped validator accepted workflow API 2.3.0
 with no errors or warnings on 2026-10-09; this was validation only, not a rollout.
 The sibling API project keeps its API, assistant and migration Job together in
 its own `crm-api.yaml`, with both runtimes gated on the migration step.
+
+On 2026-10-11 the frontend binding was updated to active CRM API release
+`2de75e21-bfe1-4b77-b668-6916488ed317`, which advertises authenticated application
+MCP. For a future API resource recreation, run the sibling API's
+`python -m scripts.bind_crm_frontend <path-to-crm-site.yaml> --apply` from that
+repository after API deployment succeeds. It checks the branch Environment and
+active MCP revision before replacing the binding, and prints the new Google
+callback URI for provider registration. A valid binding does not prove browser
+startup, assistant authorization or a saved CRM write; verify those separately.
 
 The site's build environment points to the CRM FastAPI
 release and trusts `http://localhost:5173` as the current development Command

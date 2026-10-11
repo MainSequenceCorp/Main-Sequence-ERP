@@ -18,7 +18,7 @@ resources:
       build_environment:
         VITE_COMMAND_CENTER_PARENT_ORIGIN: http://localhost:5173
         VITE_ALLOW_LOOPBACK_PARENT: "true"
-        VITE_CRM_FASTAPI_RELEASE_UID: e3cfd6ae-8fd1-4060-9a55-efb0ca9768b8
+        VITE_CRM_FASTAPI_RELEASE_UID: 2de75e21-bfe1-4b77-b668-6916488ed317
 
 # Keep all frontend deployment targets in this single project workflow.
 execution:
