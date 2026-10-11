@@ -19,8 +19,13 @@ const AssistantExperience = lazy(() => import("./Assistant").then(module => ({ d
 type GateStage = "host" | "transport" | "readiness" | "ready";
 interface ReadySession { api: CrmApi; bootstrap: Bootstrap }
 const channel = "mainsequence.crm" as const;
-const parentOrigin = import.meta.env.VITE_COMMAND_CENTER_PARENT_ORIGIN as string | undefined;
-const allowLoopbackParent = import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOOPBACK_PARENT === "true";
+// A hosted build trusts the parent origin the platform sets in every Vite build it makes (it is the
+// Command Center that embeds the site, http://localhost:5173 on the local development platform);
+// a workflow cannot set it. VITE_COMMAND_CENTER_PARENT_ORIGIN and VITE_ALLOW_LOOPBACK_PARENT are
+// only for a local host harness configured in .env.local.
+const platformParentOrigin = (import.meta.env.VITE_COMMAND_CENTER_ORIGIN as string | undefined)?.trim() || undefined;
+const parentOrigin = platformParentOrigin ?? (import.meta.env.VITE_COMMAND_CENTER_PARENT_ORIGIN as string | undefined);
+const allowLoopbackParent = Boolean(platformParentOrigin) || import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOOPBACK_PARENT === "true";
 const releaseUid = import.meta.env.VITE_CRM_FASTAPI_RELEASE_UID as string | undefined;
 const localDevelopment = import.meta.env.DEV && window.parent === window;
 

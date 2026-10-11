@@ -25,10 +25,15 @@ resources:
         enabled: true
         tag_regex: null
       revision_retention_count: 3
+      # Names the CRM API instead of pinning its UID: Main Sequence resolves it to
+      # that API's release UID in this site's Environment at every build and
+      # rebuilds the site when the API is re-created. The platform sets the
+      # Command Center origin (VITE_COMMAND_CENTER_ORIGIN) in every build.
       build_environment:
-        VITE_COMMAND_CENTER_PARENT_ORIGIN: http://localhost:5173
-        VITE_ALLOW_LOOPBACK_PARENT: "true"
-        VITE_CRM_FASTAPI_RELEASE_UID: 2de75e21-bfe1-4b77-b668-6916488ed317
+        VITE_CRM_FASTAPI_RELEASE_UID:
+          resource_release:
+            repository: MainSequenceCRMAPI
+            key: crm
 
 # Keep all frontend deployment targets in this single project workflow.
 execution:

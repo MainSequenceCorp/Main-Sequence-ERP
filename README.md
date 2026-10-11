@@ -98,21 +98,33 @@ organization-wide. Its deployed icon comes from the exact workflow commit.
 
 ## CRM API binding
 
-On 2026-10-11 the frontend binding was updated to active CRM API release
-`2de75e21-bfe1-4b77-b668-6916488ed317`, which advertises authenticated application
-MCP. For a future API resource recreation, run the sibling API's
-`python -m scripts.bind_crm_frontend <path-to-crm-site.yaml> --apply` from that
-repository after API deployment succeeds. It checks the branch Environment and
-active MCP revision before replacing the binding, and prints the new Google
-callback URI for provider registration. A valid binding does not prove browser
-startup, assistant authorization or a saved CRM write; verify those separately.
+The workflow names the CRM API instead of pinning its release UID:
 
-The site's build environment points to the CRM FastAPI
-release and trusts `http://localhost:5173` as the current development Command
-Center parent origin. The explicit `VITE_ALLOW_LOOPBACK_PARENT=true` build flag
-allows that one configured loopback parent for this development site; the iframe
-still requires the Command Center SDK handshake. Set the actual HTTPS parent
-origin and remove that flag before embedding the site from another host.
+```yaml
+build_environment:
+  VITE_CRM_FASTAPI_RELEASE_UID:
+    resource_release:
+      repository: MainSequenceCRMAPI
+      key: crm
+```
+
+Main Sequence resolves that name to the API's release UID in this site's
+Environment at every build, and rebuilds the site when the API is re-created, so
+no UID has to be copied here after an API recreation; the sibling API's
+`scripts.bind_crm_frontend` would pin one again and is not needed for this file.
+A recreated API still has a new public URL, so re-register its Google callback
+URI. If the name matches no `crm` FastAPI release, or more than one, in the
+Environment, the site build fails with `invalid_configuration` and the active
+version keeps serving. A valid binding does not prove browser startup, assistant
+authorization or a saved CRM write; verify those separately.
+
+The workflow sets no parent origin. The platform sets `VITE_COMMAND_CENTER_ORIGIN`
+in every Vite build to the Command Center origin that embeds the site
+(`http://localhost:5173` on the local development platform) and refuses it in a
+workflow; the application trusts that value, loopback included. The iframe still
+requires the Command Center SDK handshake. `VITE_COMMAND_CENTER_PARENT_ORIGIN`
+and `VITE_ALLOW_LOOPBACK_PARENT` remain only for a local host harness in
+`.env.local`.
 
 ## Assistant frontend contract
 
