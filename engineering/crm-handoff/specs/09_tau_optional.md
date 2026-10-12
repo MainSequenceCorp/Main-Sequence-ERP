@@ -14,7 +14,7 @@ When an assistant is explicitly added later, create a separate thin runtime usin
 
 ## Coding skills versus runtime skills
 
-`.agents/skills/mainsequence_crm/` in this pack teaches a **coding assistant** how to implement the application. `.agents/skills/ms_tau_sdk/` is SDK-owned coding guidance. `.tau/skills/` is an optional **runtime assistant** skill surface. These directories are not interchangeable.
+`.agents/skills/mainsequence_crm_development/` in this pack teaches a **coding assistant** how to implement the application. `.agents/skills/ms_tau_sdk/` is SDK-owned coding guidance. `.tau/skills/` is an optional **runtime assistant** skill surface. These directories are not interchangeable.
 
 Synchronize Tau's own skills with its documented CLI in the optional runtime repository. Preserve the project's existing AGENTS.md routing and markers. Do not overwrite SDK-owned files or transplant Atomic's own agent orchestrator as the application's agent runtime.
 

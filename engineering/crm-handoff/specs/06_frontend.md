@@ -6,7 +6,7 @@ Build a Vite React/TypeScript client, not an Atomic React Admin fork with a resk
 
 Pin the source/package pair in `sources.lock.json`. Check the installed package exports and declarations before writing component props. A repository source revision and an npm version must be proven compatible; do not assume the package name implies the same release. Use public entrypoints only. In particular, do not import another repository's `src` components, `dist` internals or unpublished shell helpers.
 
-Install/synchronize the packaged guidance with `npx command-center-sdk skills install --path .`. This does not require the optional authenticated MCP sync lane. Project-specific instructions live in `.agents/skills/mainsequence_crm/`; do not add them to the pruned `.agents/skills/command-center/` namespace. Refer to the actual project skills delivered in this pack rather than replacing the SDK instructions with a second partial copy.
+Install/synchronize the packaged guidance with `npx command-center-sdk skills install --path .`. This does not require the optional authenticated MCP sync lane. Project-specific instructions live in `.agents/skills/mainsequence_crm_development/`; do not add them to the pruned `.agents/skills/command-center/` namespace. Refer to the actual project skills delivered in this pack rather than replacing the SDK instructions with a second partial copy.
 
 ## Root sequence and navigation
 

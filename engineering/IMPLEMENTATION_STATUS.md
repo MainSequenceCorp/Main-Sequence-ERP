@@ -17,7 +17,7 @@ The Vite frontend implements the Command Center embedded root, delegated FastAPI
 ## Integration boundaries
 
 - API bootstrap and the local SDK user check passed during the launcher smoke test. CRM CRUD mutations and the embedded managed-Agent chat flow were not part of this launch check.
-- The project CRM skills were installed under `.agents/skills/mainsequence_crm/` after a workspace permission escalation. The SDK-owned Command Center skills remain at `.agents/skills/command-center/`.
+- The project CRM skills were installed under `.agents/skills/mainsequence_crm_development/` after a workspace permission escalation. The SDK-owned Command Center skills remain at `.agents/skills/command-center/`.
 - CRM forms, merge, board, and transfer screens compile but cannot be exercised against the actual backend until the protected routes exist. Large board/merge/import failure tests remain open.
 - Import summary contracts do not expose uploaded profile/source connection details; the mapping screen requires explicit re-entry. A richer guided mapping flow needs a read endpoint with authorized source fields and choices.
 

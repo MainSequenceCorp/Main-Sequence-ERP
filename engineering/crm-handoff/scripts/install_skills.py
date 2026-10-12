@@ -6,7 +6,7 @@ from pathlib import Path
 
 def main()->int:
     ap=argparse.ArgumentParser();ap.add_argument('--repository',type=Path,required=True);ap.add_argument('--apply',action='store_true');args=ap.parse_args()
-    root=Path(__file__).resolve().parents[1];source=root/'.agents/skills/mainsequence_crm';target=args.repository.resolve()/'.agents/skills/mainsequence_crm'
+    root=Path(__file__).resolve().parents[1];source=root/'.agents/skills/mainsequence_crm_development';target=args.repository.resolve()/'.agents/skills/mainsequence_crm_development'
     files=[p for p in source.rglob('*') if p.is_file()];conflicts=[]
     if source.resolve()==target.resolve():raise SystemExit('Source and destination are identical; skills are already in place')
     for p in files:

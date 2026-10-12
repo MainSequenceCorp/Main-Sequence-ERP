@@ -12,7 +12,7 @@ This is a plan/specification/skill pack. It is not an implemented CRM applicatio
 2. [Pinned source map](SOURCE_MAP.md) and `sources.lock.json`. Inspect the actual pinned source before porting behavior.
 3. [MetaTables/integrity](specs/02_metatables_and_integrity.md), [data dictionary](specs/03_data_model.md), [API behavior](specs/04_backend_api.md), and [route catalogue](contracts/API_CATALOGUE.md).
 4. [Import/export](specs/05_import_export.md), [frontend specification](specs/06_frontend.md), [implementation tickets](specs/07_implementation_plan.md), and [acceptance tests](specs/08_test_acceptance.md).
-5. The relevant project skill under `.agents/skills/mainsequence_crm/`, then its installed SDK-owned skills. [Tau](specs/09_tau_optional.md) is optional after the CRM works.
+5. The relevant project skill under `.agents/skills/mainsequence_crm_development/`, then its installed SDK-owned skills. [Tau](specs/09_tau_optional.md) is optional after the CRM works.
 
 The combined [FULL_SPECIFICATION.md](FULL_SPECIFICATION.md) is a reading convenience. Modular specifications and machine-readable contracts are the change-authoring sources; regenerate the combined document after edits.
 

@@ -25,7 +25,7 @@ The implementation target is the behavior and contracts specified here. It is no
 | Atomic stores deal amount as bigint, uses integer board indexes, and company deletion can cascade into related records. | A02, A10, A11 | Use Decimal + explicit currency, server-owned board moves, and archive-first deletion policy. |
 | Atomic's activity feed is a union over current records, not a complete immutable audit log. | A04 | Add durable mutation events as a target improvement. Do not reconstruct historical edits that were never exported. |
 | Complete Command Center applications are embedded, without duplicate global navigation; SDK list/detail/layout/theme primitives own their respective behavior. | C05–C13 | Rebuild frontend surfaces in the SDK, rather than retaining Atomic's application shell. |
-| The npm installer prunes SDK-owned skill directories. | C03 | Keep the actual CRM skills in `.agents/skills/mainsequence_crm/`. |
+| The npm installer prunes SDK-owned skill directories. | C03 | Keep the actual CRM skills in `.agents/skills/mainsequence_crm_development/`. |
 
 ## Release scope
 
@@ -127,7 +127,7 @@ tests/{unit,contracts,postgres,mainsequence,e2e}/
 specs/                         # engineering docs; do not serve
  docs/                         # actual app user help; created by official docs initializer
  documentation/                # user-guide navigation/build configuration
-.agents/skills/mainsequence_crm/# application-owned coding skills from this pack
+.agents/skills/mainsequence_crm_development/# application-owned coding skills from this pack
 .agents/skills/mainsequence/    # SDK/platform-owned; never hand-edit
 .agents/skills/metatables/      # MetaTables client-owned; never hand-edit
 .agents/skills/command-center/  # npm SDK-owned; never hand-edit
@@ -1089,7 +1089,7 @@ Build a Vite React/TypeScript client, not an Atomic React Admin fork with a resk
 
 Pin the source/package pair in `sources.lock.json`. Check the installed package exports and declarations before writing component props. A repository source revision and an npm version must be proven compatible; do not assume the package name implies the same release. Use public entrypoints only. In particular, do not import another repository's `src` components, `dist` internals or unpublished shell helpers.
 
-Install/synchronize the packaged guidance with `npx command-center-sdk skills install --path .`. This does not require the optional authenticated MCP sync lane. Project-specific instructions live in `.agents/skills/mainsequence_crm/`; do not add them to the pruned `.agents/skills/command-center/` namespace. Refer to the actual project skills delivered in this pack rather than replacing the SDK instructions with a second partial copy.
+Install/synchronize the packaged guidance with `npx command-center-sdk skills install --path .`. This does not require the optional authenticated MCP sync lane. Project-specific instructions live in `.agents/skills/mainsequence_crm_development/`; do not add them to the pruned `.agents/skills/command-center/` namespace. Refer to the actual project skills delivered in this pack rather than replacing the SDK instructions with a second partial copy.
 
 ## Root sequence and navigation
 
@@ -1445,7 +1445,7 @@ When an assistant is explicitly added later, create a separate thin runtime usin
 
 ## Coding skills versus runtime skills
 
-`.agents/skills/mainsequence_crm/` in this pack teaches a **coding assistant** how to implement the application. `.agents/skills/ms_tau_sdk/` is SDK-owned coding guidance. `.tau/skills/` is an optional **runtime assistant** skill surface. These directories are not interchangeable.
+`.agents/skills/mainsequence_crm_development/` in this pack teaches a **coding assistant** how to implement the application. `.agents/skills/ms_tau_sdk/` is SDK-owned coding guidance. `.tau/skills/` is an optional **runtime assistant** skill surface. These directories are not interchangeable.
 
 Synchronize Tau's own skills with its documented CLI in the optional runtime repository. Preserve the project's existing AGENTS.md routing and markers. Do not overwrite SDK-owned files or transplant Atomic's own agent orchestrator as the application's agent runtime.
 
@@ -1527,7 +1527,7 @@ All source links are immutable commit links. `A` = Atomic, `M` = Main Sequence S
 | T05 | [src/ms_tau_sdk/agent_skills/tau_a2a_runtime_adapter/SKILL.md](https://github.com/mainsequence-sdk/ms-tau-sdk/blob/9722b6f98686b09b8d82cc09870b75b5a30f91a6/src/ms_tau_sdk/agent_skills/tau_a2a_runtime_adapter/SKILL.md)<br>whole document / named symbol | Platform-owned A2A authorization and task lifecycle. | Delegate to this SDK skill only for optional Tau work; preserve proof, authorization, cancellation and secret boundaries. |
 | C01 | [command-center-sdk/package.json](https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/package.json#L1-L108)<br>L1–L108 | Package 0.4.1 and public exports. | Use explicit public imports, not repository internals. |
 | C02 | [command-center-sdk/contracts/manifest.json](https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/contracts/manifest.json)<br>whole document / named symbol | Schema IDs, roles and all indexed valid/invalid fixtures. | Load canonical files at this pin; never fork or silently widen them. |
-| C03 | [command-center-sdk/agent_scaffold/README.md](https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/README.md)<br>whole document / named symbol | Managed namespace pruning and install versus sync. | Project skills belong in .agents/skills/mainsequence_crm, outside SDK namespaces. |
+| C03 | [command-center-sdk/agent_scaffold/README.md](https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/README.md)<br>whole document / named symbol | Managed namespace pruning and install versus sync. | Project skills belong in .agents/skills/mainsequence_crm_development, outside SDK namespaces. |
 | C04 | [command-center-sdk/docs/README.md](https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/docs/README.md)<br>whole document / named symbol | Public component ownership and task-to-skill map. | Route frontend work through matching installed skill. |
 | C05 | [command-center-sdk/agent_scaffold/skills/general/build-command-center-application/SKILL.md](https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/general/build-command-center-application/SKILL.md)<br>whole document / named symbol | general/build-command-center-application | Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace. |
 | C06 | [command-center-sdk/agent_scaffold/skills/embed/integrate-static-site-iframe/SKILL.md](https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/skills/embed/integrate-static-site-iframe/SKILL.md)<br>whole document / named symbol | embed/integrate-static-site-iframe | Use the pinned/installed canonical skill; CRM additions belong in the separate project skill namespace. |

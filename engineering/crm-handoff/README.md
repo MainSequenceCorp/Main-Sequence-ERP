@@ -20,7 +20,7 @@
 | PR #37 findings and optional agent integration | [Tau lane](specs/09_tau_optional.md) |
 | Unverified platform capabilities, with required evidence | [Gaps and risks](specs/10_gaps_and_risks.md) |
 | 50 pinned source-file references across four repositories | [Source map](SOURCE_MAP.md), `sources.lock.json` |
-| Nine actual project-owned skills; five frontend-focused | `.agents/skills/mainsequence_crm/`, [skill index](SKILLS.md) |
+| Nine actual project-owned skills; five frontend-focused | `.agents/skills/mainsequence_crm_development/`, [skill index](SKILLS.md) |
 | 28 synthetic schema fixtures plus semantic relationship cases | [Fixtures](fixtures/README.md) |
 | Pure normalization examples, tests and integration Protocols | [Examples](examples/README.md) |
 | Local checks and unexecuted integration boundaries | [Verification report](verification/REPORT.md) |

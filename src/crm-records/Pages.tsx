@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Field, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { EntitySummary, ResourceDetailShell, ResourceIconLabelCell, ResourceListPage, ResourceStatusCell } from "@dev-mainsequence/command-center-sdk/views";
@@ -177,19 +177,20 @@ function CollectionPage({ api, bootstrap, navigate, resource }: PageProps & { re
   </ApplicationPageStack></ApplicationPage>;
 }
 
-function DetailPage({ api, bootstrap, navigate, resource, uid }: PageProps & { resource: ModuleResource; uid: string }) {
+function DetailPage({ api, bootstrap, navigate, resource, uid, initialRecord }: PageProps & { resource: ModuleResource; uid: string; initialRecord?: ModuleRecord }) {
   const info = descriptions[resource];
-  const [item, setItem] = useState<ModuleRecord | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [item, setItem] = useState<ModuleRecord | null>(initialRecord ?? null);
+  const [loading, setLoading] = useState(!initialRecord);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState("overview");
   useEffect(() => {
+    if (initialRecord) return;
     const controller = new AbortController(); setLoading(true); setError(null);
     void api.request<ModuleRecord>({ path: recordPath(resource, uid), signal: controller.signal })
       .then(setItem).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "The record could not be loaded."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [api, resource, uid]);
+  }, [api, resource, uid, initialRecord]);
   const summary = item ? <EntitySummary summary={{ entity: { id: item.uid, type: resource, title: title(resource, item) }, badges: [], inline_fields: [{ key: "updated", label: "Updated", value: date(item.updated_at) }], highlight_fields: [], stats: [] }} /> : null;
   const canEdit = bootstrap.capabilities.includes("crm.edit");
   const tabs = [{ id: "overview", label: "Overview" }, ...(canEdit ? [{ id: "edit", label: "Edit" }] : []), ...(resource === "prompters" ? [{ id: "render", label: "Render draft" }] : [])];
@@ -202,16 +203,21 @@ function DetailPage({ api, bootstrap, navigate, resource, uid }: PageProps & { r
   </ApplicationPageStack></ApplicationPage>;
 }
 
-function NewPage({ api, bootstrap, navigate, resource }: PageProps & { resource: ModuleResource }) {
+function NewPage({ api, bootstrap, navigate, resource, onCreated }: PageProps & { resource: ModuleResource; onCreated: (record: ModuleRecord) => void }) {
   const info = descriptions[resource];
   return <ApplicationPage maxWidth="wide"><ApplicationPageHeader eyebrow={resource === "interactions" ? "CRM" : "Solution Selling"} title={`New ${info.singular.toLowerCase()}`} description={info.description} /><ApplicationPageStack>
-    <ModuleEditor api={api} bootstrap={bootstrap} onCancel={() => navigate(info.basePath)} onSaved={saved => navigate(`${info.basePath}/${encodeURIComponent(saved.uid)}`)} record={null} resource={resource} />
+    <ModuleEditor api={api} bootstrap={bootstrap} onCancel={() => navigate(info.basePath)} onSaved={saved => { onCreated(saved); navigate(`${info.basePath}/${encodeURIComponent(saved.uid)}`); }} record={null} resource={resource} />
   </ApplicationPageStack></ApplicationPage>;
 }
 
 function ModuleRoute({ api, bootstrap, navigate, resource, uid }: PageProps & { resource: ModuleResource; uid?: string }) {
-  return uid === "new" ? <NewPage api={api} bootstrap={bootstrap} navigate={navigate} resource={resource} />
-    : uid ? <DetailPage api={api} bootstrap={bootstrap} navigate={navigate} resource={resource} uid={uid} />
+  const created = useRef<{ resource: ModuleResource; record: ModuleRecord } | null>(null);
+  useEffect(() => {
+    if (created.current?.resource !== resource || created.current?.record.uid !== uid) created.current = null;
+  }, [resource, uid]);
+  const initialRecord = created.current?.resource === resource && created.current.record.uid === uid ? created.current.record : undefined;
+  return uid === "new" ? <NewPage api={api} bootstrap={bootstrap} navigate={navigate} onCreated={record => { created.current = { resource, record }; }} resource={resource} />
+    : uid ? <DetailPage api={api} bootstrap={bootstrap} initialRecord={initialRecord} key={`${resource}:${uid}`} navigate={navigate} resource={resource} uid={uid} />
       : <CollectionPage api={api} bootstrap={bootstrap} navigate={navigate} resource={resource} />;
 }
 

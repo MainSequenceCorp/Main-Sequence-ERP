@@ -103,7 +103,7 @@ def main() -> int:
 
             try:registry.resolver().lookup(route['item_schema'])
             except Exception as exc:failures.append(f'Unknown route item {key}: {exc}')
-    skill_files=list((root/'.agents/skills/mainsequence_crm').glob('*/SKILL.md'))
+    skill_files=list((root/'.agents/skills/mainsequence_crm_development').glob('*/SKILL.md'))
     for path in skill_files:
         text=path.read_text();require(text.startswith('---\n'),f'Missing skill frontmatter {path}')
         meta=yaml.safe_load(text.split('---',2)[1]);require(meta.get('name')==path.parent.name,f'Skill name mismatch {path}')

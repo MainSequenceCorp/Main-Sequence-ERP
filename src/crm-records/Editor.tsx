@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Field, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { ActivityIndicator } from "@dev-mainsequence/command-center-sdk/feedback";
 import { ApplicationCard } from "@dev-mainsequence/command-center-sdk/layout";
 import type { CrmApi } from "../api";
 import type { Bootstrap, Deal } from "../models";
@@ -13,6 +14,18 @@ import type { ModuleRecord, ModuleResource } from "./types";
 
 type Values = Record<string, unknown>;
 type InteractionPerson = { contact_uid: string | null; email: string | null; display_name: string | null; role: "organizer" | "attendee" };
+
+const prompterTemplateExample = `Hi {{ contact.first_name }},
+
+I'd like to learn how your team at {{ company.name }} approaches {{ inputs.topic }}.
+{% if profile %}
+One possible issue to explore is {{ profile.potential_pain }}.
+{% endif %}
+
+Would you be open to a short discovery call?
+
+Best,
+{{ sender.display_name }}`;
 
 const defaults: Record<ModuleResource, Values> = {
   interactions: { company_uid: null, participants: [{ contact_uid: null, email: null, display_name: "", role: "attendee" }], deal_uid: null, subject: "", kind: "call", status: "planned", scheduled_at: null, occurred_at: null, objective: null, research_notes: null, discussion_plan: null, outcome_notes: null, next_steps: null },
@@ -82,19 +95,28 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
 }) {
   const [values, setValues] = useState<Values>(() => initialValues(resource, record));
   const [pending, setPending] = useState(false);
+  const [longWait, setLongWait] = useState(false);
+  const submissionInFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [addingDeal, setAddingDeal] = useState(false);
   const [createdDeal, setCreatedDeal] = useState<Deal | null>(null);
   const set = (key: string, value: unknown) => setValues(current => ({ ...current, [key]: value }));
   const get = (key: string) => asString(values[key]);
   const optional = (key: string) => asOptional(values[key]);
-  const text = (key: string, label: string, required = false, description?: string) => <Field description={description} label={label} required={required}><Input onChange={event => set(key, event.target.value)} required={required} value={get(key)} /></Field>;
-  const long = (key: string, label: string, description?: string) => <Field description={description} label={label}><Textarea onChange={event => set(key, event.target.value || null)} rows={4} value={optional(key) ?? ""} /></Field>;
+  const text = (key: string, label: string, required = false, description?: string) => <Field description={description} disabled={pending} label={label} required={required}><Input onChange={event => set(key, event.target.value)} required={required} value={get(key)} /></Field>;
+  const long = (key: string, label: string, description?: string) => <Field description={description} disabled={pending} label={label}><Textarea onChange={event => set(key, event.target.value || null)} rows={4} value={optional(key) ?? ""} /></Field>;
   const lines = (key: string, label: string) => <Field description="Enter one item per line." label={label}><Textarea onChange={event => set(key, event.target.value.split("\n").map(line => line.trim()).filter(Boolean))} rows={4} value={asLines(values[key]).join("\n")} /></Field>;
   const ref = (key: string, label: string, target: "contacts" | "companies" | "deals" | "tasks" | "interactions" | "prospecting-profiles" | "assessments", optionalField = false, description?: string, disabled = false) => <ReferenceField api={api} description={description} disabled={disabled} label={label} onChange={value => set(key, value ?? (optionalField ? null : ""))} optional={optionalField} resource={target} value={optional(key)} />;
   const timestamp = (key: string, label: string) => <Field label={label}><Input onChange={event => set(key, event.target.value ? new Date(event.target.value).toISOString() : null)} type="datetime-local" value={toLocalInput(values[key])} /></Field>;
   const people = Array.isArray(values.participants) ? values.participants as InteractionPerson[] : [];
   const setPerson = (index: number, change: Partial<InteractionPerson>) => set("participants", people.map((person, at) => at === index ? { ...person, ...change } : person));
+  const savingLabel = record ? "Saving changes" : resource === "prompters" ? "Creating prompter" : resource === "assessments" ? "Creating opportunity" : "Creating record";
+
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setLongWait(true), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
 
   function selectDeal(uid: string | null, selected?: Record<string, unknown>) {
     setCreatedDeal(null);
@@ -108,12 +130,14 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (submissionInFlight.current) return;
     const issue = validate(resource, values);
     if (issue) { setError(issue); return; }
     const original = initialValues(resource, record);
     const changes = Object.fromEntries(Object.entries(values).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(original[key])));
     if (record && !Object.keys(changes).length) { setError("Nothing changed. Update a field before saving."); return; }
-    setPending(true); setError(null);
+    submissionInFlight.current = true;
+    setLongWait(false); setPending(true); setError(null);
     try {
       const saved = record
         ? await updateModuleRecord<ModuleRecord>(api, resource, record.uid, record.version, changes)
@@ -123,7 +147,7 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
       onSaved(saved);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The record could not be saved.");
-    } finally { setPending(false); }
+    } finally { submissionInFlight.current = false; setPending(false); }
   }
 
   return <>
@@ -165,7 +189,8 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
       {resource === "prompters" ? <>
         {text("name", "Prompter name", true)}{text("kind", "Kind", true, "A flexible category, such as intro_email or call_preparation.")}
         {long("description", "Description")}
-        <Field description="Jinja template text. Rendering creates a reviewable draft; it does not send a message." label="Template" required><Textarea onChange={event => set("template", event.target.value)} required rows={12} value={get("template")} /></Field>
+        <Field description="Use {{ ... }} for values and {% if ... %} for optional context. When rendering this example, select a Contact and Company and add topic=your discussion topic under Additional inputs. Rendering creates a draft for review." disabled={pending} label="Template" required><Textarea onChange={event => set("template", event.target.value)} placeholder={prompterTemplateExample} required rows={12} value={get("template")} /></Field>
+        {!get("template") ? <Button onClick={() => set("template", prompterTemplateExample)} type="button" variant="secondary">Use example template</Button> : null}
       </> : null}
       {resource === "assessments" ? <>
         <ReferenceField api={api} createAction={!record && bootstrap.capabilities.includes("crm.create") ? { label: "New Deal", onSelect: () => setAddingDeal(true) } : undefined} description={record ? "An assessment stays linked to its original Deal." : "Search for an existing Deal or add a new one. Its Company is filled in automatically."} disabled={!!record} label="Deal" onChange={selectDeal} resource="deals" searchOnly={!record} selectedOption={createdDeal ? { value: createdDeal.uid, label: createdDeal.name } : undefined} value={optional("deal_uid")} />
@@ -191,7 +216,14 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
     </> : null}
     {resource === "diagnoses" ? <ApplicationCard header={<h2>Diagnosis matrix</h2>}><p>Each cell can contain several questions, and cells may remain empty.</p><MatrixEditor matrix={asMatrix(values.matrix)} onChange={value => set("matrix", value)} /></ApplicationCard> : null}
     {error ? <p role="alert">{error}</p> : null}
-    <div className="solution-editor__actions"><Button disabled={pending} onClick={onCancel} type="button">Cancel</Button><Button pending={pending} type="submit" variant="primary">{resource === "assessments" && !record ? "Create opportunity" : record ? "Save changes" : "Create record"}</Button></div>
+    <div className="solution-editor__actions">
+      {pending ? <div aria-atomic="true" aria-live="polite" className="solution-editor__status" role="status">
+        <ActivityIndicator aria-hidden="true" size="small" />
+        <div><strong>{savingLabel}…</strong><p>{longWait ? "Still waiting for the server to confirm the save. Keep this page open; your request has already been submitted." : "Please keep this page open while we wait for confirmation."}</p></div>
+      </div> : null}
+      <Button disabled={pending} onClick={onCancel} type="button">Cancel</Button>
+      <Button disabled={pending} pending={pending} type="submit" variant="primary">{pending ? `${savingLabel}…` : resource === "assessments" && !record ? "Create opportunity" : record ? "Save changes" : resource === "prompters" ? "Create prompter" : "Create record"}</Button>
+    </div>
   </form>
   {addingDeal ? <QuickAddModal onClose={() => setAddingDeal(false)}>
     <QuickDealForm api={api} bootstrap={bootstrap} initialCompanyUid={optional("company_uid")} onCancel={() => setAddingDeal(false)} onCreated={deal => {

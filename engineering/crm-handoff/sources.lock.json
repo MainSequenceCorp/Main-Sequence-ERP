@@ -521,7 +521,7 @@
       "blob_sha": "7213e3d9e5670ffe23b7491b651d50ca0023f36e",
       "reviewed_line_windows": [],
       "focus": "Managed namespace pruning and install versus sync.",
-      "port_instruction": "Project skills belong in .agents/skills/mainsequence_crm, outside SDK namespaces.",
+      "port_instruction": "Project skills belong in .agents/skills/mainsequence_crm_development, outside SDK namespaces.",
       "url": "https://github.com/mainsequence-sdk/command-center-sdk/blob/1f6bd12100235409ec4163f196cdad411234612a/command-center-sdk/agent_scaffold/README.md"
     },
     {

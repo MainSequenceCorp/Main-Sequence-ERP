@@ -19,7 +19,7 @@ The implementation target is the behavior and contracts specified here. It is no
 | Atomic stores deal amount as bigint, uses integer board indexes, and company deletion can cascade into related records. | A02, A10, A11 | Use Decimal + explicit currency, server-owned board moves, and archive-first deletion policy. |
 | Atomic's activity feed is a union over current records, not a complete immutable audit log. | A04 | Add durable mutation events as a target improvement. Do not reconstruct historical edits that were never exported. |
 | Complete Command Center applications are embedded, without duplicate global navigation; SDK list/detail/layout/theme primitives own their respective behavior. | C05–C13 | Rebuild frontend surfaces in the SDK, rather than retaining Atomic's application shell. |
-| The npm installer prunes SDK-owned skill directories. | C03 | Keep the actual CRM skills in `.agents/skills/mainsequence_crm/`. |
+| The npm installer prunes SDK-owned skill directories. | C03 | Keep the actual CRM skills in `.agents/skills/mainsequence_crm_development/`. |
 
 ## Release scope
 

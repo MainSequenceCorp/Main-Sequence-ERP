@@ -4,129 +4,129 @@
   "description": "Specifications, project skills, schemas, synthetic fixtures and validation aids; not an implemented CRM.",
   "files": [
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-api/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-api/SKILL.md",
       "bytes": 3107,
       "sha256": "5e9602dbeb0945e293a8aaf59f9b4d1918fe61d284e42fc627b1635a76f0bdfc"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-api/agents/openai.yaml",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-api/agents/openai.yaml",
       "bytes": 283,
       "sha256": "e017fd6b3ad03b7fc3d33ab15f531f157cd5e025d8c7b78026b405d18f6b5d20"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-pipeline/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-pipeline/SKILL.md",
       "bytes": 2952,
       "sha256": "b66f8be6a95c8da26c412e68f3034fb670c7e87a897ae4d9ce53cd3499dc9045"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-pipeline/agents/openai.yaml",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-pipeline/agents/openai.yaml",
       "bytes": 305,
       "sha256": "9a0ca3ac1e745c1114cecfe7f84da723b81336879114199b22dc3536b05a6678"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-resources/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-resources/SKILL.md",
       "bytes": 3109,
       "sha256": "c914bd03c33aeb12a6f2f71d1c42435a1a36ce35457ff9fa355e5f822570501d"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-resources/agents/openai.yaml",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-resources/agents/openai.yaml",
       "bytes": 296,
       "sha256": "e6d4459f5e9a1bf2ab3202a616af0d3b911911f2ab8c0c732ee474a5971d6f53"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-shell/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-shell/SKILL.md",
       "bytes": 3196,
       "sha256": "23c6bde4345d7c5e2f2a8ebbe51032194e794f8aa12bf72d63902923a9addfc8"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-shell/agents/openai.yaml",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-shell/agents/openai.yaml",
       "bytes": 306,
       "sha256": "a0aae303e5a14c6c00008bf71dad70fc6e13ec1d9744be20f222d11b7401ee77"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-transfers/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-transfers/SKILL.md",
       "bytes": 3134,
       "sha256": "bbf7b70dad5671540e9d7f782388bfc3bcc7a64708660eb38fa7706c2fb5b6e0"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-transfers/agents/openai.yaml",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-transfers/agents/openai.yaml",
       "bytes": 300,
       "sha256": "9e455f164381f6e6d2f5b0bca5b5e91515afa5ddab7d4fa238cfb44f33284d15"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-metatables/SKILL.md",
-      "bytes": 3260,
-      "sha256": "1f3959e72a84b94b2d5a72f8a2486b2800d66604358afa8b434c1ed8988a7470"
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-metatables/SKILL.md",
+      "bytes": 3600,
+      "sha256": "1f570c2a7e8e21e4d9122ebc95aab4b790e205f20da58ee3b4ef76b00e3abdd2"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-metatables/agents/openai.yaml",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-metatables/agents/openai.yaml",
       "bytes": 292,
       "sha256": "e41b9b6537da1d34a6f46743353865159379e8c5d2e20c6d646c80f700e48726"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-portability/SKILL.md",
-      "bytes": 3145,
-      "sha256": "9b614110cc0d1d4d5ddcaa38c8efe0ae306cffe56e94a4affb05c4d612f1a8f5"
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-portability/SKILL.md",
+      "bytes": 3154,
+      "sha256": "15fefd66055ccffb031fe910a31061f96c224cdff83026e19075d7de251a941d"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-portability/agents/openai.yaml",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-portability/agents/openai.yaml",
       "bytes": 291,
       "sha256": "2415d0842cea0ce1a87a22e65a398445ad23ce96eef7a973daffa01e68f22d8e"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/integrate-mainsequence-crm-tau/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/integrate-mainsequence-crm-tau/SKILL.md",
       "bytes": 2521,
       "sha256": "70bfdd23175f13132a1867164a3405adfd8eb58bc0bdacb0692a22feffb9d3fb"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/integrate-mainsequence-crm-tau/agents/openai.yaml",
+      "path": ".agents/skills/mainsequence_crm_development/integrate-mainsequence-crm-tau/agents/openai.yaml",
       "bytes": 301,
       "sha256": "b432a59a4f7b7c15a651cac35ad86ac76614dc658637b833016d99409ce839f1"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/verify-mainsequence-crm-frontend/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/verify-mainsequence-crm-frontend/SKILL.md",
       "bytes": 3087,
       "sha256": "59e973abef920bb287fe87ac51a8747d4650cba2e4601c88d6020fdd263da48d"
     },
     {
-      "path": ".agents/skills/mainsequence_crm/verify-mainsequence-crm-frontend/agents/openai.yaml",
+      "path": ".agents/skills/mainsequence_crm_development/verify-mainsequence-crm-frontend/agents/openai.yaml",
       "bytes": 297,
       "sha256": "7af9f8a962bde361a521bb3f50dd01d86f6fd57fa6015347e3fd5e79a0036bc4"
     },
     {
       "path": "AGENTS.md",
-      "bytes": 1199,
-      "sha256": "612db830109cc8ee1a61f8035b4ecd7f5f01b0ac936fccda7ce4b9ea30480210"
+      "bytes": 1211,
+      "sha256": "632f5c1b9036afc402e1599ce86d4c0912b3591c2c839d3e290a5d2a8e65fc25"
     },
     {
       "path": "AGENTS_INSERT.md",
-      "bytes": 1122,
-      "sha256": "31a1d905999d229d0b40786a0c9af7004e3829de12c14e57afcfcf261cf5319a"
+      "bytes": 1164,
+      "sha256": "faa23727df2308f468c7b01581f2efa919cbc90b62f24942fd39dd04b93a4666"
     },
     {
       "path": "FULL_SPECIFICATION.md",
-      "bytes": 176874,
-      "sha256": "d2f792b41e036d469ba8a2af41a9f521c1bed75067b60a3def2a5244d659b397"
+      "bytes": 178317,
+      "sha256": "0ccb4bb02a1bf201386042454eb0bd95da8c0c3094d9221b281698c40ecffd96"
     },
     {
       "path": "README.md",
-      "bytes": 3578,
-      "sha256": "7d053f090aea2e3073bff6cc73d2ee292e91af94ace694b7027a08104b7ad10d"
+      "bytes": 3590,
+      "sha256": "6b0c937e8f7c3ce7276a7eb729813ceebdabcfd8fa60124a60fd063d2e8d40a7"
     },
     {
       "path": "SKILLS.md",
-      "bytes": 2002,
-      "sha256": "565665004a9960edbad8927f9863653ac59ec536134b02944ce23093954428e5"
+      "bytes": 2110,
+      "sha256": "39aa74e2fdc76764c1d6bfa9416655e213d796821a7641776dcca9b429d9be4e"
     },
     {
       "path": "SOURCE_MAP.md",
-      "bytes": 21520,
-      "sha256": "8e3473f2fdb66b607149c9a57a11632972b6e5082631b742b72c4f3fabff6b19"
+      "bytes": 21532,
+      "sha256": "94593630cf2d4090e7a0697ecfd2869d373b1a95ed6912242a909ccf6051c83b"
     },
     {
       "path": "START_HERE.md",
-      "bytes": 5862,
-      "sha256": "c059624d8112969d4ceec4cba5d81b0696b8eb1505a906304480f9f3b463ba4e"
+      "bytes": 5874,
+      "sha256": "9acd09c17439052be55c8dea0924336948905efec69b1f1d9713cc1596c836f0"
     },
     {
       "path": "contracts/API_CATALOGUE.md",
@@ -135,8 +135,8 @@
     },
     {
       "path": "contracts/acceptance-tests.json",
-      "bytes": 6574,
-      "sha256": "54cb1e2c7683e23526d3a19d5065c34ad3ca5780158811e978876592ef9c0da8"
+      "bytes": 6598,
+      "sha256": "04bc5c73f3c0a482cc7e479b4c070b50215636c54635972f78faf36f05ba7d2c"
     },
     {
       "path": "contracts/api.routes.json",
@@ -165,8 +165,8 @@
     },
     {
       "path": "contracts/implementation-tickets.json",
-      "bytes": 8998,
-      "sha256": "e2493e18a7ac0dbb9c2d72d804e0a33c43c8c6d111662c2fe121515d5cea0bae"
+      "bytes": 9036,
+      "sha256": "587b89ebc1ba0c4fd8eafd4b58d9f61ba3f547b4eb2df1f1d4c5e9ac04eac9e3"
     },
     {
       "path": "contracts/import-mapping.schema.json",
@@ -180,8 +180,8 @@
     },
     {
       "path": "contracts/project-skills.json",
-      "bytes": 3855,
-      "sha256": "9a75d425f4ba6521edb27441641c20e635fcf4e420fa8fa2f9154e7466cee986"
+      "bytes": 4008,
+      "sha256": "8385f18892465033e07363ce757a60915c96ef879a53f28d2ce109ca49e2ef5a"
     },
     {
       "path": "contracts/transfer_states.json",
@@ -385,8 +385,8 @@
     },
     {
       "path": "scripts/install_skills.py",
-      "bytes": 1366,
-      "sha256": "d14521bcc17d9e30255a38c9d3a1d0efdddb258f193beaeaf5f6635d9f70d693"
+      "bytes": 1390,
+      "sha256": "325539db8697836e3ccaa22710c0ed99d6d50d5618c527aa36804b1c3df463e3"
     },
     {
       "path": "scripts/requirements.txt",
@@ -395,8 +395,8 @@
     },
     {
       "path": "scripts/validate_pack.py",
-      "bytes": 9182,
-      "sha256": "3bb51d5a8efc8ea1589e27331d249d5b1213566d596925ebf332b9e82e75c6ef"
+      "bytes": 9194,
+      "sha256": "89f8fa8937ed78d1e5c00213b94d2dec552c225810ce4e5f2a064a59f5ae981e"
     },
     {
       "path": "scripts/validate_sdk_contracts.py",
@@ -410,28 +410,28 @@
     },
     {
       "path": "sources.lock.json",
-      "bytes": 34559,
-      "sha256": "7703f46a56b010c7fbce25360578e5af44e67a80cd87aefd3e6f79dc38cfc13c"
+      "bytes": 34567,
+      "sha256": "695efeb0a14662e18b3525fe5361f1933bbf2e5eeef5b60410f91b0b6c6bb9d5"
     },
     {
       "path": "specs/00_decisions_and_scope.md",
-      "bytes": 7608,
-      "sha256": "dac66cf547fbe68e1fe44ab67a88a95caa4cfbfcc74b939467b17ee1fd57cbb0"
+      "bytes": 7620,
+      "sha256": "6d02fb165e12fbf96c722b562972b77570f88bd56608facbfe2dce94e5e6fb9d"
     },
     {
       "path": "specs/01_architecture.md",
-      "bytes": 8884,
-      "sha256": "d4a6aa6ae0b09476a326b7881ddd5cc44811ff120707d0692c02ef9e7460b106"
+      "bytes": 9375,
+      "sha256": "2630ee5de3a0e9cb8d54f1f7709dffcad53620869a63393164ba7b784b095c5d"
     },
     {
       "path": "specs/02_metatables_and_integrity.md",
-      "bytes": 15692,
-      "sha256": "f649f7f173342c6c78883122f0bcbe1589f73246e8de6c1bf7443f9a260f90b8"
+      "bytes": 16493,
+      "sha256": "d65d7ea8042142c09d6a6c084a6461f8f0bd838a16289b6e4b443b2b1d9f5801"
     },
     {
       "path": "specs/03_data_model.md",
-      "bytes": 31653,
-      "sha256": "391148146d81d553d5ebb38080e330625ec8ad09f2b4ad87ee724478015aa64b"
+      "bytes": 31663,
+      "sha256": "ef1ed1309e8682a8c82d6dd617b9bb01bb0427adb181a945b04ad959c39bb3b2"
     },
     {
       "path": "specs/04_backend_api.md",
@@ -445,28 +445,28 @@
     },
     {
       "path": "specs/06_frontend.md",
-      "bytes": 16653,
-      "sha256": "373fe98b7db0116a3ac9fa5fdb7d32ccd51a2f4bf7747fa15957f07c2184620b"
+      "bytes": 16665,
+      "sha256": "5b2e40321660c8796c3445d32b0dbc4aef467d28fc800f36697a101e76db0e9a"
     },
     {
       "path": "specs/07_implementation_plan.md",
-      "bytes": 9782,
-      "sha256": "416fa406cc32e291a8e94fb4fe4b3a2c9aa881ce8f440039917622852d09b952"
+      "bytes": 9820,
+      "sha256": "21bbcf65bcd4b65cf478b51a913915321d0ffe454f2787104bfae8a21339c5ed"
     },
     {
       "path": "specs/08_test_acceptance.md",
-      "bytes": 6822,
-      "sha256": "04c3cf84442bb6db0b0da9b1513357c02df78f2700bd886e191fcf6318075b10"
+      "bytes": 6846,
+      "sha256": "10bde3e7c1cf5a4d5aafa69e8d1d5fd5b02ff0ac416c6156b49896081668d705"
     },
     {
       "path": "specs/09_tau_optional.md",
-      "bytes": 3439,
-      "sha256": "9a6ab8755dafd47319ef5ea8dc2443ff018475f85942aef11b07aabed8d41d61"
+      "bytes": 3451,
+      "sha256": "eecace872d5ab02fef5319785e39bd266801f409621821becc73c3856f06d350"
     },
     {
       "path": "specs/10_gaps_and_risks.md",
-      "bytes": 3911,
-      "sha256": "95d7949a571b86d8d7d8418d525a3fe844c63d2a9a88110957f1feec08219332"
+      "bytes": 3942,
+      "sha256": "d076ebefcfc0c61045bb542828f7e8dad8f51130f5206cfec85e40e213d9b934"
     },
     {
       "path": "verification/REPORT.md",

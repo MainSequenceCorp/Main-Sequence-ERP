@@ -1,6 +1,6 @@
 {
   "format": "mainsequence-crm-project-skills@v1",
-  "namespace": ".agents/skills/mainsequence_crm",
+  "namespace": ".agents/skills/mainsequence_crm_development",
   "sdk_owned_namespaces_must_not_be_edited": [
     ".agents/skills/command-center",
     ".agents/skills/mainsequence",
@@ -10,7 +10,7 @@
   "skills": [
     {
       "name": "build-mainsequence-crm-metatables",
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-metatables/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-metatables/SKILL.md",
       "sources": [
         "M01",
         "M02",
@@ -30,7 +30,7 @@
     },
     {
       "name": "build-mainsequence-crm-api",
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-api/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-api/SKILL.md",
       "sources": [
         "M05",
         "M06",
@@ -49,7 +49,7 @@
     },
     {
       "name": "build-mainsequence-crm-portability",
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-portability/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-portability/SKILL.md",
       "sources": [
         "A08",
         "A09",
@@ -67,7 +67,7 @@
     },
     {
       "name": "build-mainsequence-crm-frontend-shell",
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-shell/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-shell/SKILL.md",
       "sources": [
         "C01",
         "C05",
@@ -83,7 +83,7 @@
     },
     {
       "name": "build-mainsequence-crm-frontend-resources",
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-resources/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-resources/SKILL.md",
       "sources": [
         "A01",
         "A04",
@@ -101,7 +101,7 @@
     },
     {
       "name": "build-mainsequence-crm-frontend-pipeline",
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-pipeline/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-pipeline/SKILL.md",
       "sources": [
         "A05",
         "A06",
@@ -120,7 +120,7 @@
     },
     {
       "name": "build-mainsequence-crm-frontend-transfers",
-      "path": ".agents/skills/mainsequence_crm/build-mainsequence-crm-frontend-transfers/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/build-mainsequence-crm-frontend-transfers/SKILL.md",
       "sources": [
         "A08",
         "A09",
@@ -138,7 +138,7 @@
     },
     {
       "name": "verify-mainsequence-crm-frontend",
-      "path": ".agents/skills/mainsequence_crm/verify-mainsequence-crm-frontend/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/verify-mainsequence-crm-frontend/SKILL.md",
       "sources": [
         "C07",
         "C11",
@@ -153,7 +153,7 @@
     },
     {
       "name": "integrate-mainsequence-crm-tau",
-      "path": ".agents/skills/mainsequence_crm/integrate-mainsequence-crm-tau/SKILL.md",
+      "path": ".agents/skills/mainsequence_crm_development/integrate-mainsequence-crm-tau/SKILL.md",
       "sources": [
         "T01",
         "T02",

@@ -67,7 +67,7 @@ tests/{unit,contracts,postgres,mainsequence,e2e}/
 specs/                         # engineering docs; do not serve
  docs/                         # actual app user help; created by official docs initializer
  documentation/                # user-guide navigation/build configuration
-.agents/skills/mainsequence_crm/# application-owned coding skills from this pack
+.agents/skills/mainsequence_crm_development/# application-owned coding skills from this pack
 .agents/skills/mainsequence/    # SDK/platform-owned; never hand-edit
 .agents/skills/metatables/      # MetaTables client-owned; never hand-edit
 .agents/skills/command-center/  # npm SDK-owned; never hand-edit
