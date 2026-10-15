@@ -15,6 +15,7 @@ import { resolveApplicationRoute } from "./routes";
 import { assistantConfiguration } from "./assistant-config";
 
 const AssistantExperience = lazy(() => import("./Assistant").then(module => ({ default: module.AssistantExperience })));
+const PromptsRoute = lazy(() => import("./prompts/PromptsRoute"));
 
 type GateStage = "host" | "transport" | "readiness" | "ready";
 interface ReadySession { api: CrmApi; bootstrap: Bootstrap }
@@ -41,8 +42,29 @@ function CurrentUserIndicator({ name }: { name: string }) {
 function usePath() {
   const getLocation = () => window.location.pathname + window.location.search + window.location.hash;
   const [location, setLocation] = useState(getLocation);
-  useEffect(() => { const onPop = () => setLocation(getLocation()); window.addEventListener("popstate", onPop); return () => window.removeEventListener("popstate", onPop); }, []);
-  const navigate = (href: string) => { if (getLocation() !== href) { window.history.pushState(null, "", href); setLocation(getLocation()); } };
+  const current = useRef({ index: 0, reverting: false });
+  const canLeave = (resume: () => void) => window.dispatchEvent(new CustomEvent("crm:before-navigate", { cancelable: true, detail: { resume } }));
+  useEffect(() => {
+    window.history.replaceState({ ...window.history.state, crmNavigationIndex: 0 }, "");
+    const onPop = () => {
+      const nextIndex = window.history.state?.crmNavigationIndex;
+      if (current.current.reverting) { current.current.reverting = false; return; }
+      if (!canLeave(() => window.history.go(nextIndex - current.current.index))) {
+        if (typeof nextIndex === "number") { current.current.reverting = true; window.history.go(current.current.index - nextIndex); }
+        return;
+      }
+      current.current.index = typeof nextIndex === "number" ? nextIndex : 0;
+      setLocation(getLocation());
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const navigate = (href: string) => {
+    if (getLocation() !== href && canLeave(() => navigate(href))) {
+      current.current.index += 1;
+      window.history.pushState({ crmNavigationIndex: current.current.index }, "", href); setLocation(getLocation());
+    }
+  };
   return { path: new URL(location, window.location.origin).pathname, location, navigate };
 }
 
@@ -185,6 +207,8 @@ export default function App() {
     ? <SolutionSellingRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} />
     : routeParts[0] === "google-workspace" && googleWorkspaceEnabled
       ? <GoogleWorkspaceRoute api={ready.api} bootstrap={ready.bootstrap} source={routeParts[1] as "contacts" | "gmail" | "calendar"} key={routeKey} />
+    : routeParts[0] === "prompts"
+      ? <Suspense fallback={<main role="status">Loading Prompts…</main>}><PromptsRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} /></Suspense>
     : routeParts[0] === "interactions"
       ? <InteractionRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} />
       : routeParts[0] === "deals" && routeParts.length === 1

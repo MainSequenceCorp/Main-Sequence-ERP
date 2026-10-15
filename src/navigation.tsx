@@ -47,6 +47,7 @@ export function buildCrmApplication(capabilities: readonly Capability[], assista
     { id: "deals", label: "Deals", description: "Pipeline board and deal records", href: "/deals", icon: DealsIcon },
     { id: "tasks", label: "Tasks", description: "Open and completed follow-ups", href: "/tasks", icon: TasksIcon },
     { id: "activity", label: "Activity", description: "CRM event timeline", href: "/activity", icon: ActivityIcon },
+    { id: "prompts", label: "Prompts", description: "Reusable fixed Markdown instructions", href: "/prompts", icon: TasksIcon },
   ];
   if (assistantEnabled) destinations.push({ id: "assistant", label: "Assistant", description: "Chat with the CRM assistant", href: "/assistant", icon: AssistantIcon });
   if (capabilities.includes("crm.transfer.import") || capabilities.includes("crm.transfer.export")) destinations.push({ id: "data-transfer", label: "Data transfer", description: "Imports and durable run history", href: "/data-transfer", icon: TransferIcon });

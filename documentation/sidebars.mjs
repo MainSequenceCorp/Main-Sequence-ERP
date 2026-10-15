@@ -38,6 +38,11 @@ const sidebars = {
     },
     {
       "type": "doc",
+      "id": "prompts/index",
+      "label": "Prompts"
+    },
+    {
+      "type": "doc",
       "id": "assistant/index",
       "label": "Assistant"
     },

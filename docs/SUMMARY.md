@@ -9,6 +9,7 @@ This map and the Docusaurus sidebar are generated from `documentation/navigation
 - [Deals](deals/index.md)
 - [Tasks](tasks/index.md)
 - [Activity](activity/index.md)
+- [Prompts](prompts/index.md)
 - [Assistant](assistant/index.md)
 - [Solution Selling](solution-selling/index.md)
   - [Leads](solution-selling/leads/index.md)

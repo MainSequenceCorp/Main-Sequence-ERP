@@ -21,6 +21,14 @@ Select **New lead**, choose a Contact, and leave the initial status as **To cont
 
 ## Understand what you see
 
+Each row shows the **Contact** name and their current primary **Company**,
+alongside status and next Task. Select the row to open that Lead. Names come
+from the existing Contact and Company records, so an updated name appears on
+the next refresh. **No company** means the Contact has no primary Company.
+For a Contact with no recorded name, their first email is shown instead.
+The Company shown here does not automatically select the Company for a
+prompter draft; choose the relevant Company when rendering.
+
 **To contact** means first meaningful contact has not happened. **Contacted** means outreach happened but relevance is not established. **Qualified** means a relevant problem or opportunity was established; it does not mean a Deal exists. **Nurture** is for later follow-up, and **Disqualified** means you are not pursuing the person now. The selected profile is a hypothesis, not a claim about that Contact.
 
 ## If something goes wrong

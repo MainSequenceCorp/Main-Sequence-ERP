@@ -1,6 +1,7 @@
-import { defineResourceApplication, type ResourceApplicationDefinition, type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { defineResourceApplication, type ResourceAdapter, type ResourceApplicationDefinition, type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
 import { API_ROOT, EXTENSIONS_API_ROOT, type CrmApi } from "../api";
 import type { ModuleRecord, ModuleResource, ResourceRecordMap } from "./types";
+import { withPrompterActions } from "./prompter-actions";
 
 export function modulePath(resource: ModuleResource): string {
   return resource === "interactions"
@@ -35,15 +36,16 @@ export function createModuleDefinition<T extends ModuleRecord>(
   itemLabel: string,
   columns: ResourceApplicationDefinition<T, string>["columns"],
 ): ResourceApplicationDefinition<T, string> {
+  const adapter: ResourceAdapter<T, string> = {
+    list: request => listModuleRecords(api, resource, request) as unknown as Promise<ResourceListResult<T>>,
+    get: (uid, options) => api.request<T>({ path: recordPath(resource, uid), signal: options?.signal }),
+  };
   return defineResourceApplication<T, string>({
     id: resource,
     label,
     itemLabel,
     getId: item => item.uid,
-    adapter: {
-      list: request => listModuleRecords(api, resource, request) as unknown as Promise<ResourceListResult<T>>,
-      get: (uid, options) => api.request<T>({ path: recordPath(resource, uid), signal: options?.signal }),
-    },
+    adapter: resource === "prompters" ? withPrompterActions(api, adapter) : adapter,
     activation: { resolve: item => ({ resource, uid: item.uid }) },
     columns,
   });

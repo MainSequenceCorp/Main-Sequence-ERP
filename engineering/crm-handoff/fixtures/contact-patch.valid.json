@@ -1,7 +1,0 @@
-{
-  "expected_version": 2,
-  "changes": {
-    "has_newsletter": false,
-    "company_uid": null
-  }
-}

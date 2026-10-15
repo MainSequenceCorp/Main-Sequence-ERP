@@ -49,6 +49,9 @@ export interface SolutionSellingProspectingProfile extends ModuleRecord {
 
 export interface SolutionSellingLead extends ModuleRecord {
   contact_uid: string;
+  contact_display_name: string;
+  company_uid: string | null;
+  company_name: string | null;
   profile_uid: string | null;
   owner_uid: string | null;
   status: LeadStatus;

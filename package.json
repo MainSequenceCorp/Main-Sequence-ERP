@@ -17,8 +17,11 @@
   "dependencies": {
     "@dev-mainsequence/command-center-ai": "0.0.13",
     "@dev-mainsequence/command-center-sdk": "0.5.17",
+    "@mdxeditor/editor": "4.3.3",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
     "@docusaurus/core": "3.10.2",

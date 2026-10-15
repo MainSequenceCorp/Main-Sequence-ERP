@@ -1,3 +1,0 @@
-name,company,stage,amount,expected_closing_date,description
-Example pilot,Example Instruments,in-negociation,4500.50,2026-10-15,Legacy stage alias requires reviewed mapping
-Unknown stage,Example Instruments,custom-unmapped,1000,2026-10-20,Must block rather than fall back

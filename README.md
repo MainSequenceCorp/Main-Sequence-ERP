@@ -1,5 +1,10 @@
 # Main Sequence CRM static site
 
+For source ownership, implementation skills and validation commands, see
+[frontend maintenance](engineering/README.md). The task-focused user guide lives
+under `docs/`; backend contracts and delivery evidence live in the sibling CRM
+API repository's MkDocs documentation.
+
 ## Run locally from VS Code
 
 Open this folder in VS Code, select the sole **CRM local: Vite + API + Tau**
@@ -62,9 +67,9 @@ If your Node 24 installation is elsewhere, change `runtimeExecutable` in
 `.vscode/launch.json`. The single Node debug session supervises the stack;
 it does not attach Python breakpoints inside API or Tau.
 
-This registered frontend CodeRepository also has a minimal Python environment
-for repository maintenance. The deployed Vite application builds with npm;
-Python is not its web runtime. Publish reviewed changes with Git to the attached
+This registered frontend CodeRepository retains Python project metadata with no
+runtime dependencies. The deployed Vite application builds and checks with npm;
+local API and Tau run in the sibling API environment. Publish reviewed changes with Git to the attached
 branch. Its push webhook applies the deployment workflow; the workflow's
 automatic redeployment policy currently deploys every branch push.
 

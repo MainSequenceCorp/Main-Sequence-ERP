@@ -36,7 +36,7 @@ const personLabel = (person: Person): string => person.display_name || person.em
 
 function title(resource: ModuleResource, item: ModuleRecord): string {
   return resource === "interactions" ? field(item, "subject")
-    : resource === "leads" ? `Lead · ${short(field(item, "contact_uid"))}`
+    : resource === "leads" ? field(item, "contact_display_name")
       : resource === "assessments" ? `Opportunity · ${short(field(item, "deal_uid"))}`
         : resource === "diagnoses" ? field(item, "business_issue")
           : field(item, "name");
@@ -47,7 +47,7 @@ function columns(resource: ModuleResource): ResourceApplicationDefinition<Module
   const updated = { id: "updated", header: "Updated", importance: "tertiary" as const, renderCell: (item: ModuleRecord) => date(item.updated_at) };
   switch (resource) {
     case "interactions": return [identity, { id: "people", header: "People", importance: "secondary", renderCell: item => people(item).map(personLabel).join(", ") || "—" }, { id: "kind", header: "Kind", importance: "secondary", getValue: item => field(item, "kind") }, { id: "status", header: "Status", importance: "secondary", renderCell: item => <ResourceStatusCell label={field(item, "status")} /> }, { id: "scheduled", header: "Scheduled", importance: "tertiary", renderCell: item => date(raw(item).scheduled_at) }];
-    case "leads": return [identity, { id: "status", header: "Status", importance: "secondary", renderCell: item => <ResourceStatusCell label={field(item, "status").replaceAll("_", " ")} /> }, { id: "next-task", header: "Next Task", importance: "secondary", renderCell: item => field(item, "next_task_uid") === "—" ? "No next action" : short(field(item, "next_task_uid")) }, updated];
+    case "leads": return [{ ...identity, header: "Contact" }, { id: "company", header: "Company", importance: "secondary", renderCell: item => field(item, "company_name") === "—" ? "No company" : field(item, "company_name") }, { id: "status", header: "Status", importance: "secondary", renderCell: item => <ResourceStatusCell label={field(item, "status").replaceAll("_", " ")} /> }, { id: "next-task", header: "Next Task", importance: "secondary", renderCell: item => field(item, "next_task_uid") === "—" ? "No next action" : short(field(item, "next_task_uid")) }, updated];
     case "prospecting-profiles": return [identity, { id: "role", header: "Role", importance: "secondary", getValue: item => field(item, "role") }, { id: "market", header: "Market context", importance: "secondary", getValue: item => field(item, "market_context") }, { id: "pain", header: "Potential pain", importance: "tertiary", getValue: item => field(item, "potential_pain") }];
     case "prompters": return [identity, { id: "kind", header: "Kind", importance: "secondary", getValue: item => field(item, "kind") }, updated];
     case "assessments": return [identity, { id: "company", header: "Company", importance: "secondary", renderCell: item => short(field(item, "company_uid")) }, { id: "pain", header: "Pain summary", importance: "secondary", getValue: item => field(item, "pain_summary") }, updated];
@@ -59,9 +59,9 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
   return <div><dt>{label}</dt><dd>{value || "—"}</dd></div>;
 }
 
-function RecordLink({ uid, href, label, navigate }: { uid: string | null; href: string; label: string; navigate: Navigate }) {
+function RecordLink({ uid, href, label, navigate, displayLabel }: { uid: string | null; href: string; label: string; navigate: Navigate; displayLabel?: string }) {
   if (!uid) return <>—</>;
-  return <a href={`${href}/${encodeURIComponent(uid)}`} onClick={event => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); navigate(`${href}/${encodeURIComponent(uid)}`); } }}>{label} {short(uid)}</a>;
+  return <a href={`${href}/${encodeURIComponent(uid)}`} onClick={event => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); navigate(`${href}/${encodeURIComponent(uid)}`); } }}>{displayLabel ?? `${label} ${short(uid)}`}</a>;
 }
 
 function MatrixSummary({ matrix }: { matrix: DiagnosisMatrix }) {
@@ -86,7 +86,8 @@ function Overview({ item, resource, navigate }: { item: ModuleRecord; resource: 
     <Fact label="Discussion plan" value={field(item, "discussion_plan")} /><Fact label="Outcome notes" value={field(item, "outcome_notes")} /><Fact label="Next steps" value={field(item, "next_steps")} />
   </dl></div>;
   if (resource === "leads") return <div className="solution-overview"><dl>
-    <Fact label="Contact" value={<RecordLink href="/contacts" label="Contact" navigate={navigate} uid={data.contact_uid as string} />} />
+    <Fact label="Contact" value={<RecordLink displayLabel={title(resource, item)} href="/contacts" label="Contact" navigate={navigate} uid={data.contact_uid as string} />} />
+    <Fact label="Company" value={data.company_uid ? <RecordLink displayLabel={field(item, "company_name")} href="/companies" label="Company" navigate={navigate} uid={data.company_uid as string} /> : "No company"} />
     <Fact label="Prospecting profile" value={<RecordLink href="/solution-selling/prospecting-profiles" label="Profile" navigate={navigate} uid={data.profile_uid as string | null} />} />
     <Fact label="Owner" value={data.owner_uid ? short(String(data.owner_uid)) : "Unassigned"} />
     <Fact label="Status" value={field(item, "status").replaceAll("_", " ")} />
@@ -195,7 +196,8 @@ function DetailPage({ api, bootstrap, navigate, resource, uid, initialRecord }: 
   const canEdit = bootstrap.capabilities.includes("crm.edit");
   const tabs = [{ id: "overview", label: "Overview" }, ...(canEdit ? [{ id: "edit", label: "Edit" }] : []), ...(resource === "prompters" ? [{ id: "render", label: "Render draft" }] : [])];
   return <ApplicationPage maxWidth="wide"><ApplicationPageStack>
-    <ResourceDetailShell activeTabId={tab} breadcrumbs={[{ id: resource, label: info.plural, onSelect: () => navigate(info.basePath) }]} error={error} loading={loading} onTabChange={setTab} summary={summary} tabs={tabs}>
+    <ResourceDetailShell activeTabId={tab} breadcrumbs={[{ id: resource, label: info.plural, onSelect: () => navigate(info.basePath) }]} error={error} loading={loading} onTabChange={setTab} summary={summary} tabs={tabs}
+      headerActions={resource === "prompters" && canEdit && item && !loading && !error && tab !== "edit" ? <Button onClick={() => setTab("edit")} type="button" variant="primary">Edit prompter</Button> : undefined}>
       {item && tab === "overview" ? <Overview item={item} navigate={navigate} resource={resource} /> : null}
       {item && tab === "edit" ? <ModuleEditor api={api} bootstrap={bootstrap} key={`${item.uid}:${item.version}`} onCancel={() => setTab("overview")} onSaved={saved => { setItem(saved); setTab("overview"); }} record={item} resource={resource} /> : null}
       {item && tab === "render" && resource === "prompters" ? <PrompterRender api={api} uid={item.uid} /> : null}

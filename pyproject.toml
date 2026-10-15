@@ -2,14 +2,8 @@
 name = "main-sequence-crm"
 version = "0.1.10"
 requires-python = ">=3.13"
-dependencies = [
-  # Only the engineering/crm-handoff validators run in this Python environment.
-  # They need these (same ranges as engineering/crm-handoff/scripts/requirements.txt).
-  # The frontend launcher uses the sibling CRM API repository's environment.
-  "jsonschema[format]>=4.23,<5",
-  "referencing>=0.35,<1",
-  "PyYAML>=6,<7",
-]
+# Vite builds with npm. Local API and Tau use the sibling API environment.
+dependencies = []
 
 [tool.uv]
 package = false

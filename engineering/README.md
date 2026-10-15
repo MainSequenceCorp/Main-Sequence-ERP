@@ -1,0 +1,75 @@
+# CRM frontend maintenance
+
+The frontend is an implemented Vite/React Command Center application. Maintain
+it against the current source, tests, installed package contracts and
+documentation. Start local development with the instructions in
+[README.md](../README.md).
+
+## Source ownership
+
+| Area | Maintained source |
+| --- | --- |
+| Startup, transport and navigation | `src/App.tsx`, `src/api.ts`, `src/navigation.tsx`, `src/routes.ts` |
+| Resource views and forms | `src/Resources.tsx`, `src/crm-records/`, `src/models.ts` |
+| Fixed Markdown Prompts | `src/prompts/` (lazy-loaded Markdown-only editor) |
+| Pipeline, merge and transfers | `src/Pages.tsx`, `src/TransferPages.tsx` |
+| Assistant | `src/Assistant.tsx`, `src/assistant-config.ts` |
+| End-user guide | `docs/`, `documentation/navigation.json` |
+| Local stack and deployment | `scripts/dev-stack.mjs`, `.mainsequence/workflows/crm-site.yaml` |
+| Project implementation skills | `.agents/skills/mainsequence_crm_development/` |
+| CRM MCP usage skills | `.agents/skills/mainsequence_crm/`, kept identical to the API usage pack |
+
+The sibling CRM API repository owns the Python models, shared business services,
+mounted HTTP and MCP routes, MetaTables, migrations, and API/assistant workflow.
+Read its affected concept and API pages before changing a frontend contract.
+Its `docs/api/route-index.md` documents mounted routes, and
+`docs/delivery/verification.md` records dated local and deployed evidence.
+Unimplemented endpoints and unverified runtime behavior remain explicit gaps.
+
+## Skills and dependencies
+
+Use the relevant project development skill and installed Command Center skills
+under `.agents/skills/command-center/`. Command Center AI guidance lives under
+`.agents/skills/command-center-ai/`. SDK-managed directories are updated only
+through their owning package workflows; project CRM guidance stays outside
+those namespaces.
+
+Use the installed Main Sequence, MetaTables and Tau guidance in the API
+checkout for backend changes. The frontend builds with npm. Its Python manifest
+contains repository metadata with no runtime dependencies; the local launcher
+uses the API checkout's Python environment.
+
+## Verification
+
+Run from this repository root with the Node version declared in `package.json`:
+
+```bash
+npm test
+npm run docs:check
+npm run build
+npx command-center-sdk theme audit --path src
+```
+
+The combined build must contain `dist/index.html` and `dist/docs/index.html`.
+Shell, layout, accessibility and runtime changes also need the relevant browser
+checks from the project verification skill. A build or mocked transport test
+does not establish deployed API authorization, persistence or agent behavior.
+Run the API repository's local-agent pre-push gate before pushing API changes.
+
+The Prompt browser suite is `node tests/prompts.browser.mjs` (requires
+Playwright; the bundled runtime can be selected through `NODE_PATH`). It owns
+a loopback Vite process and intercepts every CRM API request with an isolated
+in-memory fixture. Its fallback API proxy points to an unreachable port and
+browser requests outside the test origin are blocked. It does not verify
+hosted persistence. API Prompt tests execute actual compiled CRM SQL against
+a disposable private PostgreSQL cluster and separate temporary SQLite files;
+never substitute the ordinary developer API or a production DataSource.
+
+After the combined build, `node tests/docs-artifact.browser.mjs` checks the
+application and every generated guide route from an owned loopback static
+server serving only `dist/`, including direct Prompt help and return links.
+The built application is checked at its required-host gate, not against a live
+Command Center session. External browser requests are blocked.
+
+Keep maintainer material here and task-focused help in the served `docs/` tree.
+Retained Atomic licensing material is under `engineering/legal/`.

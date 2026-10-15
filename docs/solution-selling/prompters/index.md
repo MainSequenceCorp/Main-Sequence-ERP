@@ -23,6 +23,14 @@ While creating a prompter, the button says **Creating prompter…** and a status
 
 The new record opens from the confirmed creation response. Opening it again after leaving the page loads its current saved state.
 
+To edit an existing prompter, click its row in the list, then select **Edit prompter** in the detail header. Update the name, kind, description, or Jinja template and select **Save changes**. **Cancel** returns to the overview without saving. Editing requires CRM edit access.
+
+### Delete selected prompters
+
+Select the checkboxes beside the templates to remove, then choose **Delete prompters** from the bulk action picker. Review the selected count, type **DELETE**, and confirm. The list refreshes and clears the selection after success. Selecting the page checkbox selects that page only.
+
+Deletion requires CRM archive access. It removes the selected templates from the active list and prevents future rendering; audit history is retained. If a selected template changed or is no longer available, the whole batch is blocked. Refresh, review the current records, and select again. After a connection error, refresh to check whether the templates were removed before attempting another deletion.
+
 ### Start with a Jinja example
 
 The empty **Template** field shows a complete Jinja example. Select **Use example template** to copy it into the field, then adapt the wording before saving. The example remains a placeholder until you type or select that action.

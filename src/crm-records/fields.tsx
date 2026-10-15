@@ -13,10 +13,14 @@ function referencePath(resource: ReferenceResource): string {
 }
 
 function recordLabel(resource: ReferenceResource, record: Record<string, unknown>): string {
+  if (resource === "leads") {
+    const contact = typeof record.contact_display_name === "string" && record.contact_display_name.trim() ? record.contact_display_name : "Unnamed contact";
+    const company = typeof record.company_name === "string" && record.company_name.trim() ? record.company_name : "No company";
+    return `${contact} · ${company}`;
+  }
   const label = resource === "contacts" ? record.display_name
     : resource === "tasks" ? record.text
       : resource === "interactions" ? record.subject
-        : resource === "leads" ? record.contact_uid
         : resource === "assessments" ? record.deal_uid
           : record.name;
   return typeof label === "string" && label.trim() ? label : String(record.uid);

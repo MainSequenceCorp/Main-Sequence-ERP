@@ -1,0 +1,9 @@
+.crm-prompt-form { display: grid; gap: var(--application-card-grid-gap); min-width: 0; }
+.crm-prompt-form .cc-field { min-width: 0; }
+.crm-prompt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.crm-prompt-markdown { overflow-wrap: anywhere; min-width: 0; }
+.crm-prompt-markdown pre, .crm-prompt-markdown table { max-width: 100%; overflow-x: auto; }
+.crm-prompt-source-view, .crm-prompt-source { font-family: var(--font-mono); }
+.crm-prompt-source-view { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.crm-prompt-review { border-top: 1px solid var(--border); padding-top: 1rem; }
+.crm-prompt-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

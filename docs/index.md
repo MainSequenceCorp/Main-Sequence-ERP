@@ -25,6 +25,7 @@ Choose a feature from the guide navigation. The labels and order follow the CRM 
 | **Deals** | Review opportunities by pipeline stage, amount, currency, and expected close date. |
 | **Tasks** | Find follow-up work and see whether it is open or done. |
 | **Activity** | Review the dated history of CRM interactions. |
+| **Prompts** | Save, edit, read, and copy fixed Markdown instructions. |
 | **Assistant** | Ask questions in a right rail or full conversation page when your deployment enables the assistant. |
 | **Solution Selling** | Pursue selected Contacts, prepare outreach, and maintain opportunity assessments when the optional section is enabled. |
 | **Google Workspace** | Connect your Google account and review Contacts, Gmail correspondents, and Calendar events before importing. |

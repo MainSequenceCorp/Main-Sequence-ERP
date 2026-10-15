@@ -1,8 +1,0 @@
-{
-  "format": "portable-json",
-  "entity_type": null,
-  "filters": {},
-  "search": "",
-  "consistency": "workspace_fenced",
-  "include_archived": true
-}

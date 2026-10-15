@@ -42,6 +42,12 @@
       "applicationRoute": "/activity"
     },
     {
+      "id": "prompts",
+      "label": "Prompts",
+      "kind": "feature",
+      "applicationRoute": "/prompts"
+    },
+    {
       "id": "assistant",
       "label": "Assistant",
       "kind": "feature",
