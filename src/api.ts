@@ -1,5 +1,6 @@
 import { createHttpResourceAdapter, defineResourceApplication, type ResourceApplicationDefinition, type ResourceListRequest, type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
 import type { StaticSiteIframeClient } from "@dev-mainsequence/command-center-sdk/embed";
+import { crmErrorDetail } from "./api-error";
 
 export const API_ROOT = "/api/crm/v1";
 export const EXTENSIONS_API_ROOT = "/extensions";
@@ -58,19 +59,11 @@ export class CrmApi {
       let message = `CRM request failed (${response.status}).`;
       let code: string | undefined;
       if (contentType.includes("json")) {
-        const payload = await response.json().catch(() => null) as Record<string, unknown> | null;
-        const error = payload?.error as Record<string, unknown> | undefined;
-        if (typeof error?.message === "string") message = error.message;
-        else if (typeof payload?.detail === "string") message = payload.detail;
-        const readiness = (payload?.readiness ?? payload) as Record<string, unknown> | null;
-        if (readiness?.status === "not_ready" && Array.isArray(readiness.checks)) {
-          const failures = readiness.checks
-            .filter((item): item is { id: string; status: string; message: string } => typeof item === "object" && item !== null && typeof item.id === "string" && typeof item.status === "string" && typeof item.message === "string")
-            .filter(item => item.status !== "ready")
-            .map(item => `${item.id}: ${item.message}`);
-          if (failures.length) message = `${message} ${failures.join("; ")}`;
-        }
-        if (typeof error?.code === "string") code = error.code;
+        const payload = await response.json().catch(() => {
+          if (request.signal?.aborted) throw request.signal.reason;
+          return null;
+        });
+        ({ message, code } = crmErrorDetail(payload, response.status));
       }
       if (response.status < 500) this.pendingIntentKeys.delete(intent);
       if (response.status === 401) this.onUnauthorized?.();

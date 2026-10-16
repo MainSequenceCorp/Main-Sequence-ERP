@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv, promisify } from "node:util";
+import { probeBootstrap } from "./bootstrap-probe.mjs";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const apiRoot = path.resolve(siteRoot, "../mainsequencecrmapi-b825d486-6f2f-42da-a79b-08e53f2fb2d5");
@@ -176,23 +177,14 @@ try {
   const site = start("CRM Vite", process.execPath,
     ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(ports.site), "--strictPort"], siteRoot, siteEnv);
   await waitFor("CRM Vite", `http://127.0.0.1:${ports.site}/contacts`, site);
+  console.log(`CRM local services are running: http://127.0.0.1:${ports.site}/contacts`);
   console.log("CRM bootstrap: checking Main Sequence catalog, settings, and local sign-in");
-  let proxiedBootstrap;
-  try {
-    proxiedBootstrap = await fetch(`http://127.0.0.1:${ports.site}/api/crm/v1/bootstrap/`,
-      { signal: AbortSignal.timeout(100_000) });
-  } catch (cause) {
-    throw new Error("CRM bootstrap GET /api/crm/v1/bootstrap/ did not respond within 100 seconds.", { cause });
+  const bootstrap = await probeBootstrap(`http://127.0.0.1:${ports.site}/api/crm/v1/bootstrap/`);
+  if (bootstrap.ready) console.log(bootstrap.message);
+  else {
+    console.warn(bootstrap.message);
+    console.warn("CRM services remain running. Open the frontend for backend error details and use Retry after resolving the problem.");
   }
-  if (!proxiedBootstrap.ok) {
-    const failure = await proxiedBootstrap.json().catch(() => null);
-    const checks = failure?.readiness?.checks;
-    const details = Array.isArray(checks)
-      ? checks.filter(check => check?.status !== "ready").map(check => `${check.id}: ${check.message}`).join("; ")
-      : "";
-    throw new Error(`CRM bootstrap HTTP ${proxiedBootstrap.status}: ${details || failure?.error?.message || "No error details returned"}`);
-  }
-  console.log(`Vite to CRM API: ready (bootstrap HTTP ${proxiedBootstrap.status})`);
   await waitFor("Vite to Tau", `http://127.0.0.1:${ports.site}/tau/health`, site);
   await waitFor("Vite to user guide", `http://127.0.0.1:${ports.site}/docs/`, site);
   // The platform proxy is used on demand. A slow backend must not tear down
@@ -205,7 +197,9 @@ try {
   } catch {
     console.warn("Vite to Main Sequence: not responding yet; local CRM remains available");
   }
-  console.log(`CRM local stack is ready: http://127.0.0.1:${ports.site}/contacts`);
+  console.log(bootstrap.ready
+    ? `CRM local stack is ready: http://127.0.0.1:${ports.site}/contacts`
+    : `CRM frontend remains available: http://127.0.0.1:${ports.site}/contacts (backend not ready)`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   stop(1);

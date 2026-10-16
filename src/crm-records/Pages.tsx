@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Button, Field, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Button } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { EntitySummary, ResourceDetailShell, ResourceIconLabelCell, ResourceListPage, ResourceStatusCell } from "@dev-mainsequence/command-center-sdk/views";
 import type { ResourceApplicationDefinition } from "@dev-mainsequence/command-center-sdk/resource";
@@ -7,7 +7,7 @@ import { type CrmApi } from "../api";
 import type { Bootstrap } from "../models";
 import { createModuleDefinition, recordPath } from "./api";
 import { ModuleEditor } from "./Editor";
-import { ReferenceField } from "./fields";
+import { PrompterRender } from "./PrompterRender";
 import type { DiagnosisMatrix, SolutionSelling } from "../solution-selling/types";
 import type { ModuleRecord, ModuleResource } from "./types";
 
@@ -100,7 +100,10 @@ function Overview({ item, resource, navigate }: { item: ModuleRecord; resource: 
     <Fact label="Likely reasons" value={(data.likely_reasons as string[]).join(" · ")} /><Fact label="Likely impacts" value={(data.likely_impacts as string[]).join(" · ")} />
     <Fact label="Research guidance" value={field(item, "research_guidance")} /><Fact label="Opening message" value={field(item, "opening_message")} /><Fact label="Suggested next commitment" value={field(item, "suggested_next_commitment")} />
   </dl>{data.diagnosis_template ? <><h2>Prepared questions</h2><MatrixSummary matrix={data.diagnosis_template as DiagnosisMatrix} /></> : null}</div>;
-  if (resource === "prompters") return <div className="solution-overview"><dl><Fact label="Kind" value={field(item, "kind")} /><Fact label="Description" value={field(item, "description")} /></dl><h2>Template</h2><pre>{field(item, "template")}</pre></div>;
+  if (resource === "prompters") {
+    const constraints = (data.constraints ?? {}) as { max_characters?: number | null; max_subject_characters?: number | null };
+    return <div className="solution-overview"><dl><Fact label="Kind" value={field(item, "kind")} /><Fact label="Description" value={field(item, "description")} /><Fact label="Body character limit" value={constraints.max_characters ?? "No business limit"} /><Fact label="Subject character limit" value={constraints.max_subject_characters ?? "No business limit"} /></dl>{data.subject_template != null ? <><h2>Subject template</h2><pre>{String(data.subject_template)}</pre></> : null}<h2>Body template</h2><pre>{field(item, "template")}</pre></div>;
+  }
   if (resource === "assessments") {
     const assessment = item as SolutionSelling;
     return <div className="solution-overview"><dl>
@@ -123,51 +126,6 @@ function Overview({ item, resource, navigate }: { item: ModuleRecord; resource: 
   </dl><h2>Questions and answers</h2><MatrixSummary matrix={matrix} /></div>;
 }
 
-function PrompterRender({ api, uid }: { api: CrmApi; uid: string }) {
-  const [contactUid, setContactUid] = useState<string | null>(null);
-  const [companyUid, setCompanyUid] = useState<string | null>(null);
-  const [leadUid, setLeadUid] = useState<string | null>(null);
-  const [profileUid, setProfileUid] = useState<string | null>(null);
-  const [dealUid, setDealUid] = useState<string | null>(null);
-  const [assessmentUid, setAssessmentUid] = useState<string | null>(null);
-  const [inputsText, setInputsText] = useState("");
-  const [draft, setDraft] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function render(event: FormEvent) {
-    event.preventDefault(); setError(null); setDraft(null);
-    if (!contactUid || !companyUid) { setError("Select both a Contact and the relevant Company before rendering."); return; }
-    const inputs: Record<string, string> = {};
-    for (const line of inputsText.split("\n").map(value => value.trim()).filter(Boolean)) {
-      const separator = line.indexOf("=");
-      if (separator < 1) { setError("Enter each additional input as key=value on its own line."); return; }
-      const key = line.slice(0, separator).trim();
-      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(key) || Object.hasOwn(inputs, key)) { setError("Input names must be unique letters, numbers, or underscores, starting with a letter."); return; }
-      inputs[key] = line.slice(separator + 1).trim();
-    }
-    setPending(true);
-    try {
-      const result = await api.request<{ text: string }>({ method: "POST", path: `${recordPath("prompters", uid)}render/`, body: { contact_uid: contactUid, company_uid: companyUid, lead_uid: leadUid, profile_uid: profileUid, deal_uid: dealUid, solution_selling_uid: assessmentUid, inputs } });
-      setDraft(result.text);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "The draft could not be rendered."); }
-    finally { setPending(false); }
-  }
-
-  return <form className="solution-render" onSubmit={render}>
-    <p>Select the exact records to use. A Company is never inferred from the Contact’s affiliations. Rendering does not send anything.</p>
-    <ReferenceField api={api} label="Contact" onChange={setContactUid} resource="contacts" value={contactUid} />
-    <ReferenceField api={api} label="Company" onChange={setCompanyUid} resource="companies" value={companyUid} />
-    <ReferenceField api={api} label="Lead" onChange={setLeadUid} optional resource="leads" value={leadUid} />
-    <ReferenceField api={api} label="Prospecting profile" onChange={setProfileUid} optional resource="prospecting-profiles" value={profileUid} />
-    <ReferenceField api={api} label="Deal" onChange={setDealUid} optional resource="deals" value={dealUid} />
-    <ReferenceField api={api} label="Opportunity assessment" onChange={setAssessmentUid} optional resource="assessments" value={assessmentUid} />
-    <Field description="One key=value pair per line, such as topic=deployment delays." label="Additional inputs"><Textarea onChange={event => setInputsText(event.target.value)} rows={4} value={inputsText} /></Field>
-    {error ? <p role="alert">{error}</p> : null}
-    <Button pending={pending} type="submit" variant="primary">Render draft</Button>
-    {draft !== null ? <Field description="Review and edit this text before using it. It has not been sent or saved." label="Draft"><Textarea onChange={event => setDraft(event.target.value)} rows={12} value={draft} /></Field> : null}
-  </form>;
-}
 
 function CollectionPage({ api, bootstrap, navigate, resource }: PageProps & { resource: ModuleResource }) {
   const info = descriptions[resource];

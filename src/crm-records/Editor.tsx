@@ -31,7 +31,7 @@ const defaults: Record<ModuleResource, Values> = {
   interactions: { company_uid: null, participants: [{ contact_uid: null, email: null, display_name: "", role: "attendee" }], deal_uid: null, subject: "", kind: "call", status: "planned", scheduled_at: null, occurred_at: null, objective: null, research_notes: null, discussion_plan: null, outcome_notes: null, next_steps: null },
   leads: { contact_uid: "", profile_uid: null, owner_uid: null, status: "to_contact", next_task_uid: null, notes: null },
   "prospecting-profiles": { name: "", market_context: "", role: "", potential_pain: "", likely_reasons: [], likely_impacts: [], research_guidance: null, opening_message: null, suggested_next_commitment: null, diagnosis_template: null },
-  prompters: { name: "", kind: "", description: null, template: "" },
+  prompters: { name: "", kind: "", description: null, template: "", subject_template: null, constraints: {} },
   assessments: { deal_uid: "", company_uid: "", pain_summary: null, pain_contact_uid: null, power_summary: null, power_contact_uid: null, sponsor_contact_uid: null, vision_summary: null, value_summary: null, control_summary: null, key_players: [], pain_chain: [], evaluation_plan: null },
   diagnoses: { interaction_uid: "", contact_uid: "", solution_selling_uid: null, business_issue: "", matrix: emptyMatrix(), conclusion: null },
 };
@@ -61,6 +61,10 @@ function validate(resource: ModuleResource, values: Values): string | null {
   };
   const missing = required[resource].find(key => !asString(values[key]).trim());
   if (missing) return `Complete ${missing.replaceAll("_", " ")} before saving.`;
+  if (resource === "prompters") {
+    const limits = values.constraints as Record<string, number | null>;
+    if (Object.values(limits).some(value => value != null && (!Number.isInteger(value) || value < 1 || value > 32768))) return "Character limits must be whole numbers from 1 to 32768, or left blank.";
+  }
   if (resource === "interactions") {
     const people = values.participants as InteractionPerson[];
     if (!people.length || people.some(person => !person.contact_uid && !person.email?.trim() && !person.display_name?.trim())) return "Add at least one person and identify each by Contact, email, or name.";
@@ -110,6 +114,8 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
   const timestamp = (key: string, label: string) => <Field label={label}><Input onChange={event => set(key, event.target.value ? new Date(event.target.value).toISOString() : null)} type="datetime-local" value={toLocalInput(values[key])} /></Field>;
   const people = Array.isArray(values.participants) ? values.participants as InteractionPerson[] : [];
   const setPerson = (index: number, change: Partial<InteractionPerson>) => set("participants", people.map((person, at) => at === index ? { ...person, ...change } : person));
+  const prompterLimits = (values.constraints ?? {}) as Record<string, number | null>;
+  const characterLimit = (key: string, label: string) => <Field description="Optional maximum for the rendered text. Leave blank for no business limit." disabled={pending} label={label}><Input max={32768} min={1} onChange={event => set("constraints", { ...prompterLimits, [key]: event.target.value === "" ? null : Number(event.target.value) })} step={1} type="number" value={prompterLimits[key] ?? ""} /></Field>;
   const savingLabel = record ? "Saving changes" : resource === "prompters" ? "Creating prompter" : resource === "assessments" ? "Creating opportunity" : "Creating record";
 
   useEffect(() => {
@@ -187,10 +193,13 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
         {long("research_guidance", "Research guidance")}{long("opening_message", "Opening message")}{long("suggested_next_commitment", "Suggested next commitment")}
       </> : null}
       {resource === "prompters" ? <>
-        {text("name", "Prompter name", true)}{text("kind", "Kind", true, "A flexible category, such as intro_email or call_preparation.")}
+        {text("name", "Prompter name", true)}{text("kind", "Kind", true, "An open purpose label. Character limits are configured independently.")}
         {long("description", "Description")}
-        <Field description="Use {{ ... }} for values and {% if ... %} for optional context. When rendering this example, select a Contact and Company and add topic=your discussion topic under Additional inputs. Rendering creates a draft for review." disabled={pending} label="Template" required><Textarea onChange={event => set("template", event.target.value)} placeholder={prompterTemplateExample} required rows={12} value={get("template")} /></Field>
+        {long("subject_template", "Subject template", "Optional. Uses the same template variables as the body. Leave blank for a draft without a subject.")}
+        <Field description="Use {{ ... }} for values and {% if ... %} for optional context. When rendering this example, select a Contact and Company and add topic=your discussion topic under Additional inputs. Rendering creates a draft for review." disabled={pending} label="Body template" required><Textarea onChange={event => set("template", event.target.value)} placeholder={prompterTemplateExample} required rows={12} value={get("template")} /></Field>
         {!get("template") ? <Button onClick={() => set("template", prompterTemplateExample)} type="button" variant="secondary">Use example template</Button> : null}
+        {characterLimit("max_characters", "Body character limit")}
+        {characterLimit("max_subject_characters", "Subject character limit")}
       </> : null}
       {resource === "assessments" ? <>
         <ReferenceField api={api} createAction={!record && bootstrap.capabilities.includes("crm.create") ? { label: "New Deal", onSelect: () => setAddingDeal(true) } : undefined} description={record ? "An assessment stays linked to its original Deal." : "Search for an existing Deal or add a new one. Its Company is filled in automatically."} disabled={!!record} label="Deal" onChange={selectDeal} resource="deals" searchOnly={!record} selectedOption={createdDeal ? { value: createdDeal.uid, label: createdDeal.name } : undefined} value={optional("deal_uid")} />

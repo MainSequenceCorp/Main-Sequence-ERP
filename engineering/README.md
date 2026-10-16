@@ -9,13 +9,13 @@ documentation. Start local development with the instructions in
 
 | Area | Maintained source |
 | --- | --- |
-| Startup, transport and navigation | `src/App.tsx`, `src/api.ts`, `src/navigation.tsx`, `src/routes.ts` |
+| Startup, transport and navigation | `src/App.tsx`, `src/api.ts`, `src/api-error.ts`, `src/navigation.tsx`, `src/routes.ts` |
 | Resource views and forms | `src/Resources.tsx`, `src/crm-records/`, `src/models.ts` |
 | Fixed Markdown Prompts | `src/prompts/` (lazy-loaded Markdown-only editor) |
 | Pipeline, merge and transfers | `src/Pages.tsx`, `src/TransferPages.tsx` |
 | Assistant | `src/Assistant.tsx`, `src/assistant-config.ts` |
 | End-user guide | `docs/`, `documentation/navigation.json` |
-| Local stack and deployment | `scripts/dev-stack.mjs`, `.mainsequence/workflows/crm-site.yaml` |
+| Local stack and deployment | `scripts/dev-stack.mjs`, `scripts/bootstrap-probe.mjs`, `.mainsequence/workflows/crm-site.yaml` |
 | Project implementation skills | `.agents/skills/mainsequence_crm_development/` |
 | CRM MCP usage skills | `.agents/skills/mainsequence_crm/`, kept identical to the API usage pack |
 
@@ -56,6 +56,23 @@ checks from the project verification skill. A build or mocked transport test
 does not establish deployed API authorization, persistence or agent behavior.
 Run the API repository's local-agent pre-push gate before pushing API changes.
 
+Bootstrap failure is a diagnostic result, not a launcher lifecycle exception.
+`scripts/bootstrap-probe.mjs` returns a non-ready result for HTTP errors,
+network failures, malformed responses and its 100-second deadline. The launcher
+keeps API, Tau, guide and Vite running and prints the frontend URL before probing.
+Failed prerequisites and actual child-process crashes remain fatal. The browser
+retains the startup gate and Retry action until bootstrap succeeds. Both paths
+use `src/api-error.ts` to extract only public error/readiness fields; never print
+a raw backend response or traceback in the frontend.
+
+`node tests/bootstrap.browser.mjs` runs Chromium against an owned Vite proxy and
+a disposable loopback HTTP backend. It checks a real elapsed probe deadline,
+HTTP 503 details, frontend availability, keyboard Retry recovery and light/dark
+mobile/desktop startup shells. It shortens the browser deadline in test code
+only. No ordinary API, sign-in, production data or provider is used. This does
+not run the full authenticated four-process launcher or a live hosted SDK
+transport. The focused unit cases are included in `npm test`.
+
 The Prompt browser suite is `node tests/prompts.browser.mjs` (requires
 Playwright; the bundled runtime can be selected through `NODE_PATH`). It owns
 a loopback Vite process and intercepts every CRM API request with an isolated
@@ -73,3 +90,9 @@ Command Center session. External browser requests are blocked.
 
 Keep maintainer material here and task-focused help in the served `docs/` tree.
 Retained Atomic licensing material is under `engineering/legal/`.
+
+The Prompter browser suite is `node tests/prompters.browser.mjs`, using the same
+isolated loopback fixture approach. It checks optional subject creation/removal,
+independent limits, Unicode counts, legacy records, edited-draft validation,
+current-rule changes, delayed/error responses, and the SDK layout matrix in
+light/dark mode. It neither contacts nor writes to a live CRM.

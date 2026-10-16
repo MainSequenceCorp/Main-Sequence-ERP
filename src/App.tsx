@@ -13,6 +13,7 @@ import { GoogleWorkspaceRoute } from "./google-workspace/GoogleWorkspaceRoute";
 import { buildCrmApplication, buildGoogleWorkspaceApplication, buildSolutionSellingApplication, destinationHref } from "./navigation";
 import { resolveApplicationRoute } from "./routes";
 import { assistantConfiguration } from "./assistant-config";
+import { crmErrorDetail } from "./api-error";
 
 const AssistantExperience = lazy(() => import("./Assistant").then(module => ({ default: module.AssistantExperience })));
 const PromptsRoute = lazy(() => import("./prompts/PromptsRoute"));
@@ -29,6 +30,7 @@ const parentOrigin = platformParentOrigin ?? (import.meta.env.VITE_COMMAND_CENTE
 const allowLoopbackParent = Boolean(platformParentOrigin) || import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOOPBACK_PARENT === "true";
 const releaseUid = import.meta.env.VITE_CRM_FASTAPI_RELEASE_UID as string | undefined;
 const localDevelopment = import.meta.env.DEV && window.parent === window;
+const bootstrapTimeoutMs = 110_000;
 
 function CurrentUserIndicator({ name }: { name: string }) {
   return <div className="crm-current-user-indicator">
@@ -142,10 +144,13 @@ export default function App() {
         try {
           setGate("readiness");
           const bootstrapSignal = localDevelopment
-            ? AbortSignal.any([controller.signal, AbortSignal.timeout(110_000)])
+            ? AbortSignal.any([controller.signal, AbortSignal.timeout(bootstrapTimeoutMs)])
             : controller.signal;
           const bootstrap = await api.request<Bootstrap>({ path: `${API_ROOT}/bootstrap/`, signal: bootstrapSignal });
-          if (bootstrap.readiness.status !== "ready") throw new CrmApiError("CRM dependencies are not ready.", 503);
+          if (bootstrap.readiness.status !== "ready") {
+            const detail = crmErrorDetail(bootstrap, 503, "CRM dependencies are not ready.");
+            throw new CrmApiError(detail.message, 503, detail.code);
+          }
           if (!bootstrap.capabilities.includes("crm.read")) throw new Error("The CRM bootstrap response does not permit access.");
           if (controller.signal.aborted) return;
           setGate("ready"); setReady({ api, bootstrap });
@@ -153,7 +158,7 @@ export default function App() {
         } catch (cause) {
           if (controller.signal.aborted) return;
           if (localDevelopment && cause instanceof DOMException && cause.name === "TimeoutError") {
-            setError("GET /api/crm/v1/bootstrap/ timed out after 110 seconds without an HTTP response. The CRM API process is reachable, but its Main Sequence sign-in, catalog, or settings lookup did not finish. Check the API terminal for the SDK error.");
+            setError(`GET /api/crm/v1/bootstrap/ did not complete within ${bootstrapTimeoutMs / 1000} seconds. No complete backend response was received. Check the API terminal for the underlying error, then use Retry.`);
             return;
           }
           const transient = cause instanceof CrmApiError

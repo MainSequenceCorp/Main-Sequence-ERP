@@ -64,6 +64,31 @@ export interface SolutionSellingPrompter extends ModuleRecord {
   kind: string;
   description: string | null;
   template: string;
+  subject_template?: string | null;
+  constraints?: PrompterConstraints;
+}
+
+export interface PrompterConstraints {
+  max_characters?: number | null;
+  max_subject_characters?: number | null;
+}
+
+export interface PrompterViolation {
+  field: "text" | "subject";
+  code: "max_characters_exceeded";
+  actual: number;
+  limit: number;
+}
+
+export interface PrompterPreview {
+  text: string;
+  subject: string | null;
+  character_count: number;
+  subject_character_count: number | null;
+  max_characters: number | null;
+  max_subject_characters: number | null;
+  is_valid: boolean;
+  violations: PrompterViolation[];
 }
 
 export function emptyMatrix(): DiagnosisMatrix {

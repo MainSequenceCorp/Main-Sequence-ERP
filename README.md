@@ -14,9 +14,11 @@ launch entry, and press F5. It starts the sibling FastAPI project on
 `/extensions/` to FastAPI, `/tau/` to Tau, and `/docs/` to the guide server.
 The launcher checks that these ports are free, refreshes the saved Main Sequence
 sign-in with the API repository's SDK, and gives the API, Tau, and Vite platform
-proxy the same user session. Slow bootstrap and platform-proxy probes report
-warnings without stopping the local CRM services. Stopping the launch stops all
-four processes.
+proxy the same user session. A failed or slow bootstrap and platform-proxy probes
+report warnings without stopping the local CRM services. The frontend URL is
+printed before the bootstrap probe completes. A bootstrap failure is not reported
+as a ready stack. Stopping the launch stops all four processes; failed startup
+prerequisites and actual child-process crashes still stop the launch.
 
 Open `http://127.0.0.1:38644/contacts` directly for local development. This
 top-level Vite page calls `/api/crm/v1/` through the same-origin proxy. It does
@@ -39,8 +41,13 @@ Agent UID. The Assistant then talks to it through `/tau`, which Vite forwards wi
 Command Center SDK's `localAgentProxy()`, using Command Center AI's local Agent source.
 The startup screen uses the same session, API connection, and readiness stages
 locally and when embedded; only the transport selected behind those stages differs.
-In local mode, a stalled bootstrap shows a retry action after 45 seconds so a
-slow Main Sequence dependency cannot leave the page loading indefinitely.
+In local mode, the launcher's bootstrap probe has a 100-second deadline and the
+browser request has a 110-second deadline. A failed bootstrap shows its HTTP
+status, public backend error code/message and failed readiness checks. If no
+complete response arrives, the screen says so instead of inventing a backend
+cause. The frontend stays available: resolve the reported problem and select
+**Retry** without restarting Vite. API output remains visible in the launch
+terminal for failures that cannot return a response.
 
 To start the same stack from a terminal, run:
 

@@ -70,3 +70,12 @@ configuration needed before anyone can connect an account.
 **Assistant** appears only when the CRM API supplies an enabled assistant. Local development
 uses the local Tau runtime; a deployed Agent uses its Organization Environment. Its answers may
 be inaccurate; verify important information before acting.
+
+## If CRM cannot connect
+
+The **CRM is unavailable** screen shows the connection or setup error instead
+of opening incomplete CRM pages. Read the message, resolve the reported problem
+or ask your administrator for help, then select **Retry**. Include the error
+message and any error code when asking for help. If a request times out before
+an error arrives, the screen tells you that no complete response was received;
+it does not mean your records are missing.
