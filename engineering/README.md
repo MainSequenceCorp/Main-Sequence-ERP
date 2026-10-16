@@ -82,6 +82,16 @@ hosted persistence. API Prompt tests execute actual compiled CRM SQL against
 a disposable private PostgreSQL cluster and separate temporary SQLite files;
 never substitute the ordinary developer API or a production DataSource.
 
+The Prompts Status picker uses the SDK's string option values `active` and
+`archived`. The CRM adapter maps these to the API's boolean `archived` filter
+for both discovery and collection reads. The isolated browser fixture rejects
+string archive filters, matching the API's strict validation; an empty result
+must not conceal a malformed filter.
+On 2026-10-16 the adapter mapping and both Status views were verified against a
+private read-only HTTP fixture containing one active and one archived record.
+The 23 unit tests, typecheck, combined build and theme audit passed. The full
+Prompt browser suite was not rerun for this filter correction.
+
 After the combined build, `node tests/docs-artifact.browser.mjs` checks the
 application and every generated guide route from an owned loopback static
 server serving only `dist/`, including direct Prompt help and return links.

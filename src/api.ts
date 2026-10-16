@@ -86,10 +86,16 @@ export function createResourceDefinition<T extends CrmRecord>(
   itemLabel = label.endsWith("s") ? label.slice(0, -1) : label,
 ): ResourceApplicationDefinition<T, string> {
   const base = `${API_ROOT}/${resource}/`;
+  // The SDK's controlled Status picker sends its string option value. Map
+  // this Prompt-specific vocabulary to the API's strict boolean in both reads.
+  const serializeFilters = (filters: Readonly<Record<string, unknown>>) =>
+    resource === "prompts" && (filters.archived === "active" || filters.archived === "archived")
+      ? { ...filters, archived: filters.archived === "archived" }
+      : filters;
   const adapter = createHttpResourceAdapter<T, string, ResourceListResult<T>>({
     client: { request: <R,>(request: { method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string; query?: Readonly<Record<string, unknown>>; body?: unknown; signal?: AbortSignal }) => {
       const query = request.path.endsWith("/discovery/") && request.query
-        ? { ...(request.query.search ? { search: request.query.search } : {}), filters: Object.fromEntries(Object.entries(request.query).filter(([key]) => key !== "search")) }
+        ? { ...(request.query.search ? { search: request.query.search } : {}), filters: serializeFilters(Object.fromEntries(Object.entries(request.query).filter(([key]) => key !== "search"))) }
         : request.query;
       return api.request<R>({ ...request, query, method: request.method === "DELETE" ? "POST" : request.method });
     } },
@@ -99,7 +105,7 @@ export function createResourceDefinition<T extends CrmRecord>(
       page_size: request.pageSize,
       ...(request.search ? { search: request.search.trim() } : {}),
       ...(request.sort?.length ? { ordering: `${request.sort[0].direction === "descending" ? "-" : ""}${request.sort[0].key}` } : {}),
-      ...(request.filters && Object.keys(request.filters).length ? { filters: request.filters } : {}),
+      ...(request.filters && Object.keys(request.filters).length ? { filters: serializeFilters(request.filters) } : {}),
     }),
     normalizeList: response => {
       if (!response || !Array.isArray(response.items) || !response.pageInfo || !Number.isInteger(response.pageInfo.totalItems)) {

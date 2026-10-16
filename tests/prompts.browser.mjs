@@ -50,6 +50,12 @@ async function fixture(route) {
     assistant: { enabled: false, runtime: null, agent_uid: null, environment_uid: null, display_name: null },
   });
   const base = "/api/crm/v1/prompts/";
+  if (method === "GET" && (url.pathname === base || url.pathname === base + "discovery/")) {
+    const filters = JSON.parse(url.searchParams.get("filters") ?? "{}");
+    if ("archived" in filters && typeof filters.archived !== "boolean") {
+      return send({ error: { message: "Invalid filters.archived: expected a boolean" } }, 400);
+    }
+  }
   if (url.pathname === base + "discovery/") return send({ contract: "command-center.resource_discovery@v1",
     resource: { id: "prompts", label: "Prompts", item_label: "Prompt", identity: { fields: ["uid"] } },
     list: { controls: { search: { placeholder: "Search prompts", fields: ["name", "description"] }, filters: [], ordering: ["name", "created_at", "updated_at"] },
@@ -99,6 +105,13 @@ try {
   page.on("pageerror", error => errors.push(String(error)));
   await context.route("**/*", fixture);
   await page.goto(origin + "/prompts");
+  await page.getByText("No prompts yet. Create a prompt to save Markdown instructions.", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Status", exact: true }).click();
+  await page.getByRole("option", { name: "Archived", exact: true }).click();
+  await page.getByText("No archived prompts.", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Status", exact: true }).click();
+  await page.getByRole("option", { name: "Active", exact: true }).click();
+  await page.getByText("No prompts yet. Create a prompt to save Markdown instructions.", { exact: true }).waitFor();
   const helpOpened = context.waitForEvent("page");
   await page.getByRole("button", { name: "Prompt help", exact: true }).click();
   const help = await helpOpened;

@@ -28,7 +28,7 @@ export default function PromptsRoute({ api, bootstrap, parts, navigate }: Props)
   if (parts[1]) return <PromptDetail api={api} bootstrap={bootstrap} uid={parts[1]} navigate={navigate} />;
   return <ApplicationPage maxWidth="full"><ApplicationPageStack><ResourceListPage definition={definition}
     headerAccessory={<PromptHelp />}
-    pageSize={50} filters={{ archived: archived === "archived" }} searchable refreshable tablePresentation="auto"
+    pageSize={50} searchable refreshable tablePresentation="auto"
     searchPlaceholder="Search prompt names and descriptions" emptyContent={archived === "archived" ? "No archived prompts." : "No prompts yet. Create a prompt to save Markdown instructions."}
     filterDefinitions={[{ id: "archived", label: "Status", value: archived, options: [{ value: "active", label: "Active" }, { value: "archived", label: "Archived" }], onChange: setArchived }]}
     primaryActions={canCreate ? [{ id: "create", label: "New prompt", tone: "primary", onSelect: () => navigate("/prompts/new") }] : []}
