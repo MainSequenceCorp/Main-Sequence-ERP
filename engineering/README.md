@@ -65,6 +65,17 @@ retains the startup gate and Retry action until bootstrap succeeds. Both paths
 use `src/api-error.ts` to extract only public error/readiness fields; never print
 a raw backend response or traceback in the frontend.
 
+Hosted credential and WebSocket-ticket waits are bounded at 125 seconds, above
+Command Center's 120-second resolver deadline. The SDK rejects unmatched late
+replies; CRM logs that SDK diagnostic without accepting the payload or destroying
+an established session. Only the six known unmatched response/error diagnostics
+are non-fatal. Other protocol errors and terminal transport/authentication
+states still unmount CRM, mark the transport stage failed and abort bootstrap.
+A concurrent successful bootstrap cannot reopen a blocked session. Retry clears
+cached credentials and requires a new successful bootstrap; a changed user also
+clears the prior screen before readiness is re-established. No origin, source,
+channel, target or credential checks are bypassed.
+
 `node tests/bootstrap.browser.mjs` runs Chromium against an owned Vite proxy and
 a disposable loopback HTTP backend. It checks a real elapsed probe deadline,
 HTTP 503 details, frontend availability, keyboard Retry recovery and light/dark

@@ -14,6 +14,7 @@ import { buildCrmApplication, buildGoogleWorkspaceApplication, buildSolutionSell
 import { resolveApplicationRoute } from "./routes";
 import { assistantConfiguration } from "./assistant-config";
 import { crmErrorDetail } from "./api-error";
+import { hostedBridgeReplyTimeoutMs, isUnmatchedIframeReply } from "./iframe-session";
 
 const AssistantExperience = lazy(() => import("./Assistant").then(module => ({ default: module.AssistantExperience })));
 const PromptsRoute = lazy(() => import("./prompts/PromptsRoute"));
@@ -88,6 +89,16 @@ export default function App() {
   const [openApplicationId, setOpenApplicationId] = useState<string | null>(() => window.location.pathname.startsWith("/solution-selling") ? "solution-selling" : window.location.pathname.startsWith("/google-workspace") ? "google-workspace" : "crm");
   const iframeRef = useRef<StaticSiteIframeClient | null>(null);
   const principalRef = useRef<string | null | undefined>(undefined);
+  const blockedRef = useRef(false);
+  const startupAbortRef = useRef<AbortController | null>(null);
+
+  const blockSession = (message: string) => {
+    blockedRef.current = true;
+    startupAbortRef.current?.abort();
+    setReady(null);
+    setGate("transport");
+    setError(message);
+  };
 
   useEffect(() => {
     if (localDevelopment) {
@@ -102,10 +113,14 @@ export default function App() {
     }
     const client = createStaticSiteIframeClient({
       channel, hostOrigin: parentOrigin!, parentWindow: window.parent,
+      credentialRequestTimeoutMs: hostedBridgeReplyTimeoutMs,
+      webSocketTicketRequestTimeoutMs: hostedBridgeReplyTimeoutMs,
       onContext: next => {
         theme(next);
         if (principalRef.current !== next.userUid) {
           principalRef.current = next.userUid;
+          blockedRef.current = false;
+          startupAbortRef.current?.abort();
           setReady(null);
           setEpoch(value => value + 1);
         }
@@ -114,12 +129,15 @@ export default function App() {
       onFastApiStateChange: state => {
         if (state.resourceReleaseUid !== releaseUid) return;
         if (["authentication-failed", "forbidden", "unavailable", "unsupported", "invalid", "missing-route"].includes(state.status)) {
-          setReady(null);
-          setGate("transport");
-          setError(`FastAPI transport is ${state.status.replaceAll("-", " ")}.`);
+          blockSession(`FastAPI transport is ${state.status.replaceAll("-", " ")}.`);
         }
       },
-      onProtocolError: () => { setReady(null); setError("The Command Center host connection was rejected."); },
+      onProtocolError: message => {
+        // Log only the SDK's diagnostic, never the message payload or credential.
+        console.warn("CRM iframe protocol diagnostic:", message);
+        if (isUnmatchedIframeReply(message)) return;
+        blockSession(`Command Center iframe error: ${message}`);
+      },
     });
     iframeRef.current = client;
     const onMessage = (event: MessageEvent) => client.handleMessage(event);
@@ -131,8 +149,9 @@ export default function App() {
   useEffect(() => {
     if (!localDevelopment && (!context || !iframeRef.current || !releaseUid)) return;
     const controller = new AbortController();
+    startupAbortRef.current = controller;
     const api = localDevelopment
-      ? CrmApi.localDevelopment(() => { setReady(null); setGate("transport"); setError("The CRM API session is unavailable. Check your sign-in and retry."); })
+      ? CrmApi.localDevelopment(() => blockSession("The CRM API session is unavailable. Check your sign-in and retry."))
       : CrmApi.delegated(iframeRef.current!, releaseUid!);
     setReady(null); setGate("transport"); setError(null);
     const run = async () => {
@@ -152,11 +171,11 @@ export default function App() {
             throw new CrmApiError(detail.message, 503, detail.code);
           }
           if (!bootstrap.capabilities.includes("crm.read")) throw new Error("The CRM bootstrap response does not permit access.");
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted || blockedRef.current) return;
           setGate("ready"); setReady({ api, bootstrap });
           return;
         } catch (cause) {
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted || blockedRef.current) return;
           if (localDevelopment && cause instanceof DOMException && cause.name === "TimeoutError") {
             setError(`GET /api/crm/v1/bootstrap/ did not complete within ${bootstrapTimeoutMs / 1000} seconds. No complete backend response was received. Check the API terminal for the underlying error, then use Retry.`);
             return;
@@ -177,7 +196,10 @@ export default function App() {
       }
     };
     void run();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (startupAbortRef.current === controller) startupAbortRef.current = null;
+    };
   }, [context?.userUid, epoch, attempt]);
 
   useEffect(() => {
@@ -198,7 +220,13 @@ export default function App() {
     { id: "readiness", label: "Check CRM readiness", status: gate === "readiness" ? (error ? "error" : "active") : gate === "ready" ? "complete" : "pending" },
   ];
 
-  if (!ready) return <ApplicationStatusScreen variant="viewport" state={error ? "error" : "loading"} title={error ? "CRM is unavailable" : "Connecting to CRM"} message={error ?? "Establishing the application session."} stages={stages} action={error ? { label: "Retry", onSelect: () => { setError(null); setAttempt(value => value + 1); iframeRef.current?.announceReady(); } } : undefined} />;
+  if (!ready) return <ApplicationStatusScreen variant="viewport" state={error ? "error" : "loading"} title={error ? "CRM is unavailable" : "Connecting to CRM"} message={error ?? "Establishing the application session."} stages={stages} action={error ? { label: "Retry", onSelect: () => {
+    blockedRef.current = false;
+    iframeRef.current?.clearFastApiCredentials();
+    setError(null);
+    setAttempt(value => value + 1);
+    iframeRef.current?.announceReady();
+  } } : undefined} />;
   const resolvedAssistant = assistantConfiguration(ready.bootstrap);
   const assistantConfig = resolvedAssistant?.mode === "local" && !localDevelopment ? null : resolvedAssistant;
   const application = buildCrmApplication(ready.bootstrap.capabilities, !!assistantConfig);

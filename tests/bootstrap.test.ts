@@ -2,6 +2,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { probeBootstrap } from "../scripts/bootstrap-probe.mjs";
 import { crmErrorDetail } from "../src/api-error.ts";
+import { hostedBridgeReplyTimeoutMs, isUnmatchedIframeReply } from "../src/iframe-session.ts";
+
+test("late iframe replies are rejected diagnostics, not session revocations", () => {
+  assert.ok(hostedBridgeReplyTimeoutMs > 120_000 && hostedBridgeReplyTimeoutMs <= 130_000);
+  for (const kind of ["FastAPI credential", "FastAPI WebSocket", "platform"]) {
+    for (const answer of ["response", "error"]) {
+      assert.equal(isUnmatchedIframeReply(`Rejected unmatched static-site ${kind} ${answer}.`), true);
+    }
+  }
+  for (const message of [
+    "Rejected malformed static-site iframe message.",
+    "Rejected insecure static-site FastAPI WebSocket response.",
+    "Static-site iframe payload exceeds the configured limit.",
+    "The static-site FastAPI state listener failed.",
+    "access_denied", "authentication-failed", "forbidden", "unknown protocol failure",
+  ]) assert.equal(isUnmatchedIframeReply(message), false);
+});
 
 const failure = {
   error: { code: "CRM_NOT_READY", message: "CRM setup is incomplete." },
