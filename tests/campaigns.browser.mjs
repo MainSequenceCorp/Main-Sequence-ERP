@@ -50,7 +50,7 @@ async function fixture(route) {
   if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/extensions/")) return route.continue();
   const method = request.method();
   const body = request.postDataJSON();
-  calls.push({ method, path: url.pathname, body });
+  calls.push({ method, path: url.pathname, query: Object.fromEntries(url.searchParams), body });
   const send = (payload, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(payload) });
   if (url.pathname === "/api/crm/v1/bootstrap/") return send({
     application_version: "isolated-browser-fixture", current_user: { uid: actor, display_name: "Isolated Fixture User", selectable: true },
@@ -63,6 +63,15 @@ async function fixture(route) {
   if (url.pathname === "/api/crm/v1/contacts/") return send(page_([contact], url));
   if (url.pathname === `/api/crm/v1/contacts/${contactUid}/`) return send(contact);
   const base = "/extensions/campaigns/";
+  // Mirror the API's strict list contract: unknown filters or picker sentinels are 422.
+  if (method === "GET" && /^\/extensions\/campaigns\/(campaigns|prompts|participants)\/$/.test(url.pathname)) {
+    const resource = url.pathname.split("/")[3];
+    const allowed = { campaigns: { status: ["draft", "active", "paused", "completed"], owner_uid: null, archived: ["true", "false", "all"] }, prompts: { archived: ["true", "false", "all"] }, participants: { campaign_uid: null, contact_uid: null, status: ["active", "paused", "completed", "withdrawn"], attention: ["true", "false"] } }[resource];
+    for (const [key, value] of url.searchParams) {
+      if (["page_index", "page_size", "search"].includes(key)) continue;
+      if (!(key in allowed) || (allowed[key] && !allowed[key].includes(value))) return send({ error: { message: `Invalid ${key}` } }, 422);
+    }
+  }
   if (url.pathname === `${base}prompts/`) return send(page_([prompt].map(({ content_markdown: _, ...summary }) => summary), url));
   if (url.pathname === `${base}prompts/${promptUid}/`) return send(prompt);
   if (url.pathname === `${base}campaigns/`) {
@@ -170,6 +179,12 @@ try {
   await page.goto(origin + "/campaigns");
   await page.getByText("No campaigns yet. Create one to design its task graph.", { exact: true }).waitFor();
   await assertCommandCenterApplicationShell(page, { phase: "ready", navigationDepth: 2 });
+  // The Status picker's "All active" sentinel must not reach the API as a filter.
+  await page.getByRole("button", { name: "Status", exact: true }).click();
+  await page.getByRole("option", { name: "Draft", exact: true }).click();
+  await page.getByText("No campaigns yet. Create one to design its task graph.", { exact: true }).waitFor();
+  assert.ok(calls.some(call => call.path === "/extensions/campaigns/campaigns/" && call.query?.status === "draft"));
+  assert.ok(calls.every(call => call.query?.status !== "all"), "status=all must never be sent");
   await page.getByRole("button", { name: "New campaign", exact: true }).click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Dubai LinkedIn outreach");
   await page.getByRole("textbox", { name: "Objective", exact: true }).fill("# Pilots with preferred pricing");

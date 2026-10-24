@@ -1,6 +1,7 @@
 import { defineResourceApplication, type ResourceAdapter, type ResourceApplicationDefinition, type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
 import { EXTENSIONS_API_ROOT, type CrmApi } from "../api";
 import type { ModuleRecord } from "../crm-records/types";
+import { campaignQueryFilters } from "./filters";
 import type { AdvanceResult, Briefing, Campaign, CampaignGraph, CompleteResult, Evidence, GraphPreview, Participant, PreparedWith, StepPrompt } from "./types";
 
 export const CAMPAIGNS_ROOT = `${EXTENSIONS_API_ROOT}/campaigns`;
@@ -24,7 +25,7 @@ function checked<T>(result: ResourceListResult<T>): ResourceListResult<T> {
 export function listCampaignRecords<T>(api: CrmApi, resource: CampaignResource, input: { pageIndex: number; pageSize: number; search?: string; filters?: Readonly<Record<string, unknown>>; signal?: AbortSignal }): Promise<ResourceListResult<T>> {
   return api.request<ResourceListResult<T>>({
     path: collectionPath(resource),
-    query: { page_index: input.pageIndex, page_size: input.pageSize, search: input.search?.trim(), ...(input.filters ?? {}) },
+    query: { page_index: input.pageIndex, page_size: input.pageSize, search: input.search?.trim(), ...campaignQueryFilters(input.filters) },
     signal: input.signal,
   }).then(checked);
 }
