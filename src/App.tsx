@@ -10,7 +10,7 @@ import { PipelinePage, SettingsPage } from "./Pages";
 import { TransferRoute } from "./TransferPages";
 import { InteractionRoute, SolutionSellingRoute } from "./crm-records/Pages";
 import { GoogleWorkspaceRoute } from "./google-workspace/GoogleWorkspaceRoute";
-import { buildCrmApplication, buildGoogleWorkspaceApplication, buildSolutionSellingApplication, destinationHref } from "./navigation";
+import { buildCampaignsApplication, buildCrmApplication, buildGoogleWorkspaceApplication, buildSolutionSellingApplication, destinationHref } from "./navigation";
 import { resolveApplicationRoute } from "./routes";
 import { assistantConfiguration } from "./assistant-config";
 import { crmErrorDetail } from "./api-error";
@@ -18,6 +18,7 @@ import { hostedBridgeReplyTimeoutMs, isUnmatchedIframeReply } from "./iframe-ses
 
 const AssistantExperience = lazy(() => import("./Assistant").then(module => ({ default: module.AssistantExperience })));
 const PromptsRoute = lazy(() => import("./prompts/PromptsRoute"));
+const CampaignsRoute = lazy(() => import("./campaigns/CampaignsRoute"));
 
 type GateStage = "host" | "transport" | "readiness" | "ready";
 interface ReadySession { api: CrmApi; bootstrap: Bootstrap }
@@ -86,7 +87,7 @@ export default function App() {
   const [ready, setReady] = useState<ReadySession | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
-  const [openApplicationId, setOpenApplicationId] = useState<string | null>(() => window.location.pathname.startsWith("/solution-selling") ? "solution-selling" : window.location.pathname.startsWith("/google-workspace") ? "google-workspace" : "crm");
+  const [openApplicationId, setOpenApplicationId] = useState<string | null>(() => window.location.pathname.startsWith("/solution-selling") ? "solution-selling" : window.location.pathname.startsWith("/google-workspace") ? "google-workspace" : window.location.pathname.startsWith("/campaigns") ? "campaigns" : "crm");
   const iframeRef = useRef<StaticSiteIframeClient | null>(null);
   const principalRef = useRef<string | null | undefined>(undefined);
   const blockedRef = useRef(false);
@@ -205,13 +206,14 @@ export default function App() {
   useEffect(() => {
     if (ready && path.startsWith("/solution-selling") && !ready.bootstrap.modules?.solution_selling) navigate("/contacts");
     if (ready && path.startsWith("/assistant") && !assistantConfiguration(ready.bootstrap)) navigate("/contacts");
+    if (ready && path.startsWith("/campaigns") && !ready.bootstrap.modules?.campaigns) navigate("/contacts");
     if (ready && path.startsWith("/google-workspace")) {
       if (!ready.bootstrap.modules?.google_workspace || !ready.bootstrap.capabilities.includes("crm.transfer.import")) navigate("/contacts");
       else if (!/^\/google-workspace\/(contacts|gmail|calendar)$/.test(path)) navigate("/google-workspace/contacts");
     }
   }, [ready, path]);
   useEffect(() => {
-    setOpenApplicationId(path.startsWith("/solution-selling") ? "solution-selling" : path.startsWith("/google-workspace") ? "google-workspace" : "crm");
+    setOpenApplicationId(path.startsWith("/solution-selling") ? "solution-selling" : path.startsWith("/google-workspace") ? "google-workspace" : path.startsWith("/campaigns") ? "campaigns" : "crm");
   }, [path]);
   const hostReady = localDevelopment || !!context;
   const stages: ProgressStageDefinition[] = [
@@ -232,12 +234,15 @@ export default function App() {
   const application = buildCrmApplication(ready.bootstrap.capabilities, !!assistantConfig);
   const solutionSellingEnabled = ready.bootstrap.modules?.solution_selling === true;
   const googleWorkspaceEnabled = ready.bootstrap.modules?.google_workspace === true && ready.bootstrap.capabilities.includes("crm.transfer.import");
-  const applications = [application, ...(solutionSellingEnabled ? [buildSolutionSellingApplication()] : []), ...(googleWorkspaceEnabled ? [buildGoogleWorkspaceApplication()] : [])];
+  const campaignsEnabled = ready.bootstrap.modules?.campaigns === true;
+  const applications = [application, ...(solutionSellingEnabled ? [buildSolutionSellingApplication()] : []), ...(campaignsEnabled ? [buildCampaignsApplication()] : []), ...(googleWorkspaceEnabled ? [buildGoogleWorkspaceApplication()] : [])];
   const visibleDestinationIds = new Set(application.subApplications.flatMap(section => section.destinations.map(destination => destination.id)));
-  const { activeDestinationId, routeParts } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, googleWorkspaceEnabled);
+  const { activeDestinationId, routeParts } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, googleWorkspaceEnabled, campaignsEnabled);
   const routeKey = `${epoch}:${ready.bootstrap.current_user.uid}:${routeParts.join(":")}`;
   const content = routeParts[0] === "solution-selling" && solutionSellingEnabled
     ? <SolutionSellingRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} />
+    : routeParts[0] === "campaigns" && campaignsEnabled
+      ? <Suspense fallback={<main role="status">Loading Campaigns…</main>}><CampaignsRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} /></Suspense>
     : routeParts[0] === "google-workspace" && googleWorkspaceEnabled
       ? <GoogleWorkspaceRoute api={ready.api} bootstrap={ready.bootstrap} source={routeParts[1] as "contacts" | "gmail" | "calendar"} key={routeKey} />
     : routeParts[0] === "prompts"
@@ -259,8 +264,8 @@ export default function App() {
   };
 
   const pageWithIdentity = (page: ReactNode) => <><CurrentUserIndicator name={ready.bootstrap.current_user.display_name} />{page}</>;
-  const renderShell = (page: ReactNode) => solutionSellingEnabled || googleWorkspaceEnabled ? <ApplicationNavigationShell
-    activeApplicationId={path.startsWith("/solution-selling") ? "solution-selling" : path.startsWith("/google-workspace") ? "google-workspace" : "crm"}
+  const renderShell = (page: ReactNode) => solutionSellingEnabled || googleWorkspaceEnabled || campaignsEnabled ? <ApplicationNavigationShell
+    activeApplicationId={path.startsWith("/solution-selling") ? "solution-selling" : path.startsWith("/google-workspace") ? "google-workspace" : path.startsWith("/campaigns") ? "campaigns" : "crm"}
     activeDestinationId={activeDestinationId}
     applications={applications}
     ariaLabel="CRM sections"

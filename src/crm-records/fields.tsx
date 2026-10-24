@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, Field, useFieldControlProps } from "@dev-mainsequence/command-center-sdk/controls";
 import { ResourcePicker, type ResourcePickerOption } from "@dev-mainsequence/command-center-sdk/views";
-import { API_ROOT, type CrmApi } from "../api";
+import { API_ROOT, EXTENSIONS_API_ROOT, type CrmApi } from "../api";
 import { modulePath } from "./api";
 
-type ReferenceResource = "contacts" | "companies" | "deals" | "tasks" | "interactions" | "leads" | "prospecting-profiles" | "assessments";
+type ReferenceResource = "contacts" | "companies" | "deals" | "tasks" | "interactions" | "leads" | "prospecting-profiles" | "assessments" | "prompts" | "campaign-prompts";
 
 function referencePath(resource: ReferenceResource): string {
+  if (resource === "campaign-prompts") return `${EXTENSIONS_API_ROOT}/campaigns/prompts/`;
   return resource === "prospecting-profiles" || resource === "assessments" || resource === "interactions" || resource === "leads"
     ? modulePath(resource)
     : `${API_ROOT}/${resource}/`;

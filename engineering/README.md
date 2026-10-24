@@ -12,6 +12,7 @@ documentation. Start local development with the instructions in
 | Startup, transport and navigation | `src/App.tsx`, `src/api.ts`, `src/api-error.ts`, `src/navigation.tsx`, `src/routes.ts` |
 | Resource views and forms | `src/Resources.tsx`, `src/crm-records/`, `src/models.ts` |
 | Fixed Markdown Prompts | `src/prompts/` (lazy-loaded Markdown-only editor) |
+| Campaigns designer, step prompts, participants | `src/campaigns/` (lazy-loaded; SVG canvas plus keyboard outline, no graph dependency) |
 | Pipeline, merge and transfers | `src/Pages.tsx`, `src/TransferPages.tsx` |
 | Assistant | `src/Assistant.tsx`, `src/assistant-config.ts` |
 | End-user guide | `docs/`, `documentation/navigation.json` |
@@ -111,6 +112,30 @@ Command Center session. External browser requests are blocked.
 
 Keep maintainer material here and task-focused help in the served `docs/` tree.
 Retained Atomic licensing material is under `engineering/legal/`.
+
+The Campaigns browser suite is `node tests/campaigns.browser.mjs`, using the same
+isolated loopback fixture approach. It creates a campaign, adds two steps with
+the keyboard outline, connects outcomes, validates, saves against the expected
+version, enrolls a contact, creates the next task, prepares the briefing,
+submits an outcome and checks the SDK layout matrix. The designer's canvas is
+application-owned inline SVG (no graph library); every edit is also reachable
+through the outline's selects and the step editor form. The API's
+`tests/test_campaign_postgres.py` proves the governed SQL; the browser suite
+proves the screens against a fixture only.
+
+On 2026-10-24 the Campaigns module landed (branch `campaigns`, paired with the
+API's `campaigns` branch): `src/campaigns/` adds the campaign list, settings
+form, SVG designer with keyboard outline and step editor, step prompt pages,
+participant list/enrollment and the task workbench (briefing, outcome, wait,
+block, report, reconcile) plus the `docs/campaigns/` guide. The workstation
+used for that work had Node 22 without TypeScript support and no Playwright
+browsers, so `npm test` (26 passing), `npm run docs:check` and the combined
+`npm run build` were executed in a `node:24` Docker container and the browser
+suites in `mcr.microsoft.com/playwright:v1.52.0-noble` (its Node 22 needs
+`--experimental-strip-types` for `tests/bootstrap.browser.mjs`, which imports a
+`.ts` module); `tsc -b`, the Vite
+build and the theme audit also passed on the host. No hosted Command Center
+session or live CRM API was exercised.
 
 The Prompter browser suite is `node tests/prompters.browser.mjs`, using the same
 isolated loopback fixture approach. It checks optional subject creation/removal,

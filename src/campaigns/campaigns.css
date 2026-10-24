@@ -1,0 +1,63 @@
+.campaign-overview dl { display: grid; gap: 0; margin: 0; }
+.campaign-overview dl > div { display: grid; grid-template-columns: minmax(9rem, 0.65fr) minmax(0, 1.35fr); gap: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--border); }
+.campaign-overview dt { color: var(--muted-foreground); }
+.campaign-overview dd { min-width: 0; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.campaign-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.campaign-form, .campaign-stack { display: grid; gap: var(--application-card-grid-gap); min-width: 0; }
+.campaign-form .cc-field, .campaign-stack .cc-field { min-width: 0; }
+.campaign-form__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--application-card-grid-gap); }
+.campaign-inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; align-items: end; }
+.campaign-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: end; }
+.campaign-muted { color: var(--muted-foreground); font-size: var(--font-size-body-sm); margin: 0; }
+.campaign-alert { margin: 0; color: var(--danger); overflow-wrap: anywhere; }
+.campaign-notice { margin: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted); color: var(--foreground); overflow-wrap: anywhere; }
+.campaign-markdown { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--font-size-body-sm); margin: 0; max-width: 100%; overflow-x: auto; }
+.campaign-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-body-sm); }
+.campaign-table th, .campaign-table td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.campaign-table th { color: var(--muted-foreground); font-weight: var(--font-weight-semibold); }
+.campaign-table-wrap { max-width: 100%; overflow-x: auto; }
+.campaign-badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: var(--radius); background: var(--muted); color: var(--muted-foreground); font-size: var(--font-size-body-xs); }
+.campaign-badge--warning { background: var(--muted); color: var(--foreground); }
+
+/* Designer */
+.campaign-designer { display: grid; gap: var(--application-card-grid-gap); min-width: 0; }
+.campaign-designer__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.campaign-designer__toolbar .cc-field { flex: 1 1 14rem; min-width: 0; }
+.campaign-designer__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--application-card-grid-gap); }
+@media (min-width: 64rem) { .campaign-designer__layout { grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr); } }
+.campaign-canvas { position: relative; min-width: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); max-height: 70dvh; }
+.campaign-canvas svg { display: block; touch-action: none; font-family: var(--font-sans); }
+.campaign-node rect { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+.campaign-node--selected rect { stroke: var(--primary); stroke-width: 2.5; }
+.campaign-node--entry rect { stroke-dasharray: none; stroke: var(--primary); }
+.campaign-node text { fill: var(--card-foreground); font-size: var(--font-size-body-sm); }
+.campaign-node .campaign-node__meta { fill: var(--muted-foreground); font-size: var(--font-size-body-xs); }
+.campaign-node__title { font-weight: var(--font-weight-semibold); }
+.campaign-node--dragging rect { cursor: grabbing; }
+.campaign-node { cursor: grab; }
+.campaign-chip rect { fill: var(--muted); stroke: var(--border); cursor: pointer; }
+.campaign-chip--connecting rect { stroke: var(--primary); stroke-width: 2; }
+.campaign-chip text { fill: var(--foreground); font-size: var(--font-size-body-xs); pointer-events: none; }
+.campaign-edge path { fill: none; stroke: var(--muted-foreground); stroke-width: 1.5; marker-end: url(#campaign-arrow); }
+.campaign-edge--selected path { stroke: var(--primary); stroke-width: 2.5; }
+.campaign-edge text { fill: var(--muted-foreground); font-size: var(--font-size-body-xs); }
+.campaign-edge rect { fill: var(--card); }
+.campaign-finish rect { fill: var(--muted); stroke: var(--border); stroke-dasharray: 4 3; }
+.campaign-finish text { fill: var(--muted-foreground); font-size: var(--font-size-body-sm); }
+.campaign-finish--target rect { stroke: var(--primary); stroke-width: 2; }
+.campaign-outline { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.campaign-outline > li { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.campaign-outline > li.is-selected { border-color: var(--primary); }
+.campaign-outline__header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.campaign-outline__route { display: grid; grid-template-columns: minmax(6rem, auto) minmax(0, 1fr) 6rem; gap: 0.5rem; align-items: center; }
+@media (max-width: 40rem) { .campaign-outline__route { grid-template-columns: minmax(0, 1fr); } }
+/* Native selects take the SDK control/input classes for sizing, colors and focus; only the layout is ours. */
+.campaign-select { width: 100%; min-width: 0; }
+.campaign-check { display: flex; align-items: center; gap: 0.5rem; }
+.campaign-diagnostics { margin: 0; padding-inline-start: 1.2rem; }
+.campaign-diagnostics li { overflow-wrap: anywhere; }
+.campaign-step-editor { display: grid; gap: var(--application-card-grid-gap); min-width: 0; }
+.campaign-step-editor .campaign-row { align-items: center; }
+.campaign-briefing { display: grid; gap: var(--application-card-grid-gap); }
+.campaign-briefing h3 { margin: 0; font-size: var(--font-size-body); }
+.campaign-tabs-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

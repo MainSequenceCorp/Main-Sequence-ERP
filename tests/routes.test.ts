@@ -81,3 +81,33 @@ test("Assistant and provider settings routes are visible only when navigation en
     activeDestinationId: "assistant", routeParts: ["assistant", "providers"],
   });
 });
+
+test("Campaigns routes are hidden without API bootstrap availability", () => {
+  assert.deepEqual(resolveApplicationRoute("/campaigns", visible), {
+    activeDestinationId: "contacts",
+    routeParts: ["contacts"],
+  });
+  assert.deepEqual(resolveApplicationRoute("/campaigns/prompts/record-uid", visible, true, true, false), {
+    activeDestinationId: "contacts",
+    routeParts: ["contacts"],
+  });
+});
+
+test("Campaigns routes resolve to campaigns or step prompts when enabled", () => {
+  assert.deepEqual(resolveApplicationRoute("/campaigns", visible, false, false, true), {
+    activeDestinationId: "campaigns.campaigns",
+    routeParts: ["campaigns"],
+  });
+  assert.deepEqual(resolveApplicationRoute("/campaigns/record-uid/participants", visible, false, false, true), {
+    activeDestinationId: "campaigns.campaigns",
+    routeParts: ["campaigns", "record-uid", "participants"],
+  });
+  assert.deepEqual(resolveApplicationRoute("/campaigns/participants/record-uid", visible, false, false, true), {
+    activeDestinationId: "campaigns.campaigns",
+    routeParts: ["campaigns", "participants", "record-uid"],
+  });
+  assert.deepEqual(resolveApplicationRoute("/campaigns/prompts/new", visible, false, false, true), {
+    activeDestinationId: "campaigns.prompts",
+    routeParts: ["campaigns", "prompts", "new"],
+  });
+});

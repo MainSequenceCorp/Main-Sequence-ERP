@@ -83,6 +83,31 @@ const sidebars = {
     },
     {
       "type": "category",
+      "label": "Campaigns",
+      "link": {
+        "type": "doc",
+        "id": "campaigns/index"
+      },
+      "items": [
+        {
+          "type": "doc",
+          "id": "campaigns/designer/index",
+          "label": "Design a campaign"
+        },
+        {
+          "type": "doc",
+          "id": "campaigns/step-prompts/index",
+          "label": "Step prompts"
+        },
+        {
+          "type": "doc",
+          "id": "campaigns/participants/index",
+          "label": "Participants and tasks"
+        }
+      ]
+    },
+    {
+      "type": "category",
       "label": "Google Workspace",
       "link": {
         "type": "doc",

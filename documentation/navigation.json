@@ -59,11 +59,62 @@
       "kind": "section",
       "applicationRoute": "/solution-selling/leads",
       "items": [
-        { "id": "leads", "label": "Leads", "kind": "feature", "applicationRoute": "/solution-selling/leads" },
-        { "id": "prospecting-profiles", "label": "Prospecting profiles", "kind": "feature", "applicationRoute": "/solution-selling/prospecting-profiles" },
-        { "id": "prompters", "label": "Prompters", "kind": "feature", "applicationRoute": "/solution-selling/prompters" },
-        { "id": "opportunities", "label": "Opportunities", "kind": "feature", "applicationRoute": "/solution-selling/opportunities" },
-        { "id": "diagnoses", "label": "Diagnoses", "kind": "feature", "applicationRoute": "/solution-selling/diagnoses" }
+        {
+          "id": "leads",
+          "label": "Leads",
+          "kind": "feature",
+          "applicationRoute": "/solution-selling/leads"
+        },
+        {
+          "id": "prospecting-profiles",
+          "label": "Prospecting profiles",
+          "kind": "feature",
+          "applicationRoute": "/solution-selling/prospecting-profiles"
+        },
+        {
+          "id": "prompters",
+          "label": "Prompters",
+          "kind": "feature",
+          "applicationRoute": "/solution-selling/prompters"
+        },
+        {
+          "id": "opportunities",
+          "label": "Opportunities",
+          "kind": "feature",
+          "applicationRoute": "/solution-selling/opportunities"
+        },
+        {
+          "id": "diagnoses",
+          "label": "Diagnoses",
+          "kind": "feature",
+          "applicationRoute": "/solution-selling/diagnoses"
+        }
+      ]
+    },
+    {
+      "id": "campaigns",
+      "label": "Campaigns",
+      "kind": "section",
+      "applicationRoute": "/campaigns",
+      "items": [
+        {
+          "id": "designer",
+          "label": "Design a campaign",
+          "kind": "feature",
+          "applicationRoute": "/campaigns"
+        },
+        {
+          "id": "step-prompts",
+          "label": "Step prompts",
+          "kind": "feature",
+          "applicationRoute": "/campaigns/prompts"
+        },
+        {
+          "id": "participants",
+          "label": "Participants and tasks",
+          "kind": "feature",
+          "applicationRoute": "/campaigns"
+        }
       ]
     },
     {
@@ -72,12 +123,30 @@
       "kind": "section",
       "applicationRoute": "/google-workspace/contacts",
       "pages": [
-        { "id": "set-up-google-access", "label": "Set up Google access" }
+        {
+          "id": "set-up-google-access",
+          "label": "Set up Google access"
+        }
       ],
       "items": [
-        { "id": "contacts", "label": "Google Contacts", "kind": "feature", "applicationRoute": "/google-workspace/contacts" },
-        { "id": "gmail", "label": "Gmail correspondents", "kind": "feature", "applicationRoute": "/google-workspace/gmail" },
-        { "id": "calendar", "label": "Calendar events", "kind": "feature", "applicationRoute": "/google-workspace/calendar" }
+        {
+          "id": "contacts",
+          "label": "Google Contacts",
+          "kind": "feature",
+          "applicationRoute": "/google-workspace/contacts"
+        },
+        {
+          "id": "gmail",
+          "label": "Gmail correspondents",
+          "kind": "feature",
+          "applicationRoute": "/google-workspace/gmail"
+        },
+        {
+          "id": "calendar",
+          "label": "Calendar events",
+          "kind": "feature",
+          "applicationRoute": "/google-workspace/calendar"
+        }
       ]
     },
     {

@@ -18,7 +18,7 @@ export interface Bootstrap {
   settings: Settings;
   default_pipeline_uid: string;
   limits: { list_page_max: number; bulk_explicit_max: number; upload_bytes_max: number; transfer_rows_max: number };
-  modules?: { solution_selling: boolean; google_workspace?: boolean };
+  modules?: { solution_selling: boolean; google_workspace?: boolean; campaigns?: boolean };
   readiness: Readiness;
   assistant:
     | { enabled: false; runtime: null; agent_uid: null; environment_uid: null; display_name: string | null }

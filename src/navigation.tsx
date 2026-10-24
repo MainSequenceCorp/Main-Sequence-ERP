@@ -66,6 +66,18 @@ export function buildSolutionSellingApplication() {
   return defineNavigationApplication({ id: "solution-selling", label: "Solution Selling", description: "Prospecting and opportunity methodology", href: "/solution-selling/leads", icon: SolutionSellingIcon, defaultDestinationId: "solution-selling.leads", subApplications: [{ id: "solution-selling.main", label: "Solution Selling", destinations }] });
 }
 
+function CampaignsIcon({ className }: IconProps) {
+  return <Icon className={className}><path d="M4 6h5v4H4zM15 4h5v4h-5zM15 12h5v4h-5zM9 8h3m0 0V6h3m-3 2v6h3M4 14h5v4H4z" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" /></Icon>;
+}
+
+export function buildCampaignsApplication() {
+  const destinations: NavigationDestinationDefinition[] = [
+    { id: "campaigns.campaigns", label: "Campaigns", description: "Task graphs, enrolled contacts and A/B results", href: "/campaigns", icon: CampaignsIcon },
+    { id: "campaigns.prompts", label: "Step prompts", description: "Agent Prompts with declared inputs and result fields", href: "/campaigns/prompts", icon: TasksIcon },
+  ];
+  return defineNavigationApplication({ id: "campaigns", label: "Campaigns", description: "Multi-step outreach graphs", href: "/campaigns", icon: CampaignsIcon, defaultDestinationId: "campaigns.campaigns", subApplications: [{ id: "campaigns.main", label: "Campaigns", destinations }] });
+}
+
 export function buildGoogleWorkspaceApplication() {
   const destinations: NavigationDestinationDefinition[] = [
     { id: "google-workspace.contacts", label: "Google Contacts", description: "Review saved Google Contacts", href: "/google-workspace/contacts", icon: PeopleIcon },
