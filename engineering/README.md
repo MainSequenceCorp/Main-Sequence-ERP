@@ -134,8 +134,12 @@ browsers, so `npm test` (26 passing), `npm run docs:check` and the combined
 suites in `mcr.microsoft.com/playwright:v1.52.0-noble` (its Node 22 needs
 `--experimental-strip-types` for `tests/bootstrap.browser.mjs`, which imports a
 `.ts` module); `tsc -b`, the Vite
-build and the theme audit also passed on the host. No hosted Command Center
-session or live CRM API was exercised.
+build and the theme audit also passed on the host. The first push of that work
+was not published because `.mainsequence/workflows/crm-site.yaml` still declared
+`api_version: 2.3.0`, which the platform now rejects (`unsupported_version`);
+after moving it to `3.0.0` the static-site deployment run published the build.
+Validate the file with the branch's `validate-workflow` action before a push.
+No hosted Command Center session was exercised from this workstation.
 
 The Prompter browser suite is `node tests/prompters.browser.mjs`, using the same
 isolated loopback fixture approach. It checks optional subject creation/removal,
