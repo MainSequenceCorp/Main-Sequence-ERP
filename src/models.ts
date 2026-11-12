@@ -41,6 +41,7 @@ export interface Deal extends CrmRecord {
   amount: string | null; currency: string; expected_closing_date: string | null; contact_uids: string[];
 }
 export interface Task extends CrmRecord {
+  source_email_message_uid?: string | null;
   text: string; contact_uid: string; owner_uid: string | null; type_key: string | null; due_at: string | null; completed_at: string | null;
 }
 export interface Note extends CrmRecord { text: string; contact_uid: string | null; deal_uid: string | null; occurred_at: string; author_uid: string | null }

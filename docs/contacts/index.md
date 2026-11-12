@@ -61,3 +61,6 @@ the search to see the broader contact list.
 Select **Refresh** first. If you cannot find a person you expect to see, try a company name, email
 address, or phone number; the person may be recorded under a different spelling. If the list still
 cannot load or you cannot open the related information you need, contact your administrator.
+
+Use **Emails** for explicitly saved messages involving this Contact. New email
+capture and selected-thread sync are explained under [Emails](../emails/index.md).

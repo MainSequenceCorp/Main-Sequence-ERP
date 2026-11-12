@@ -18,6 +18,12 @@
       "applicationRoute": "/companies"
     },
     {
+      "id": "emails",
+      "label": "Emails",
+      "kind": "feature",
+      "applicationRoute": "/emails"
+    },
+    {
       "id": "interactions",
       "label": "Interactions",
       "kind": "feature",

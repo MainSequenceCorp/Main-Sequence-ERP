@@ -43,6 +43,7 @@ export function buildCrmApplication(capabilities: readonly Capability[], assista
   const destinations: NavigationDestinationDefinition[] = [
     { id: "contacts", label: "Contacts", description: "People and relationship history", href: "/contacts", icon: PeopleIcon },
     { id: "companies", label: "Companies", description: "Organizations and linked contacts", href: "/companies", icon: CompanyIcon },
+    { id: "emails", label: "Emails", description: "Selected email history and follow-ups", href: "/emails", icon: ActivityIcon },
     { id: "interactions", label: "Interactions", description: "Calls, meetings, workshops, and email conversations", href: "/interactions", icon: ActivityIcon },
     { id: "deals", label: "Deals", description: "Pipeline board and deal records", href: "/deals", icon: DealsIcon },
     { id: "tasks", label: "Tasks", description: "Open and completed follow-ups", href: "/tasks", icon: TasksIcon },

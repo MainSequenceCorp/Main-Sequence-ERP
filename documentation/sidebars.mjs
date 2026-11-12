@@ -18,6 +18,11 @@ const sidebars = {
     },
     {
       "type": "doc",
+      "id": "emails/index",
+      "label": "Emails"
+    },
+    {
+      "type": "doc",
       "id": "interactions/index",
       "label": "Interactions"
     },

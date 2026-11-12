@@ -90,7 +90,7 @@ function PickerControl({ api, resource, value, onChange, optional, disabled, sea
     return choices;
   }, [items, optional, selected]);
 
-  return <><ResourcePicker
+  return <><div style={{ minWidth: 0 }}><ResourcePicker
     {...controlProps}
     emptyMessage={error ? "Search unavailable." : searchOnly && !search.trim() ? `Type to search existing ${resource.replaceAll("-", " ")}.` : `No ${resource.replaceAll("-", " ")} found.`}
     fullWidth
@@ -104,7 +104,7 @@ function PickerControl({ api, resource, value, onChange, optional, disabled, sea
     searchable
     searchValue={search}
     value={value ?? (optional ? "__none__" : null)}
-  />{error ? <p role="alert">{error}</p> : null}</>;
+  /></div>{error ? <p role="alert">{error}</p> : null}</>;
 }
 
 export function ReferenceField({ api, label, resource, value, onChange, optional = false, description, disabled, createAction, searchOnly, selectedOption }: {
@@ -133,7 +133,7 @@ function ChoiceControl<T extends string>({ options, value, onChange, disabled }:
   disabled?: boolean;
 }) {
   const props = useFieldControlProps({ disabled });
-  return <ResourcePicker {...props} fullWidth onValueChange={next => onChange(next as T)} options={options} presentation="auto" value={value} />;
+  return <div style={{ minWidth: 0 }}><ResourcePicker {...props} fullWidth onValueChange={next => onChange(next as T)} options={options} presentation="auto" value={value} /></div>;
 }
 
 export function ChoiceField<T extends string>({ label, value, options, onChange, description, disabled }: {

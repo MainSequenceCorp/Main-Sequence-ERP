@@ -5,6 +5,7 @@ This map and the Docusaurus sidebar are generated from `documentation/navigation
 - [Help](index.md)
 - [Contacts](contacts/index.md)
 - [Companies](companies/index.md)
+- [Emails](emails/index.md)
 - [Interactions](interactions/index.md)
 - [Deals](deals/index.md)
 - [Tasks](tasks/index.md)

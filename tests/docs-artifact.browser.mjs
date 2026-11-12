@@ -35,7 +35,7 @@ function collect(items, prefix = "") {
 }
 collect(navigation.navigation);
 try {
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, ...(process.env.CRM_TEST_CHROME ? { executablePath: process.env.CRM_TEST_CHROME } : {}) });
   const context = await browser.newContext();
   await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   const page = await context.newPage();

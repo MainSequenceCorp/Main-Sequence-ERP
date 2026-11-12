@@ -30,3 +30,7 @@ The preview groups correspondents by email address and excludes the connected ac
 ## If something goes wrong
 
 Narrow the query or date range if the results are too broad. If Google denies the Gmail scope, ask your CRM operator to check the Google app audience, Workspace controls, and Gmail scope approval. If a preview expires, run it again. A linked Contact must be edited in the CRM Contact editor.
+
+To save an actual message and optionally sync its selected conversation, use
+[CRM → Emails](../../emails/index.md). This correspondent finder continues to
+propose Contacts only. Neither page imports a mailbox automatically.

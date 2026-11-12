@@ -17,6 +17,7 @@ import { crmErrorDetail } from "./api-error";
 import { hostedBridgeReplyTimeoutMs, isUnmatchedIframeReply } from "./iframe-session";
 
 const AssistantExperience = lazy(() => import("./Assistant").then(module => ({ default: module.AssistantExperience })));
+const EmailsRoute = lazy(() => import("./emails/EmailsRoute"));
 const PromptsRoute = lazy(() => import("./prompts/PromptsRoute"));
 const CampaignsRoute = lazy(() => import("./campaigns/CampaignsRoute"));
 
@@ -245,6 +246,8 @@ export default function App() {
       ? <Suspense fallback={<main role="status">Loading Campaigns…</main>}><CampaignsRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} /></Suspense>
     : routeParts[0] === "google-workspace" && googleWorkspaceEnabled
       ? <GoogleWorkspaceRoute api={ready.api} bootstrap={ready.bootstrap} source={routeParts[1] as "contacts" | "gmail" | "calendar"} key={routeKey} />
+    : routeParts[0] === "emails"
+      ? <Suspense fallback={<main role="status">Loading Emails…</main>}><EmailsRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} /></Suspense>
     : routeParts[0] === "prompts"
       ? <Suspense fallback={<main role="status">Loading Prompts…</main>}><PromptsRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} /></Suspense>
     : routeParts[0] === "interactions"

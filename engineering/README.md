@@ -146,3 +146,10 @@ isolated loopback fixture approach. It checks optional subject creation/removal,
 independent limits, Unicode counts, legacy records, edited-draft validation,
 current-rule changes, delayed/error responses, and the SDK layout matrix in
 light/dark mode. It neither contacts nor writes to a live CRM.
+
+Email capture lives in `src/emails/`. The Lead conversation section saves explicitly
+reviewed historical messages and an explicit Lead link after shared-audience
+confirmation. Owner-selected future sync is separate; checks run only while
+the reader is open, or on explicit refresh. API migrations `0014` and `0015`
+must finish before this frontend rolls out. See
+[email integration verification](email-integration-verification.md).
