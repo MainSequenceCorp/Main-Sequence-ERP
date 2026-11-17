@@ -1,5 +1,17 @@
 # CRM domain relocation verification
 
+Follow-up cleanup, 2026-11-17: empty source and project-skill directories,
+old API/Job entrypoints, the forwarding plan page and duplicate agent resource
+projections were removed in the paired repositories. Callers and documentation
+now use the domain paths directly. Migration history and all 15 revision bodies
+were preserved under `src/erp/crm/migrations/` in the API repository.
+
+Cleanup verification: 423 API tests and 32 frontend cases passed; strict MkDocs
+and frontend guide validation passed. The relocated provider was verified on a
+private local SQLite MetaTables runtime at revision `0015` with 36 bindings.
+This follow-up is a local source change; previous hosted deployment evidence
+predates it.
+
 Date: 2026-11-17. Existing CRM code, tests, documentation and agent resources
 were relocated into domain-owned directories. No new business module, route,
 workflow, agent, migration revision or database schema was introduced.

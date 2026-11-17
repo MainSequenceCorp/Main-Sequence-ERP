@@ -92,7 +92,7 @@ export default function App() {
   const moduleName = inDirectory ? (activeNavigationId === "administration" ? "Administration" : "Business Directory") : "CRM";
   const activeRelease = useRef<string | undefined>(undefined);
   activeRelease.current = inDirectory ? directoryReleaseUid : releaseUid;
-  const [directory, setDirectory] = useState<{ api: BaseApi; resources: ResourceInfo[] } | null>(null);
+  const [directory, setDirectory] = useState<{ api: BaseApi; crmApi?: BaseApi; resources: ResourceInfo[] } | null>(null);
   const [context, setContext] = useState<StaticSiteIframeContext | null>(null);
   const [epoch, setEpoch] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -238,7 +238,9 @@ export default function App() {
         await api.request({ path: `${BASE_ROOT}/ready/`, signal });
         const catalog = await api.request<{ resources: ResourceInfo[] }>({ path: `${BASE_ROOT}/catalog/`, signal });
         if (!controller.signal.aborted && !blockedRef.current) {
-          setDirectory({ api, resources: catalog.resources }); setGate("ready"); setApplicationReady(true);
+          setDirectory({ api, resources: catalog.resources, crmApi: localDevelopment || releaseUid ? new BaseApi((url, init) => localDevelopment
+            ? fetch(url, { ...init, credentials: "same-origin", redirect: "error" })
+            : iframeRef.current!.fetchFastApi({ resourceReleaseUid: releaseUid!, path: url, retry: false }, init)) : undefined }); setGate("ready"); setApplicationReady(true);
         }
       } catch (cause) {
         if (!controller.signal.aborted && !blockedRef.current) setError(cause instanceof Error ? cause.message : "Business Directory is unavailable.");
@@ -305,7 +307,7 @@ export default function App() {
   if (!applicationReady) return status;
   if (inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
   if (inDirectory && directory) return shell(applications, selectedDestination,
-    <DirectoryWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={directory.api} resources={directory.resources} path={path} navigate={navigate} />);
+    <DirectoryWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={directory.api} crmApi={directory.crmApi} resources={directory.resources} path={path} navigate={navigate} />);
   if (!ready) return null;
   const routeKey = `${epoch}:${ready.bootstrap.current_user.uid}:${routeParts.join(":")}`;
   const content = routeParts[0] === "solution-selling" && solutionSellingEnabled

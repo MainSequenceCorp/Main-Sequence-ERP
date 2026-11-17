@@ -9,7 +9,7 @@ URLs are preserved. Future domains can use parallel folders when implemented.
 | Tests and fixtures | `tests/erp/crm/` |
 | User or API documentation | `docs/crm/` |
 | Maintainer guidance | `engineering/crm/` |
-| Instructions and agent definition | `.agents/domains/crm/` |
+| Domain coding instructions | `.agents/domains/crm/` |
 | Project development skills | `.agents/skills/domains/crm/development/` |
 | Domain scripts | `scripts/erp/crm/` |
 

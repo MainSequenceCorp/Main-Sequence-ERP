@@ -4,8 +4,8 @@ import { ResourceListPage } from "@dev-mainsequence/command-center-sdk/views";
 import { BaseApi, type ResourceInfo } from "./api";
 import { Editor } from "./Editor";
 
-export function DirectoryWorkspace({ api, resources, path, navigate }: {
-  api: BaseApi; resources: ResourceInfo[]; path: string; navigate: (path: string) => void;
+export function DirectoryWorkspace({ api, resources, path, navigate, crmApi }: {
+  api: BaseApi; crmApi?: BaseApi; resources: ResourceInfo[]; path: string; navigate: (path: string) => void;
 }) {
   const parts = path.split("/").filter(Boolean);
   const requested = resources.find(resource => resource.key === parts[1]);
@@ -16,7 +16,7 @@ export function DirectoryWorkspace({ api, resources, path, navigate }: {
   const definition = useMemo(() => api.definition(info), [api, info]);
   const listPath = `/directory/${info.key}`;
   return <ApplicationPage maxWidth="wide" className="base-page">
-    {uid ? <Editor key={`${info.key}/${uid}`} api={api} info={info} uid={uid} back={() => navigate(listPath)} /> :
+    {uid ? <Editor key={`${info.key}/${uid}`} api={api} crmApi={crmApi} navigate={navigate} info={info} uid={uid} back={() => navigate(listPath)} /> :
       <ResourceListPage key={info.key} definition={definition} tablePresentation="auto" searchable refreshable pageSize={25}
         navigation={{ open: intent => navigate(`/directory/${intent.resource}/${intent.uid}`) }}
         onResult={result => setHasSingleton(result.pageInfo.totalItems > 0)}

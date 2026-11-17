@@ -37,6 +37,12 @@ has been recorded for that person and on your access.
 A contact needs a usable identity: a first name, a last name, or an email address. A person may
 have more than one email address or phone number.
 
+## Shared identity
+
+When Directory adoption is enabled, select **Open shared identity** on the record to manage its shared name and contact details in Business Directory. A saved Directory edit also updates the CRM profile. Sales activity and CRM-specific fields stay in CRM. Both pages remain in the same application and use the main left navigation.
+
+To use an existing Directory record in CRM, open it under **Business Directory → People and organizations** and choose **Add to CRM**. This requires CRM creation access. Existing profiles show **Open CRM profile** instead.
+
 ## Common tasks
 
 Enter a name, company, title, email address, or phone number in **Search contacts** to narrow the

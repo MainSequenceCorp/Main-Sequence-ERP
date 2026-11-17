@@ -13,7 +13,7 @@ relative to the named checkout; API and frontend are separate repositories.
 
 - API: `docs/crm/concepts/assistant.md`, `docs/crm/api/mcp.md`,
   `docs/crm/crm_core/adrs/0005-crm-application-mcp.md`, `.tau/SYSTEM.md`,
-  `api/crm/mcp_tools.py`, `api/tau/`, and `tests/test_tau_runtime.py`.
+  `api/erp/crm/mcp_tools.py`, `api/agents/crm/`, and `tests/test_tau_runtime.py`.
 
 Read the matching installed SDK skills. Main Sequence and Tau guidance lives
 in the API checkout; Command Center guidance lives in the frontend checkout.

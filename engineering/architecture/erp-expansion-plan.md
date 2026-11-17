@@ -7,7 +7,7 @@ records the research behind the sequence.
 
 Step 1 now has a locally verified independent Base API, migration stream and
 Business Directory screens in the shared ERP frontend. Its [module evidence](../base/verification.md) records
-the delivery status. Platform deployment remains unapproved; step 2 has not begun.
+the delivery status. Platform deployment remains unapproved. The user has now explicitly authorized step 2 locally; its API ADR, extraction and companion frontend are implemented and locally verified. The actual local CRM inventory was empty; populated extraction was checked with controlled fixtures. Hosted release gates remain open.
 
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
 the shared capabilities and ownership boundaries behind the first expansion
@@ -81,9 +81,7 @@ tags; it must not promote changes merely because they passed tests.
 
 When platform deployment is not approved, finish all authorized local work and
 mark the module locally verified, awaiting approval. Its platform deployment
-and final hosted frontend integration gates remain open. Do not begin the next
-module. The current request authorizes module 1, ERP Base, only; CRM extraction
-remains step 2.
+and final hosted frontend integration gates remain open. The user has explicitly authorized CRM extraction (step 2) to proceed locally before Base’s hosted release. This is a local sequencing exception, not platform approval. Catalog and later modules remain outside the current authorization.
 
 ## Starting point
 
@@ -133,7 +131,7 @@ operating companies, countries and subdivisions, languages and locale preference
 currency definitions and precision, and shared settings/numbering contracts.
 These are internal Base components with Base-owned models and migrations.
 
-After Base completes the full workflow, including deployed frontend integration,
+With Base locally verified and the user’s explicit step 2 authorization,
 extract shared contacts and organizations from CRM into those Base models as
 the second step. Preserve identifiers, affiliations, history and public contracts. CRM
 continues to own prospecting, opportunities, follow-ups, conversations and
@@ -351,6 +349,4 @@ closing the stage. A backend-only deployment or an unfinished frontend leaves
 the module incomplete. Do not start the next module while a required stage or
 acceptance criterion remains open.
 
-Complete all five stages for Base before beginning CRM extraction, then complete
-them for CRM extraction before Catalog. Continue with Sales and every remaining
-module in the table, finishing the same cycle each time.
+The current explicit exception allows local Base and CRM extraction work before their approved hosted releases. Finish their outstanding deployment and hosted integration gates before Catalog. Continue with Sales and every remaining module in the table, finishing the same cycle each time.

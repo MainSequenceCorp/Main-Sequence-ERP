@@ -32,6 +32,12 @@ discussed with them, and the latest recorded interaction.
 | Deals | Opportunities linked to the organization. Each deal has its own stage, amount, and expected close date. |
 | Activity | Dated relationship history connected to the company. |
 
+## Shared identity
+
+When Directory adoption is enabled, select **Open shared identity** on the record to manage its shared name and contact details in Business Directory. A saved Directory edit also updates the CRM profile. Sales activity and CRM-specific fields stay in CRM. Both pages remain in the same application and use the main left navigation.
+
+To use an existing Directory record in CRM, open it under **Business Directory → People and organizations** and choose **Add to CRM**. This requires CRM creation access. Existing profiles show **Open CRM profile** instead.
+
 ## Common tasks
 
 Enter a company name in the search field to narrow the list. Select a result to open the company.

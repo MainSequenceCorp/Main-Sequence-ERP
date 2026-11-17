@@ -23,7 +23,7 @@ prerequisites and actual child-process crashes still stop the launch.
 Open `http://127.0.0.1:38644/contacts` directly for local development. This
 top-level Vite page calls `/api/crm/v1/` through the same-origin proxy. It does
 not need a FastAPI release UID or a browser token. The launcher runs
-`api.crm.local:app`, which checks the local Main Sequence sign-in and supplies
+`api.erp.crm.local:app`, which checks the local Main Sequence sign-in and supplies
 the server-verified identity. Sign in through the SDK CLI in the sibling API
 repository before launching the CRM. Tau uses Sentinel's local provider/model
 selection, `deemachine-ollama` and `qwen3.8:27b`, with its CRM tool exclusions.

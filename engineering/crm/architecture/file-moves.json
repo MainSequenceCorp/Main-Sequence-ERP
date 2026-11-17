@@ -156,9 +156,13 @@
     "tests/prompts.test.ts": "tests/erp/crm/unit/prompts.test.ts",
     "tests/routes.test.ts": "tests/erp/crm/unit/routes.test.ts"
   },
-  "compatibility": [
+  "compatibility": [],
+  "platform_entrypoints": [
     ".mainsequence/workflows/",
     "root package/toolchain entrypoints",
     "SDK-managed .agents/skills namespaces"
+  ],
+  "removed_shims": [
+    "engineering/architecture/erp-module-plan.md"
   ]
 }

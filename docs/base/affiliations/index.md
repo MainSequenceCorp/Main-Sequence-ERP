@@ -17,6 +17,8 @@ Record when a person belongs to an organization and their role.
 
 Choose a Person and Organization, enter the Role and optionally Starts on and Ends on. The end date cannot precede the start date. Create the person and organization first if they are absent from the choices.
 
+For employment history, **Started period** and **Ended period** preserve the precision known: `2020`, `2020-06` or `2020-06-15`. Do not invent an exact day. Status may be current, former or unknown, and job title preserves the recorded title. A primary CRM employment must be changed through CRM before it can be ended or archived here.
+
 ## Common tasks
 
 1. Use **Search record** to find a record by name, or select **New record**.
