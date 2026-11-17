@@ -67,6 +67,7 @@ export default defineConfig({
   server: {
     host: "127.0.0.1", port: 5175, strictPort: true,
     proxy: {
+      "/api/finance": { target: process.env.FINANCE_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38681", changeOrigin: true },
       "/api/sales": { target: process.env.SALES_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38671", changeOrigin: true },
       "/api/catalog": { target: localCatalogApiOrigin, changeOrigin: true },
       "/api/base": { target: localBaseApiOrigin, changeOrigin: true },

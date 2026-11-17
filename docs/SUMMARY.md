@@ -42,6 +42,9 @@
     - [Unit groups](catalog/unit-groups/index.md)
   - [Sales](sales/index.md)
     - [Quotations and orders](sales/orders/index.md)
+  - [Finance](finance/index.md)
+    - [Invoices and bills](finance/invoices/index.md)
+    - [Payments](finance/payments/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

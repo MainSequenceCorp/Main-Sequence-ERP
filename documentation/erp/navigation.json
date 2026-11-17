@@ -40,6 +40,13 @@
         "pages": "all"
       },
       {
+        "id": "finance",
+        "label": "Finance",
+        "source": "finance",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",

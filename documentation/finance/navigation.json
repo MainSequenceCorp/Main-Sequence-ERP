@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Finance",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "invoices",
+      "label": "Invoices and bills",
+      "kind": "feature",
+      "applicationRoute": "/finance/invoices"
+    },
+    {
+      "id": "payments",
+      "label": "Payments",
+      "kind": "feature",
+      "applicationRoute": "/finance/payments"
+    }
+  ]
+}

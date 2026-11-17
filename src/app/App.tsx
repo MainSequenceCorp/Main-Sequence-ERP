@@ -4,6 +4,9 @@ import { ApplicationPage } from "@dev-mainsequence/command-center-sdk/layout";
 import { ApplicationStatusScreen, type ProgressStageDefinition } from "@dev-mainsequence/command-center-sdk/feedback";
 import { ApplicationNavigationPanelShell, ApplicationNavigationShell } from "@dev-mainsequence/command-center-sdk/navigation";
 import { applyThemePresetToRoot, mainSequenceSpaceTheme, quartzLightTheme, resolveCommandCenterThemeById } from "@dev-mainsequence/command-center-sdk/theme";
+import {FinanceApi, ROOT as FINANCE_ROOT} from "../erp/finance/api";
+import {FinanceWorkspace} from "../erp/finance/Workspace";
+import {buildFinanceApplication} from "../erp/finance/navigation";
 import {SalesApi, ROOT as SALES_ROOT} from "../erp/sales/api";
 import {SalesWorkspace} from "../erp/sales/Workspace";
 import {buildSalesApplication} from "../erp/sales/navigation";
@@ -44,6 +47,8 @@ const platformParentOrigin = (import.meta.env.VITE_COMMAND_CENTER_ORIGIN as stri
 const parentOrigin = platformParentOrigin ?? (import.meta.env.VITE_COMMAND_CENTER_PARENT_ORIGIN as string | undefined);
 const allowLoopbackParent = Boolean(platformParentOrigin) || import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOOPBACK_PARENT === "true";
 const releaseUid = import.meta.env.VITE_CRM_FASTAPI_RELEASE_UID as string | undefined;
+const financeReleaseUid = import.meta.env.VITE_FINANCE_FASTAPI_RELEASE_UID as string | undefined;
+const financeIncluded = import.meta.env.VITE_FINANCE_ENABLED !== "false";
 const salesReleaseUid = import.meta.env.VITE_SALES_FASTAPI_RELEASE_UID as string | undefined;
 const salesIncluded = import.meta.env.VITE_SALES_ENABLED !== "false";
 const catalogReleaseUid = import.meta.env.VITE_CATALOG_FASTAPI_RELEASE_UID as string | undefined;
@@ -99,16 +104,19 @@ function theme(context: StaticSiteIframeContext) {
 export default function App() {
   const { path, location, navigate } = usePath();
   const inDirectory = path === "/directory" || path.startsWith("/directory/");
+  const inFinance = path === "/finance" || path.startsWith("/finance/");
+  const financeEnabled = financeIncluded && (localDevelopment || !!financeReleaseUid);
+  const [finance,setFinance] = useState<{api:FinanceApi;capabilities:string[];salesEnabled:boolean}|null>(null);
   const inSales = path === "/sales" || path.startsWith("/sales/");
   const salesEnabled = salesIncluded && (localDevelopment || !!salesReleaseUid);
   const [sales,setSales] = useState<{api:SalesApi;capabilities:string[]}|null>(null);
   const inCatalog = path === "/catalog" || path.startsWith("/catalog/");
   const catalogEnabled = catalogIncluded && (localDevelopment || !!catalogReleaseUid);
   const directoryEnabled = localDevelopment || !!directoryReleaseUid;
-  const activeNavigationId = inSales ? "sales" : inCatalog ? "catalog" : inDirectory ? baseNavigationId(path) : "crm";
-  const moduleName = inSales ? "Sales" : inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Settings" : "Business Directory") : "CRM";
+  const activeNavigationId = inFinance ? "finance" : inSales ? "sales" : inCatalog ? "catalog" : inDirectory ? baseNavigationId(path) : "crm";
+  const moduleName = inFinance ? "Finance" : inSales ? "Sales" : inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Settings" : "Business Directory") : "CRM";
   const activeRelease = useRef<string | undefined>(undefined);
-  activeRelease.current = inSales ? salesReleaseUid : inCatalog ? catalogReleaseUid : inDirectory ? directoryReleaseUid : releaseUid;
+  activeRelease.current = inFinance ? financeReleaseUid : inSales ? salesReleaseUid : inCatalog ? catalogReleaseUid : inDirectory ? directoryReleaseUid : releaseUid;
   const [catalog, setCatalog] = useState<{ api: CatalogApi; resources: CatalogResourceInfo[] } | null>(null);
   const [directory, setDirectory] = useState<{ api: BaseApi; crmApi?: BaseApi; resources: ResourceInfo[] } | null>(null);
   const [context, setContext] = useState<StaticSiteIframeContext | null>(null);
@@ -129,7 +137,7 @@ export default function App() {
   const blockSession = (message: string) => {
     blockedRef.current = true;
     startupAbortRef.current?.abort();
-    setReady(null); setDirectory(null); setCatalog(null); setSales(null); setApplicationReady(false);
+    setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setApplicationReady(false);
     setGate("transport");
     setError(message);
   };
@@ -156,7 +164,7 @@ export default function App() {
           principalRef.current = next.userUid;
           blockedRef.current = false;
           startupAbortRef.current?.abort();
-          setReady(null); setDirectory(null); setCatalog(null); setSales(null); setApplicationReady(false);
+          setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setApplicationReady(false);
           setEpoch(value => value + 1);
         }
         setContext(next);
@@ -182,7 +190,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (inDirectory || inCatalog || inSales) return;
+    if (inDirectory || inCatalog || inSales || inFinance) return;
     if (!localDevelopment && (!context || !iframeRef.current)) return;
     if (!localDevelopment && !releaseUid) { setReady(null); setError("CRM has not been connected to this site."); return; }
     const controller = new AbortController();
@@ -237,7 +245,7 @@ export default function App() {
       controller.abort();
       if (startupAbortRef.current === controller) startupAbortRef.current = null;
     };
-  }, [context?.userUid, epoch, attempt, inDirectory, inCatalog, inSales]);
+  }, [context?.userUid, epoch, attempt, inDirectory, inCatalog, inSales, inFinance]);
 
   useEffect(() => {
     if (!inDirectory) return;
@@ -300,6 +308,16 @@ export default function App() {
   },[context?.userUid,epoch,attempt,inSales,salesEnabled]);
 
   useEffect(() => {
+    if (!inFinance || !localDevelopment && (!context || !iframeRef.current)) return;
+    setFinance(null);setGate("transport");setError(null);
+    if(!financeEnabled){setError("Finance has not been connected to this site.");return;}
+    const controller=new AbortController();startupAbortRef.current=controller;blockedRef.current=false;
+    const api=new FinanceApi((url,init)=>localDevelopment ? fetch(url,{...init,credentials:"same-origin",redirect:"error"}) : iframeRef.current!.fetchFastApi({resourceReleaseUid:financeReleaseUid!,path:url,retry:false},init));
+    void(async()=>{try{setGate("readiness");const metadata=await api.request<{capabilities:string[];sales_enabled:boolean}>({path:`${FINANCE_ROOT}/ready/`,signal:controller.signal});if(!controller.signal.aborted&&!blockedRef.current){setFinance({api,capabilities:metadata.capabilities,salesEnabled:metadata.sales_enabled});setGate("ready");setApplicationReady(true);}}catch(cause){if(!controller.signal.aborted&&!blockedRef.current)setError(cause instanceof Error?cause.message:"Finance is unavailable.");}})();
+    return()=>{controller.abort();if(startupAbortRef.current===controller)startupAbortRef.current=null;};
+  },[context?.userUid,epoch,attempt,inFinance,financeEnabled]);
+
+  useEffect(() => {
     if (ready && path.startsWith("/solution-selling") && !ready.bootstrap.modules?.solution_selling) navigate("/contacts");
     if (ready && path.startsWith("/assistant") && !assistantConfiguration(ready.bootstrap)) navigate("/contacts");
     if (ready && path.startsWith("/campaigns") && !ready.bootstrap.modules?.campaigns) navigate("/contacts");
@@ -349,14 +367,15 @@ export default function App() {
     ...(campaignsEnabled ? buildCampaignsApplication().subApplications : []),
     ...(googleWorkspaceEnabled ? buildGoogleWorkspaceApplication().subApplications : []),
   ] };
-  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication()] : []), ...(catalogEnabled ? [buildCatalogApplication()] : []), ...(salesEnabled ? [buildSalesApplication()] : []), ...(directoryEnabled ? [buildAdministrationApplication()] : [])];
+  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication()] : []), ...(catalogEnabled ? [buildCatalogApplication()] : []), ...(salesEnabled ? [buildSalesApplication()] : []), ...(financeEnabled ? [buildFinanceApplication()] : []), ...(directoryEnabled ? [buildAdministrationApplication()] : [])];
   const visibleDestinationIds = new Set(application.subApplications.flatMap(section => section.destinations.map(destination => destination.id)));
   const { activeDestinationId, routeParts } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, googleWorkspaceEnabled, campaignsEnabled);
   const directoryResource = directory?.resources.find(item => item.key === path.split("/")[2])?.key ?? "parties";
   const catalogResource = catalog?.resources.find(item => item.key === path.split("/")[2])?.key ?? "items";
-  const selectedDestination = inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
+  const selectedDestination = inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
   if (!applicationReady) return status;
-  if (inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
+  if (inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
+  if (inFinance && finance) return shell(applications, selectedDestination, <FinanceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={finance.api} capabilities={finance.capabilities} salesEnabled={finance.salesEnabled} path={path} navigate={navigate} />);
   if (inSales && sales) return shell(applications, selectedDestination, <SalesWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={sales.api} capabilities={sales.capabilities} path={path} navigate={navigate} />);
   if (inCatalog && catalog) return shell(applications, selectedDestination,
     <CatalogWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={catalog.api} resources={catalog.resources} path={path} navigate={navigate} />);

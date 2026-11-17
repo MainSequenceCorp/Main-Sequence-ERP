@@ -18,7 +18,11 @@ stages to continue locally in the delivery order below, starting with Sales.
 Step 4 (Sales) now has locally verified quotations/orders, an independent API and
 migration stream, and companion screens/help in the same ERP site. Its
 [module evidence](../sales/README.md) records the bounded scope, executed checks
-and remaining hosted gate. Finance is next in the authorized local sequence.
+and remaining hosted gate. Step 5 (Finance) is also locally verified: invoices/bills, observed payments,
+allocations/reversals and the Sales invoice trace pass with its own API/migrations
+and companion frontend/help. Its [evidence](../finance/README.md) records the
+bounded accounting scope and 504 passing backend checks. Projects and services
+is next in the authorized local sequence.
 
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
 the shared capabilities and ownership boundaries behind the first expansion
@@ -96,7 +100,7 @@ Every documentation page must retain the same left navigation, in this order:
 1. **General**, starting with **Overview**, for application-wide guidance.
 2. **Modules**, with each module's overview and feature guides grouped beneath
    its user-facing name. The current order is **CRM, Business Directory,
-   Catalog, Sales, Settings**. Add future modules to this shared group in the agreed
+   Catalog, Sales, Finance, Settings**. Add future modules to this shared group in the agreed
    application navigation order.
 
 Users must be able to reach another module's guide from any documentation page

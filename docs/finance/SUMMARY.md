@@ -1,0 +1,7 @@
+# User guide
+
+This map and the Docusaurus sidebar are generated from `documentation/finance/navigation.json`.
+
+- [Finance](index.md)
+- [Invoices and bills](invoices/index.md)
+- [Payments](payments/index.md)
