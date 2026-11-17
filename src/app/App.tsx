@@ -1,3 +1,6 @@
+import {PeopleApi, ROOT as PEOPLE_ROOT} from "../erp/people/api";
+import {PeopleWorkspace} from "../erp/people/Workspace";
+import {buildPeopleApplication} from "../erp/people/navigation";
 import {ProjectsApi, ROOT as PROJECTS_ROOT} from "../erp/projects/api";
 import {ProjectsWorkspace} from "../erp/projects/Workspace";
 import {buildProjectsApplication} from "../erp/projects/navigation";
@@ -50,6 +53,8 @@ const platformParentOrigin = (import.meta.env.VITE_COMMAND_CENTER_ORIGIN as stri
 const parentOrigin = platformParentOrigin ?? (import.meta.env.VITE_COMMAND_CENTER_PARENT_ORIGIN as string | undefined);
 const allowLoopbackParent = Boolean(platformParentOrigin) || import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOOPBACK_PARENT === "true";
 const releaseUid = import.meta.env.VITE_CRM_FASTAPI_RELEASE_UID as string | undefined;
+const peopleReleaseUid = import.meta.env.VITE_PEOPLE_FASTAPI_RELEASE_UID as string | undefined;
+const peopleIncluded = import.meta.env.VITE_PEOPLE_ENABLED !== "false";
 const projectsReleaseUid = import.meta.env.VITE_PROJECTS_FASTAPI_RELEASE_UID as string | undefined;
 const projectsIncluded = import.meta.env.VITE_PROJECTS_ENABLED !== "false";
 const financeReleaseUid = import.meta.env.VITE_FINANCE_FASTAPI_RELEASE_UID as string | undefined;
@@ -109,6 +114,9 @@ function theme(context: StaticSiteIframeContext) {
 export default function App() {
   const { path, location, navigate } = usePath();
   const inDirectory = path === "/directory" || path.startsWith("/directory/");
+  const inPeople = path === "/people" || path.startsWith("/people/");
+  const peopleEnabled = peopleIncluded && (localDevelopment || !!peopleReleaseUid);
+  const [people,setPeople] = useState<{api:PeopleApi;capabilities:string[];projectsEnabled:boolean;actorUid:string}|null>(null);
   const inProjects = path === "/projects" || path.startsWith("/projects/");
   const projectsEnabled = projectsIncluded && (localDevelopment || !!projectsReleaseUid);
   const [projects,setProjects] = useState<{api:ProjectsApi;capabilities:string[];salesEnabled:boolean;financeEnabled:boolean}|null>(null);
@@ -121,10 +129,10 @@ export default function App() {
   const inCatalog = path === "/catalog" || path.startsWith("/catalog/");
   const catalogEnabled = catalogIncluded && (localDevelopment || !!catalogReleaseUid);
   const directoryEnabled = localDevelopment || !!directoryReleaseUid;
-  const activeNavigationId = inProjects ? "projects" : inFinance ? "finance" : inSales ? "sales" : inCatalog ? "catalog" : inDirectory ? baseNavigationId(path) : "crm";
-  const moduleName = inProjects ? "Projects and services" : inFinance ? "Finance" : inSales ? "Sales" : inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Settings" : "Business Directory") : "CRM";
+  const activeNavigationId = inPeople ? "people" : inProjects ? "projects" : inFinance ? "finance" : inSales ? "sales" : inCatalog ? "catalog" : inDirectory ? baseNavigationId(path) : "crm";
+  const moduleName = inPeople ? "People" : inProjects ? "Projects and services" : inFinance ? "Finance" : inSales ? "Sales" : inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Settings" : "Business Directory") : "CRM";
   const activeRelease = useRef<string | undefined>(undefined);
-  activeRelease.current = inProjects ? projectsReleaseUid : inFinance ? financeReleaseUid : inSales ? salesReleaseUid : inCatalog ? catalogReleaseUid : inDirectory ? directoryReleaseUid : releaseUid;
+  activeRelease.current = inPeople ? peopleReleaseUid : inProjects ? projectsReleaseUid : inFinance ? financeReleaseUid : inSales ? salesReleaseUid : inCatalog ? catalogReleaseUid : inDirectory ? directoryReleaseUid : releaseUid;
   const [catalog, setCatalog] = useState<{ api: CatalogApi; resources: CatalogResourceInfo[] } | null>(null);
   const [directory, setDirectory] = useState<{ api: BaseApi; crmApi?: BaseApi; resources: ResourceInfo[] } | null>(null);
   const [context, setContext] = useState<StaticSiteIframeContext | null>(null);
@@ -145,7 +153,7 @@ export default function App() {
   const blockSession = (message: string) => {
     blockedRef.current = true;
     startupAbortRef.current?.abort();
-    setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setApplicationReady(false);
+    setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setApplicationReady(false);
     setGate("transport");
     setError(message);
   };
@@ -172,7 +180,7 @@ export default function App() {
           principalRef.current = next.userUid;
           blockedRef.current = false;
           startupAbortRef.current?.abort();
-          setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setApplicationReady(false);
+          setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setApplicationReady(false);
           setEpoch(value => value + 1);
         }
         setContext(next);
@@ -198,7 +206,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (inDirectory || inCatalog || inSales || inFinance || inProjects) return;
+    if (inDirectory || inCatalog || inSales || inFinance || inProjects || inPeople) return;
     if (!localDevelopment && (!context || !iframeRef.current)) return;
     if (!localDevelopment && !releaseUid) { setReady(null); setError("CRM has not been connected to this site."); return; }
     const controller = new AbortController();
@@ -253,7 +261,7 @@ export default function App() {
       controller.abort();
       if (startupAbortRef.current === controller) startupAbortRef.current = null;
     };
-  }, [context?.userUid, epoch, attempt, inDirectory, inCatalog, inSales, inFinance, inProjects]);
+  }, [context?.userUid, epoch, attempt, inDirectory, inCatalog, inSales, inFinance, inProjects, inPeople]);
 
   useEffect(() => {
     if (!inDirectory) return;
@@ -336,6 +344,16 @@ export default function App() {
   },[context?.userUid,epoch,attempt,inProjects,projectsEnabled]);
 
   useEffect(() => {
+    if (!inPeople || !localDevelopment && (!context || !iframeRef.current)) return;
+    setPeople(null);setGate("transport");setError(null);
+    if(!peopleEnabled){setError("People has not been connected to this site.");return;}
+    const controller=new AbortController();startupAbortRef.current=controller;blockedRef.current=false;
+    const api=new PeopleApi((url,init)=>localDevelopment ? fetch(url,{...init,credentials:"same-origin",redirect:"error"}) : iframeRef.current!.fetchFastApi({resourceReleaseUid:peopleReleaseUid!,path:url,retry:false},init));
+    void(async()=>{try{setGate("readiness");const metadata=await api.request<{capabilities:string[];projects_enabled:boolean;actor_uid:string}>({path:`${PEOPLE_ROOT}/ready/`,signal:controller.signal});if(!controller.signal.aborted&&!blockedRef.current){setPeople({api,capabilities:metadata.capabilities,projectsEnabled:metadata.projects_enabled,actorUid:metadata.actor_uid});setGate("ready");setApplicationReady(true);}}catch(cause){if(!controller.signal.aborted&&!blockedRef.current)setError(cause instanceof Error?cause.message:"People is unavailable.");}})();
+    return()=>{controller.abort();if(startupAbortRef.current===controller)startupAbortRef.current=null;};
+  },[context?.userUid,epoch,attempt,inPeople,peopleEnabled]);
+
+  useEffect(() => {
     if (ready && path.startsWith("/solution-selling") && !ready.bootstrap.modules?.solution_selling) navigate("/contacts");
     if (ready && path.startsWith("/assistant") && !assistantConfiguration(ready.bootstrap)) navigate("/contacts");
     if (ready && path.startsWith("/campaigns") && !ready.bootstrap.modules?.campaigns) navigate("/contacts");
@@ -385,14 +403,15 @@ export default function App() {
     ...(campaignsEnabled ? buildCampaignsApplication().subApplications : []),
     ...(googleWorkspaceEnabled ? buildGoogleWorkspaceApplication().subApplications : []),
   ] };
-  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication()] : []), ...(catalogEnabled ? [buildCatalogApplication()] : []), ...(salesEnabled ? [buildSalesApplication()] : []), ...(financeEnabled ? [buildFinanceApplication()] : []), ...(projectsEnabled ? [buildProjectsApplication()] : []), ...(directoryEnabled ? [buildAdministrationApplication()] : [])];
+  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication()] : []), ...(catalogEnabled ? [buildCatalogApplication()] : []), ...(salesEnabled ? [buildSalesApplication()] : []), ...(financeEnabled ? [buildFinanceApplication()] : []), ...(projectsEnabled ? [buildProjectsApplication()] : []), ...(peopleEnabled ? [buildPeopleApplication()] : []), ...(directoryEnabled ? [buildAdministrationApplication()] : [])];
   const visibleDestinationIds = new Set(application.subApplications.flatMap(section => section.destinations.map(destination => destination.id)));
   const { activeDestinationId, routeParts } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, googleWorkspaceEnabled, campaignsEnabled);
   const directoryResource = directory?.resources.find(item => item.key === path.split("/")[2])?.key ?? "parties";
   const catalogResource = catalog?.resources.find(item => item.key === path.split("/")[2])?.key ?? "items";
-  const selectedDestination = inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
+  const selectedDestination = inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
   if (!applicationReady) return status;
-  if (inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
+  if (inPeople ? !people : inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
+  if (inPeople && people) return shell(applications, selectedDestination, <PeopleWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={people.api} capabilities={people.capabilities} projectsEnabled={people.projectsEnabled} actorUid={people.actorUid} path={path} navigate={navigate} />);
   if (inProjects && projects) return shell(applications, selectedDestination, <ProjectsWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={projects.api} capabilities={projects.capabilities} salesEnabled={projects.salesEnabled} financeEnabled={projects.financeEnabled} path={path} navigate={navigate} />);
   if (inFinance && finance) return shell(applications, selectedDestination, <FinanceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={finance.api} capabilities={finance.capabilities} salesEnabled={finance.salesEnabled} path={path} navigate={navigate} />);
   if (inSales && sales) return shell(applications, selectedDestination, <SalesWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={sales.api} capabilities={sales.capabilities} path={path} navigate={navigate} />);

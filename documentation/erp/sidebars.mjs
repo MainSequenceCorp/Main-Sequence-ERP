@@ -7,8 +7,9 @@ import catalog from "../catalog/sidebars.mjs";
 import sales from "../sales/sidebars.mjs";
 import finance from "../finance/sidebars.mjs";
 import projects from "../projects/sidebars.mjs";
+import people from "../people/sidebars.mjs";
 const projection=JSON.parse(readFileSync(new URL("./navigation.json",import.meta.url),"utf8"));
-const sources={crm,base,catalog,sales,finance,projects};
+const sources={crm,base,catalog,sales,finance,projects,people};
 const prefix=(item,source)=>({
   ...item,
   ...(item.type==="doc"?{id:`${source}/${item.id}`}:{ }),

@@ -48,6 +48,10 @@
   - [Projects and services](projects/index.md)
     - [Projects](projects/projects/index.md)
     - [Delivery tasks](projects/tasks/index.md)
+  - [People](people/index.md)
+    - [Employees](people/employees/index.md)
+    - [Departments](people/departments/index.md)
+    - [Absence requests](people/absences/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

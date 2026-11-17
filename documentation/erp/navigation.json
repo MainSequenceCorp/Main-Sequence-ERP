@@ -54,6 +54,13 @@
         "pages": "all"
       },
       {
+        "id": "people",
+        "label": "People",
+        "source": "people",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",

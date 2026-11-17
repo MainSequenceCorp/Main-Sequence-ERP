@@ -7,7 +7,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const docsOrigin=process.env.ERP_TEST_ARTIFACT_ORIGIN || 'http://127.0.0.1:4175';
 const appOrigin=process.env.ERP_TEST_APP_ORIGIN || 'http://127.0.0.1:5175';
 const browser=await chromium.launch({headless:true,executablePath:process.env.ERP_TEST_CHROME || '/opt/google/chrome/chrome'});
-const modules=['CRM','Business Directory','Catalog','Sales','Finance','Projects and services','Settings'];
+const modules=['CRM','Business Directory','Catalog','Sales','Finance','Projects and services','People','Settings'];
 function guides(directory) {
   return readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
     const path=join(directory,entry.name);
@@ -59,6 +59,7 @@ try {
       ['Sales','/docs/sales/','Sales'],
       ['Finance','/docs/finance/','Finance'],
       ['Projects and services','/docs/projects/','Projects and services'],
+      ['People','/docs/people/','People'],
     ]) {
       await menu.getByRole('link',{name:label,exact:true}).click();
       await page.waitForURL(`**${path}`);

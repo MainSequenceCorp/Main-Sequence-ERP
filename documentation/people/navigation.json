@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "People",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "employees",
+      "label": "Employees",
+      "kind": "feature",
+      "applicationRoute": "/people/employees"
+    },
+    {
+      "id": "departments",
+      "label": "Departments",
+      "kind": "feature",
+      "applicationRoute": "/people/departments"
+    },
+    {
+      "id": "absences",
+      "label": "Absence requests",
+      "kind": "feature",
+      "applicationRoute": "/people/absences"
+    }
+  ]
+}
