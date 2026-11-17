@@ -1,0 +1,338 @@
+# ERP expansion plan
+
+Status: proposed delivery sequence, 17 November 2026. This is a general execution
+plan; detailed module designs belong in their own domain documentation when
+that module starts. The separate [OpenERP comparison](openerp-gap-analysis.md)
+records the research behind the sequence.
+
+The [base foundations analysis](openerp-base-foundations-analysis.md) records
+the shared capabilities and ownership boundaries behind the first expansion
+step: **ERP Base**, including Parties and shared reference data.
+
+Continue the existing Vite frontend and FastAPI API repositories. Preserve the
+implemented CRM and expand through independently owned modules, adding only
+explicitly selected integrations between them.
+
+Each module has companion backend and frontend workstreams in those respective
+repositories. They develop against agreed public contracts, with their own
+implementation tasks and verification, and integrate continuously.
+
+Every module follows the same required workflow: **ADR → development → testing
+→ deployment → frontend integration and verification**. Complete that cycle
+before starting the next module. This also applies to the CRM extraction step
+and subsequent releases of an existing module.
+
+## Required ADR for each module
+
+This general plan requires a separate ADR to accompany each module. Write that
+ADR when the module's delivery step begins, before its development starts. The
+plan itself is not an ADR and does not establish that those ADRs already exist.
+
+Each module's ADR will focus on extending the backend API: domain
+boundaries, object models, independent migrations, deterministic operations,
+HTTP endpoints and payloads, validation, authorization, compatibility, selected
+business integrations, testing and deployment. Frontend work consumes these
+contracts; detailed screen and interaction design belongs to the companion
+frontend workstream.
+
+New Agents, MCP tools, tool discovery, prompts and agent deployment design are
+deferred to a separate future phase. They are not deliverables of these API ADRs or
+module-completion requirements. Preserve the existing CRM's public consumers
+and behavior during extraction, with regression checks where affected; this
+does not add new Agent or MCP functionality.
+
+## Local-first verification and platform approval
+
+All module development, mutation tests and first deployments run in MetaTables
+local mode. Before migrations or test writes, verify the actual runtime reports
+`local_mode: true`, `dialect: sqlite`, an initialized ready database and the
+expected local DataSource. A loopback URL alone is insufficient. Never fall
+back to hosted discovery when the local runtime is unavailable.
+
+Apply the module's migrations locally, run its API and companion frontend
+locally, and verify their integration before proposing a platform release.
+Keep fixture data local. Record local evidence separately from platform evidence;
+SQLite checks do not establish production-engine behavior.
+
+**Deployment to the platform requires explicit user approval after local
+verification.** Prepare the reviewed changes, migration results, tests and
+release scope before requesting approval. Local commits are permitted; a push,
+release tag, workflow reconciliation or other action that can trigger platform
+deployment is not permitted without that approval. Passing CI is not approval.
+Release automation must enforce this approval gate before publishing deployment
+tags; it must not promote changes merely because they passed tests.
+
+When platform deployment is not approved, finish all authorized local work and
+mark the module locally verified, awaiting approval. Its platform deployment
+and final hosted frontend integration gates remain open. Do not begin the next
+module. The current request authorizes module 1, ERP Base, only; CRM extraction
+remains step 2.
+
+## Starting point
+
+The other chats have already delivered the CRM domain relocation, stored email
+conversations and Lead associations, Campaign workflows, and SDK-control
+localization. Reuse those changes. The relocation chat owns its current
+deployment verification; local checks and a deployed frontend do not by
+themselves establish completion of the API and assistant rollout.
+
+Main Sequence SDK 9.0.40, ms-tau-sdk 3.0.2 and the refreshed
+[platform Agent guidance](../../.agents/skills/mainsequence_platform/agents/code_repository_to_agent/SKILL.md)
+support several domain Agents in one repository. The earlier one-Agent-per-branch
+restriction is superseded. The SDK update and this plan are local changes;
+their verification record is maintained in the API repository's
+`engineering/crm/verification/sdk-upgrade-2026-11-17.md`.
+
+## Rules for every module, from its first implementation
+
+- Each module owns its data models, physical tables, migration provider,
+  revision history and version table. New modules never add their tables or
+  revisions to CRM's migration stream.
+- Each module also owns its services, public contracts, HTTP API adapters, UI,
+  permissions, tests, fixtures, documentation, development guidance,
+  configuration, scripts, jobs and assets.
+- A module works with only its declared prerequisites. Business independence
+  permits a small explicit dependency, such as Sales on Base and Catalog.
+  Optional integrations must not become hidden requirements.
+- Only the owner writes a module's records. Other modules use its public
+  operations or published read contracts. Shared infrastructure contains
+  transport, identity and other technical concerns; shared business records
+  belong to named modules with one owner.
+- Keep build inclusion, server enablement and user authorization separate.
+  Disabling a module must remove its routes, navigation and jobs without
+  erasing its data. This is distinct from uninstalling it.
+- Deterministic application operations are available through the backend API
+  independently of the frontend.
+
+## Delivery order
+
+This is the proposed implementation order, chosen to complete the existing
+customer-to-payment flow before physical operations. Each row is a bounded
+release; it does not promise the full feature depth of an enterprise suite.
+
+The agreed first expansion step is **ERP Base — shared business foundation**.
+Build one independently owned module for people and organizations (Parties),
+operating companies, countries and subdivisions, languages and locale preferences,
+currency definitions and precision, and shared settings/numbering contracts.
+These are internal Base components with Base-owned models and migrations.
+
+After Base completes the full workflow, including deployed frontend integration,
+extract shared contacts and organizations from CRM into those Base models as
+the second step. Preserve identifiers, affiliations, history and public contracts. CRM
+continues to own prospecting, opportunities, follow-ups, conversations and
+Campaign workflows, and consumes shared records through Base's public contracts.
+Base access does not grant access to another module's business records. Reuse
+Main Sequence identity and runtime services, MetaTables and Command Center.
+
+The existing CRM rollout and verification remain prerequisites. Establish module
+registration, explicit dependency checks and the independent migration convention
+as part of the first step. Verify Base without CRM; the second step verifies CRM
+with Base as its declared foundation. Frontend work accompanies both steps from
+their contract design onward.
+
+Every completion gate below is additional to the mandatory five-stage workflow.
+A row is complete only when its backend is deployed, its companion frontend is
+integrated and verified against that deployment, and its stated gate passes.
+
+| Order | Module or enabling step | General approach | Completion gate |
+| --- | --- | --- | --- |
+| 1 | ERP Base — shared business foundation | Establish shared contacts/organizations, operating companies, geography, languages/locales, currencies/precision and common settings/numbering contracts. Build Base-owned models, migrations and object-management APIs, with companion frontend screens. | Base installs and runs without CRM; backend operations and frontend management work together against the agreed contracts. |
+| 2 | CRM extraction and adoption of Base | Migrate CRM's shared identity into the verified Base models, preserving identifiers and history. Adapt CRM services and its frontend to consume Base while retaining CRM-owned business behavior. | Existing records and relationships reconcile; CRM's API and UI checks pass against Base, with one authority for shared identity and compatibility for existing consumers. |
+| 3 | Catalog | Establish independently owned products/services and units used by commercial modules. | Catalog works with its declared foundations and its own migration history. |
+| 4 | Sales | Build quotations and orders independently, then add the optional CRM-to-Sales integration. | Sales works without CRM; with the integration enabled, an opportunity can produce a linked quotation/order. |
+| 5 | Finance | Add the invoicing/payment flow and decide the initial accounting boundary. Establish the financial record authority before linking Sales. Expand accounting depth in later Finance releases. | Order, invoice and payment can be traced and reconciled; independently entered Finance records also work. |
+| 6 | Projects and services | Introduce delivery projects and service work independently, then connect sold services and billable delivery. | A service order can progress through delivery to billing without turning CRM follow-up Tasks into project tasks. |
+| 7 | People | Introduce employee and workforce records separately from platform users. Connect Projects and Finance only through selected integrations. | Employee operations work independently; authorized staffing/time/expense handoffs are verified where included. |
+| 8 | Collaboration | Extend existing record conversations into a reusable collaboration module. Migrate only deliberately shared behavior; retain CRM email provenance and audience rules. | Collaboration works on its own records and can attach to authorized domain records without widening their access. |
+| 9 | Marketing | Build delivery, audience and measurement capabilities alongside existing CRM Campaigns; integrate them explicitly. | A bounded campaign can move from audience to delivery outcome and a linked CRM follow-up without duplicating the existing task graph. |
+| 10 | Inventory — Supply chain, part 1 | Establish stock records and movements, then add Sales fulfillment and Finance valuation integrations. | Stock receipts, movements and deliveries reconcile; the module works without Sales. |
+| 11 | Purchasing — Supply chain, part 2 | Establish supplier purchasing independently, then connect Inventory receipts and Finance bills. | A purchase can be traced through receipt and supplier billing; purchasing services does not require Inventory. |
+| 12 | Manufacturing | Build production on declared Catalog/Inventory prerequisites, then connect Purchasing and Finance where selected. | A bounded production flow reconciles components, finished goods and its financial handoff. |
+| 13 | Website and commerce | Add public acquisition and customer self-service first, then commerce through existing Catalog, Sales and Finance contracts. Physical-product commerce also requires Inventory integration. | Public/portal access is distinct from internal access; a checkout creates one traceable order and payment outcome. |
+| 14 | Reporting and automation | Consolidate cross-module reporting and operational automation using the contracts established in earlier releases. | Reports reconcile to source records; authorized workflows expose progress, failures and safe recovery. |
+
+Reporting, audit, operational visibility, notifications and documented recovery
+start with each module. Step 14 adds the independent cross-module product.
+Likewise, existing CRM collaboration and Campaigns remain useful before steps
+8 and 9. Payroll, subscriptions, advanced manufacturing, enterprise finance and
+other deeper capabilities become later releases of their owning modules.
+
+## Backend and frontend responsibilities
+
+| Workstream | Owns | Boundary |
+| --- | --- | --- |
+| Backend — existing API repository | Persistent object models, migrations, reference-data seeding, create/read/update/archive/merge operations where applicable, relationships, validation, permissions, concurrency, audit and HTTP API contracts. | Authoritative business operations work without a browser. Only the owning backend writes its records. |
+| Frontend — existing Vite repository | Navigation, resource lists/details, forms, pickers, user workflows, drafts and loading/error/conflict feedback, localization, accessibility, responsive layout and end-user guidance. | Uses backend contracts and returned capabilities. Client validation improves feedback; the backend enforces rules and authorization. Frontend types and view state do not become persistence models or migrations. |
+| Joint contract and integration work | Request/response schemas, stable identifiers, actions, capabilities, errors, pagination/filtering, version semantics and compatibility expectations. | Agree these before implementation, develop both sides alongside one another, and verify against the real API before completion. Contract fixtures enable independent frontend progress but do not establish live integration. |
+
+For example, Base's backend owns supported language/currency records and stored
+preferences; its frontend owns selection controls, translated labels and display
+formatting using those contracts. Financial precision remains backend-enforced.
+CRM's frontend can continue presenting contacts while shared identity operations
+are handled by Base and opportunity operations remain in CRM.
+
+Give each workstream its own tasks, tests and release evidence. Release compatible
+backend contracts and migrations before the frontend version that requires them;
+coordinate the changeover without requiring identical repository commits.
+
+## Independent data and migrations
+
+Use this ownership pattern in the appropriate repository. Storage models,
+migration providers and HTTP API adapters belong to the API repository. The
+frontend's corresponding `src/erp/<module>/` holds its UI, API client and view
+types; its tests, documentation and assets remain frontend-owned.
+
+| Material | Domain-owned location |
+| --- | --- |
+| Business code and data models | `src/erp/<module>/`, including `models/` and storage models such as `metatables/` |
+| Migration provider, registry and revisions | `src/erp/<module>/migrations/` |
+| HTTP API adapters | `api/erp/<module>/` |
+| Instructions and development skills | `.agents/domains/<module>/`, `.agents/skills/domains/<module>/` |
+| Tests, including migrations and API behavior | `tests/erp/<module>/` |
+| User/API and maintainer documentation | `docs/<module>/`, `engineering/<module>/`; frontend guide configuration under `documentation/<module>/` |
+| Configuration, scripts, jobs and assets | Corresponding `config/`, `scripts/`, `jobs/`, `assets/` paths under `erp/<module>/` |
+
+Each migration provider explicitly registers only its module's storage models,
+uses its own SQLAlchemy metadata and a uniquely named Alembic version table, and
+records only its own revisions. Sharing a physical database is permitted;
+sharing one global migration history is not.
+
+Base follows this same pattern under `src/erp/base/` and
+`src/erp/base/migrations/`. Parties, operating companies and reference data are
+components of that module. CRM, Catalog, Sales and Finance each retain their own
+providers; depending on Base never places their domain tables in Base's history.
+
+CRM's existing history is already CRM-owned but remains physically under
+`src/crm/migrations/` for compatibility. Preparation for step 1 should move its
+authored files under the domain while preserving its provider identity, applied
+revisions, physical table identities and any required import facade. Do not
+regenerate, renumber or reapply the existing history as a new initial migration.
+
+The Base module introduces its own migration history. Existing applied
+CRM revisions remain CRM-owned; coordinate additive migration and data mapping
+steps through the respective owners to establish one authoritative shared
+identity. Verify preserved CRM links and behavior before switching ownership.
+
+An integration owns its own link/execution records and migration stream if it
+needs persistence, under `src/erp/integrations/<integration>/`. It must not
+alter both modules' tables from a third provider. Changes to a module's table
+belong to that module's migrations.
+
+Run only the selected providers and their declared prerequisites, in dependency
+order, through deployment migration Jobs before dependent resources activate.
+A shared coordinator may order the Jobs/providers; it owns no domain schema.
+Verify fresh installation, upgrade from existing data, repeat execution, and
+module absence. Preserve data when a module is disabled. Use additive schema
+changes so a failed rollout does not break the still-serving release.
+
+## Business API integrations
+
+Introduce a connection only after both modules work independently. Start with
+CRM–Sales, Sales–Finance and Sales–Projects; later add Purchasing–Inventory,
+Inventory–Finance, Manufacturing–Inventory and Commerce–Sales.
+
+For each connection identify the source record, owning command, result link,
+permissions and recovery path. An uncertain response requires reconciliation;
+it must not blindly create another order, invoice or payment. Existing CRM
+commands do not promise global idempotency or replay.
+
+These integrations invoke the owning modules' deterministic services and public
+API contracts. Agent orchestration and MCP exposure will have separate future
+ADRs when that work enters scope.
+
+## Required module deployment guideline
+
+Agreed on 17 November 2026. Apply this convention to every module as it is
+introduced. The guideline is adopted; workflow changes and release automation
+still require implementation and verification.
+
+1. **One deployment workflow per module in each relevant repository.** Keep
+   backend declarations in the API repository and frontend declarations in the
+   frontend repository. Preserve the existing CRM workflow filenames and
+   resource identities; add separate files for Base and subsequent modules.
+   This replaces the earlier repository-wide single-workflow convention.
+   Update affected maintainer instructions when implementing the convention.
+2. **Release each module through its own immutable Git tag.** Use
+   `v<major>.<minor>.<patch>-<module>`, such as `v1.2.3-crm` or `v1.0.0-sales`.
+   Configure `spec.automatic_redeployment.tag_regex` on every represented
+   resource in the module's connected execution group, including migration
+   Jobs. For CRM, the matching pattern is
+   `^v[0-9]+[.][0-9]+[.][0-9]+-crm$`. Align the current CRM API, migration Job
+   and existing assistant policies; this adds no new Agent functionality.
+   Ordinary branch pushes must not trigger normal redeployment of tag-gated
+   modules. Tags are repository release events, not container labels.
+3. **Keep migrations within their owning module.** Each workflow runs its own
+   migration provider before activating its dependent API. Preserve separate
+   model ownership, revision histories and version tables. A shared global
+   migration step must not force unrelated modules into one deployment group.
+4. **CI selects, tests and tags only affected modules.** Maintain an explicit
+   mapping of module paths, shared build inputs and dependencies. Compare with
+   each module's last successfully deployed revision, including all intervening
+   changes. Classify changed and deleted paths before tagging; unresolved
+   ownership stops release selection. Test affected modules and consumers,
+   serialize releases per module and Environment, require explicit user approval
+   for platform deployment, and only then push each tag separately.
+   Record the resulting deployment outcome; creating a tag does not complete
+   the release.
+5. **Coordinate shared dependencies explicitly.** Shared libraries, lockfiles,
+   build settings and frontend shell changes include their affected consumers.
+   A compatible Base service change can release Base alone after consumer
+   compatibility checks; changed Base code embedded in another module's artifact
+   requires releasing that consumer. Verify prerequisite schema/API versions
+   before releasing dependents. Workflow `needs` is local to its file, so use
+   release coordination for cross-file and cross-repository dependencies.
+6. **Release the companion frontend independently.** It has its own tested
+   commit, version and tag in the frontend repository. Verify the required API
+   deployment first, then release and verify the compatible frontend. Record
+   both versions together; their version numbers need not match. An unchanged,
+   compatible frontend does not need a release for every backend change.
+7. **Define an actual build and deployment boundary.** Each module's API ADR
+   identifies its backend deployment unit and dependencies; its frontend
+   workstream defines its own build artifact. One API process or one frontend
+   bundle remains one release unit. Module tags alone cannot prevent rebuilding
+   a combined application. Independent frontend releases require separate build
+   roots and Static Site resources; verify the platform's backend image-build
+   scope before claiming that builds are isolated.
+8. **Verify selection and deployment before completing the module.** Validate
+   complete workflow declarations through the platform. Prove that a module
+   tag selects only its intended group, unrelated active revisions remain
+   unchanged, migration failure blocks its dependent API, and prerequisite and
+   frontend compatibility checks succeed. Observe build activity separately
+   from deployment activity.
+
+The [selective deployment analysis](module-selective-deployment-analysis.md)
+contains the supporting platform evidence, examples and implementation checks.
+Detailed deployment design belongs to each module's API ADR and companion
+frontend workstream; the five-stage delivery workflow below remains mandatory.
+
+## Required workflow for every module
+
+Apply these five stages in order to every delivery-table row. Repeat the cycle
+for each later bounded release of a module. Detailed decisions and evidence
+belong in that module's engineering documentation.
+
+| Stage | Required work | Completion evidence |
+| --- | --- | --- |
+| 1. ADR — Architecture Decision Record | Create the module's own API-extension ADR before development: scope, decisions and rationale, dependencies, model/migration ownership, object-management operations, HTTP contracts, validation/permissions, selected business integrations, compatibility and acceptance criteria. | The module is accompanied by a written ADR defining backend implementation direction and the API contract consumed by the frontend. Agent and MCP design remain deferred. |
+| 2. Development | Implement backend models, migrations, deterministic object management and HTTP API contracts. Develop the companion frontend alongside it against those contracts. Include selected business integrations and documentation. | Backend and frontend implementations are ready for verification, with each module retaining its own records and migrations. |
+| 3. Testing | Verify fresh installation and upgrades, business rules, permissions, contracts, backend-only use, frontend behavior and selected integrations in confirmed MetaTables local mode. Exercise migration reconciliation, concurrency and recovery where relevant; check existing behavior is preserved. | Local checks and end-to-end scenarios pass, with separate backend, frontend and migration evidence. |
+| 4. Deployment | Perform the first deployment locally against MetaTables local SQLite. Prepare release evidence and obtain explicit user approval before any platform deployment or triggering push/tag. After approval, run the module's migration Jobs and deploy through its own workflow and release tag; verify exact revisions, active schema and live operations. | Local deployment passes first. Platform deployment is either explicitly awaiting approval or approved and verified; record approval, tags, revisions and migration results. |
+| 5. Frontend integration and verification | Verify the companion frontend against the locally running API first. After platform approval and backend readiness, release its compatible build through its frontend workflow and tag, and verify real user workflows, permissions, loading/error states and selected handoffs. | Local integration evidence is recorded separately. Module completion requires approved platform deployment and verified hosted frontend/backend integration. |
+
+Frontend design and development use the API ADR's contracts and continue alongside
+backend work in stages 2–3. Frontend design decisions stay in frontend-owned
+documentation. Stage 5 is the final deployed integration gate; it does not
+postpone all frontend work until the backend is finished. Contract fixtures and
+local browser checks support development, while completion requires verification
+against the actual deployment.
+
+Record the current stage, ADR link, backend/frontend revisions and verification
+evidence in the module's engineering documentation. A failed stage returns work
+to the owning workstream; repeat the affected checks and deployment before
+closing the stage. A backend-only deployment or an unfinished frontend leaves
+the module incomplete. Do not start the next module while a required stage or
+acceptance criterion remains open.
+
+Complete all five stages for Base before beginning CRM extraction, then complete
+them for CRM extraction before Catalog. Continue with Sales and every remaining
+module in the table, finishing the same cycle each time.

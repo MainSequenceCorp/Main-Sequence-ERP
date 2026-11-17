@@ -1,5 +1,12 @@
 # Repository instructions
 
+Module development, mutation tests and first deployments must use verified
+MetaTables local mode (ready SQLite runtime and expected local DataSource).
+Platform deployment requires explicit user approval after local verification.
+Do not push commits/tags or reconcile workflows that can deploy before approval.
+Local commits do not authorize deployment. Follow the module sequence and gates
+in [the ERP expansion plan](engineering/architecture/erp-expansion-plan.md).
+
 Maintain each business domain independently. CRM work in `src/erp/crm/`,
 `api/erp/crm/`, `src/agents/crm/`, `api/agents/crm/`, `tests/erp/crm/`,
 `docs/crm/`, `documentation/crm/`, `engineering/crm/`, `scripts/erp/crm/`,

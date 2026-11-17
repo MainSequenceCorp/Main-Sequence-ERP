@@ -1,4 +1,33 @@
 # Engineering
 
+See the [ERP expansion plan](architecture/erp-expansion-plan.md) for the ordered
+delivery sequence, independent module/migration rules and mandatory workflow:
+ADR, development, testing, deployment, then frontend integration and verification
+before the next module. The
+[OpenERP gap analysis](architecture/openerp-gap-analysis.md) records the source
+comparison and high-level interactions separately.
+
+Development, tests and first deployments use verified MetaTables local SQLite.
+Platform deployment, including any triggering push or release tag, requires
+explicit user approval after local evidence is ready. See the plan's
+[local-first approval rule](architecture/erp-expansion-plan.md#local-first-verification-and-platform-approval).
+
+The plan requires a separate ADR for each module, to be written before its
+development starts. Each ADR will focus on backend API extensions and contracts
+for the companion frontend. New Agent and MCP work is deferred.
+
+The [OpenERP base foundations analysis](architecture/openerp-base-foundations-analysis.md)
+maps shared business data and runtime capabilities to their proposed owners and
+future introduction points, starting with ERP Base, which includes Parties.
+
+The plan's [required module deployment guideline](architecture/erp-expansion-plan.md#required-module-deployment-guideline)
+sets one workflow per module in each relevant repository, module-specific Git
+release tags, matching migration-job policies, affected-module CI selection and
+separate compatible backend/frontend releases. Shared dependencies and actual
+build boundaries determine which consumers also need a release. This convention
+is agreed; its automation has not yet been implemented.
+The [selective deployment analysis](architecture/module-selective-deployment-analysis.md)
+provides the supporting evidence and implementation checks.
+
 See the [CRM maintainer guide](crm/README.md) and
 [CRM restructuring plan](crm/architecture/restructuring-plan.md).
