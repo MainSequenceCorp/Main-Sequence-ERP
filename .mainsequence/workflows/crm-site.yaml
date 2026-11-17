@@ -13,7 +13,7 @@ resources:
       navigation_link:
         label: Main Sequence CRM
         icon_key: app-window
-        icon_mask_path: assets/erp/crm/assets/erp/crm/public/crm-people-icon-512.png
+        icon_mask_path: assets/erp/crm/public/crm-people-icon-512.png
         is_enabled: true
         audiences:
           organization_wide: false

@@ -8,13 +8,15 @@ Both working trees were backed up before moving files. Fetched remote changes
 were reconciled with existing local work, including localization. API business
 source matches the current remote after mechanical import/path rebasing. Frontend
 business source retains the pre-existing localization work. SDK dependencies
-were restored to the repository's existing lockfile; no dependency update was authored.
+were restored to the repository's existing lockfile. The API then received the
+user-approved MetaTables 0.1.67 upgrade to consume the current `namespaces`
+contract directly, preserving the existing tables and migration history.
 
 | Check | Local evidence |
 | --- | --- |
 | File inventory | Every original file has an existing destination; no missing content paths |
 | Maintainer/project-skill links | All local Markdown targets resolve in both repositories |
-| API suite | 421 passed using disposable SQLite/PostgreSQL; no skipped tests |
+| API suite | 423 passed with MetaTables 0.1.67 using disposable SQLite/PostgreSQL; no skipped tests |
 | API documentation | Strict MkDocs build passed; mounted-route documentation tests passed |
 | Frontend cases | 32 passed with Node 24; test discovery points to CRM-owned suites |
 | Frontend build | TypeScript, Vite and Docusaurus passed; app and `dist/docs/` produced |
