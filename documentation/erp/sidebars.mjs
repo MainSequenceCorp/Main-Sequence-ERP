@@ -14,7 +14,8 @@ import marketing from "../marketing/sidebars.mjs";
 const projection=JSON.parse(readFileSync(new URL("./navigation.json",import.meta.url),"utf8"));
 import purchasing from '../purchasing/sidebars.mjs';
 import manufacturing from '../manufacturing/sidebars.mjs';
-const sources={manufacturing,crm,base,catalog,sales,finance,projects,people,collaboration,marketing,inventory,purchasing};
+import commerce from '../commerce/sidebars.mjs';
+const sources={commerce,manufacturing,crm,base,catalog,sales,finance,projects,people,collaboration,marketing,inventory,purchasing};
 const prefix=(item,source)=>({
   ...item,
   ...(item.type==="doc"?{id:`${source}/${item.id}`}:{ }),

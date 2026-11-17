@@ -96,6 +96,13 @@
         "pages": "all"
       },
       {
+        "id": "commerce",
+        "label": "Website and commerce",
+        "source": "commerce",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",

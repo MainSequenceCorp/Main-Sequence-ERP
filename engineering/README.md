@@ -47,3 +47,5 @@ Step 3 has a [Catalog frontend guide](catalog/README.md) and verification record
 - [Purchasing local delivery](purchasing/README.md): supplier orders, full receipt and vendor-bill trace.
 
 - [Manufacturing local delivery](manufacturing/README.md): recipes, ordered work and atomic full-batch stock/Finance trace.
+
+- [Website and commerce local delivery](commerce/README.md): publication, scoped customer portal, service checkout and recorded payment trace.

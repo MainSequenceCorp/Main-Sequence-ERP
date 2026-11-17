@@ -68,6 +68,11 @@
   - [Manufacturing](manufacturing/index.md)
     - [Bills of materials](manufacturing/boms/index.md)
     - [Production orders](manufacturing/orders/index.md)
+  - [Website and commerce](commerce/index.md)
+    - [Websites](commerce/sites/index.md)
+    - [Service offers](commerce/offers/index.md)
+    - [Portal access](commerce/grants/index.md)
+    - [Checkouts](commerce/checkouts/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

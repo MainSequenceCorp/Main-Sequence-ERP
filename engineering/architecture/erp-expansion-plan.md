@@ -45,8 +45,12 @@ receipts and Finance-owned vendor bills, with companion screens and two guides. 
 guides verified. Step 12 (Manufacturing) is now locally verified: recipes, sequential
 work, full-batch component/output stock and optional Finance valuation, with its own
 models/migrations and companion screens/three guides. Its [evidence](../manufacturing/README.md)
-records 550 passing ERP tests and all 73 built guides verified. Website and commerce
-is next in the authorized local sequence.
+records 550 passing ERP tests and all 73 built guides verified. Step 13 (Website and
+commerce) is now locally verified: published services, scoped portal access, one traceable
+Sales checkout and Finance-recorded payment outcome, with its own models/migrations and
+five guides in the shared artifact. Its [evidence](../commerce/README.md) records 557 ERP
+checks passing across the full run and an identity-outage rerun, plus all 78 built guides.
+Reporting and automation is next in the authorized local sequence.
 
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
 the shared capabilities and ownership boundaries behind the first expansion
@@ -124,7 +128,7 @@ Every documentation page must retain the same left navigation, in this order:
 1. **General**, starting with **Overview**, for application-wide guidance.
 2. **Modules**, with each module's overview and feature guides grouped beneath
    its user-facing name. The current order is **CRM, Business Directory,
-   Catalog, Sales, Finance, Projects and services, People, Collaboration, Marketing, Inventory, Purchasing, Manufacturing, Settings**. Add future modules to this shared group in the agreed
+   Catalog, Sales, Finance, Projects and services, People, Collaboration, Marketing, Inventory, Purchasing, Manufacturing, Website and commerce, Settings**. Add future modules to this shared group in the agreed
    application navigation order.
 
 Users must be able to reach another module's guide from any documentation page

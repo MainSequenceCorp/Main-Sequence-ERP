@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Website and commerce",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "sites",
+      "label": "Websites",
+      "kind": "feature",
+      "applicationRoute": "/commerce/sites"
+    },
+    {
+      "id": "offers",
+      "label": "Service offers",
+      "kind": "feature",
+      "applicationRoute": "/commerce/offers"
+    },
+    {
+      "id": "grants",
+      "label": "Portal access",
+      "kind": "feature",
+      "applicationRoute": "/commerce/grants"
+    },
+    {
+      "id": "checkouts",
+      "label": "Checkouts",
+      "kind": "feature",
+      "applicationRoute": "/commerce/checkouts"
+    }
+  ]
+}

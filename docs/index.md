@@ -68,3 +68,5 @@ relationships or settings.
 - [Purchasing](purchasing/index.md): supplier orders, full receipts and linked supplier bills.
 
 - [Manufacturing](manufacturing/index.md): recipes, component reservations and full-batch production.
+
+- [Website and commerce](commerce/index.md): published services, customer portal access and traceable checkouts.

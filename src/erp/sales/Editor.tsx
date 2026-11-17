@@ -35,6 +35,7 @@ export function Editor({api,uid,canWrite,navigate}:{api:SalesApi;uid:string;canW
  {!linkCrm&&!locked&&<Button onClick={()=>setLinkCrm(true)}>Link CRM opportunity</Button>}
  {linkCrm&&<Field label="CRM opportunity" disabled={locked}><Reference api={api} resource="opportunities" label="CRM opportunity" value={draft.crm_deal_uid} selectedLabel={String(record?.crm_deal_name??"")} onChange={value=>change({crm_deal_uid:value})} optional/></Field>}
  {record?.crm_deal_uid&&<Button onClick={()=>navigate(`/deals/${record.crm_deal_uid}`)}>Open CRM opportunity</Button>}
+ {record&&Object.keys(record.downstream as Record<string,boolean>??{}).filter(key=>key.startsWith('commerce:')).map(key=><Button key={key} onClick={()=>navigate(`/commerce/checkouts/${key.slice(9)}`)}>Open customer checkout</Button>)}
  <h3>Order lines</h3><p>Prices and amounts exclude tax. Quantities use each item's default unit. Save to calculate the net amount.</p>
  {draft.lines.map((line,index)=><ApplicationCard key={index} header={<h3>Line {index+1}</h3>}><ApplicationPageStack>
  <Field label={`Item ${index+1}`} required disabled={locked}><Reference api={api} resource="items" label={`Item ${index+1}`} value={line.item_uid} selectedLabel={line.snapshot?.item_name} onChange={value=>lineChange(index,{item_uid:value})}/></Field>

@@ -8,6 +8,7 @@ import "@dev-mainsequence/command-center-ai/styles.css";
 import "./erp/crm/styles.css";
 import "./erp/base/styles.css";
 import App from "./app/App";
+import Storefront from "./erp/commerce/Storefront";
 import { CrmLocalizationProvider } from "./platform/localization/LocalizationProvider";
 import { applyCrmLocale } from "./platform/localization/localization";
 
@@ -15,6 +16,6 @@ applyCrmLocale("en");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <CrmLocalizationProvider><App /></CrmLocalizationProvider>
+    <CrmLocalizationProvider>{window.location.pathname.startsWith("/shop/") ? <Storefront /> : <App />}</CrmLocalizationProvider>
   </StrictMode>,
 );
