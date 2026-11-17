@@ -61,3 +61,5 @@ access. Use the module guides below **Modules** for help with particular records
 relationships or settings.
 
 - [Collaboration](collaboration/index.md): coordinate shared work and project conversations with explicit audiences.
+
+- [Marketing](marketing/index.md): review subscriptions, capture mailing previews locally and inspect simulated outcomes.

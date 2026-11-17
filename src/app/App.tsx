@@ -1,3 +1,6 @@
+import {MarketingApi, ROOT as MARKETING_ROOT} from "../erp/marketing/api";
+import {MarketingWorkspace} from "../erp/marketing/Workspace";
+import {buildMarketingApplication} from "../erp/marketing/navigation";
 import {CollaborationApi, ROOT as COLLABORATION_ROOT} from "../erp/collaboration/api";
 import {CollaborationWorkspace} from "../erp/collaboration/Workspace";
 import {buildCollaborationApplication} from "../erp/collaboration/navigation";
@@ -56,6 +59,8 @@ const platformParentOrigin = (import.meta.env.VITE_COMMAND_CENTER_ORIGIN as stri
 const parentOrigin = platformParentOrigin ?? (import.meta.env.VITE_COMMAND_CENTER_PARENT_ORIGIN as string | undefined);
 const allowLoopbackParent = Boolean(platformParentOrigin) || import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOOPBACK_PARENT === "true";
 const releaseUid = import.meta.env.VITE_CRM_FASTAPI_RELEASE_UID as string | undefined;
+const marketingReleaseUid = import.meta.env.VITE_MARKETING_FASTAPI_RELEASE_UID as string | undefined;
+const marketingIncluded = import.meta.env.VITE_MARKETING_ENABLED !== "false";
 const collaborationReleaseUid = import.meta.env.VITE_COLLABORATION_FASTAPI_RELEASE_UID as string | undefined;
 const collaborationIncluded = import.meta.env.VITE_COLLABORATION_ENABLED !== "false";
 const peopleReleaseUid = import.meta.env.VITE_PEOPLE_FASTAPI_RELEASE_UID as string | undefined;
@@ -119,6 +124,9 @@ function theme(context: StaticSiteIframeContext) {
 export default function App() {
   const { path, location, navigate } = usePath();
   const inDirectory = path === "/directory" || path.startsWith("/directory/");
+  const inMarketing = path === "/marketing" || path.startsWith("/marketing/");
+  const marketingEnabled = marketingIncluded && (localDevelopment || !!marketingReleaseUid);
+  const [marketing,setMarketing] = useState<{api:MarketingApi;capabilities:string[];crmEnabled:boolean;captureAvailable:boolean}|null>(null);
   const inCollaboration = path === "/collaboration" || path.startsWith("/collaboration/");
   const collaborationEnabled = collaborationIncluded && (localDevelopment || !!collaborationReleaseUid);
   const [collaboration,setCollaboration] = useState<{api:CollaborationApi;capabilities:string[];projectsEnabled:boolean}|null>(null);
@@ -137,10 +145,10 @@ export default function App() {
   const inCatalog = path === "/catalog" || path.startsWith("/catalog/");
   const catalogEnabled = catalogIncluded && (localDevelopment || !!catalogReleaseUid);
   const directoryEnabled = localDevelopment || !!directoryReleaseUid;
-  const activeNavigationId = inCollaboration ? "collaboration" : inPeople ? "people" : inProjects ? "projects" : inFinance ? "finance" : inSales ? "sales" : inCatalog ? "catalog" : inDirectory ? baseNavigationId(path) : "crm";
-  const moduleName = inCollaboration ? "Collaboration" : inPeople ? "People" : inProjects ? "Projects and services" : inFinance ? "Finance" : inSales ? "Sales" : inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Settings" : "Business Directory") : "CRM";
+  const activeNavigationId = inMarketing ? "marketing" : inCollaboration ? "collaboration" : inPeople ? "people" : inProjects ? "projects" : inFinance ? "finance" : inSales ? "sales" : inCatalog ? "catalog" : inDirectory ? baseNavigationId(path) : "crm";
+  const moduleName = inMarketing ? "Marketing" : inCollaboration ? "Collaboration" : inPeople ? "People" : inProjects ? "Projects and services" : inFinance ? "Finance" : inSales ? "Sales" : inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Settings" : "Business Directory") : "CRM";
   const activeRelease = useRef<string | undefined>(undefined);
-  activeRelease.current = inCollaboration ? collaborationReleaseUid : inPeople ? peopleReleaseUid : inProjects ? projectsReleaseUid : inFinance ? financeReleaseUid : inSales ? salesReleaseUid : inCatalog ? catalogReleaseUid : inDirectory ? directoryReleaseUid : releaseUid;
+  activeRelease.current = inMarketing ? marketingReleaseUid : inCollaboration ? collaborationReleaseUid : inPeople ? peopleReleaseUid : inProjects ? projectsReleaseUid : inFinance ? financeReleaseUid : inSales ? salesReleaseUid : inCatalog ? catalogReleaseUid : inDirectory ? directoryReleaseUid : releaseUid;
   const [catalog, setCatalog] = useState<{ api: CatalogApi; resources: CatalogResourceInfo[] } | null>(null);
   const [directory, setDirectory] = useState<{ api: BaseApi; crmApi?: BaseApi; resources: ResourceInfo[] } | null>(null);
   const [context, setContext] = useState<StaticSiteIframeContext | null>(null);
@@ -161,7 +169,7 @@ export default function App() {
   const blockSession = (message: string) => {
     blockedRef.current = true;
     startupAbortRef.current?.abort();
-    setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setCollaboration(null); setApplicationReady(false);
+    setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setCollaboration(null); setMarketing(null); setApplicationReady(false);
     setGate("transport");
     setError(message);
   };
@@ -188,7 +196,7 @@ export default function App() {
           principalRef.current = next.userUid;
           blockedRef.current = false;
           startupAbortRef.current?.abort();
-          setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setCollaboration(null); setApplicationReady(false);
+          setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setCollaboration(null); setMarketing(null); setApplicationReady(false);
           setEpoch(value => value + 1);
         }
         setContext(next);
@@ -214,7 +222,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (inDirectory || inCatalog || inSales || inFinance || inProjects || inPeople || inCollaboration) return;
+    if (inDirectory || inCatalog || inSales || inFinance || inProjects || inPeople || inCollaboration || inMarketing) return;
     if (!localDevelopment && (!context || !iframeRef.current)) return;
     if (!localDevelopment && !releaseUid) { setReady(null); setError("CRM has not been connected to this site."); return; }
     const controller = new AbortController();
@@ -269,7 +277,7 @@ export default function App() {
       controller.abort();
       if (startupAbortRef.current === controller) startupAbortRef.current = null;
     };
-  }, [context?.userUid, epoch, attempt, inDirectory, inCatalog, inSales, inFinance, inProjects, inPeople, inCollaboration]);
+  }, [context?.userUid, epoch, attempt, inDirectory, inCatalog, inSales, inFinance, inProjects, inPeople, inCollaboration, inMarketing]);
 
   useEffect(() => {
     if (!inDirectory) return;
@@ -369,6 +377,15 @@ export default function App() {
     void(async()=>{try{setGate("readiness");const metadata=await api.request<{capabilities:string[];projects_enabled:boolean}>({path:`${COLLABORATION_ROOT}/ready/`,signal:controller.signal});if(!controller.signal.aborted&&!blockedRef.current){setCollaboration({api,capabilities:metadata.capabilities,projectsEnabled:metadata.projects_enabled});setGate("ready");setApplicationReady(true);}}catch(cause){if(!controller.signal.aborted&&!blockedRef.current)setError(cause instanceof Error?cause.message:"Collaboration is unavailable.");}})();
     return()=>{controller.abort();if(startupAbortRef.current===controller)startupAbortRef.current=null;};
   },[context?.userUid,epoch,attempt,inCollaboration,collaborationEnabled]);
+  useEffect(() => {
+    if (!inMarketing || !localDevelopment && (!context || !iframeRef.current)) return;
+    setMarketing(null);setGate("transport");setError(null);
+    if(!marketingEnabled){setError("Marketing has not been connected to this site.");return;}
+    const controller=new AbortController();startupAbortRef.current=controller;blockedRef.current=false;
+    const api=new MarketingApi((url,init)=>localDevelopment ? fetch(url,{...init,credentials:"same-origin",redirect:"error"}) : iframeRef.current!.fetchFastApi({resourceReleaseUid:marketingReleaseUid!,path:url,retry:false},init));
+    void(async()=>{try{setGate("readiness");const metadata=await api.request<{capabilities:string[];crm_enabled:boolean;capture_available:boolean}>({path:`${MARKETING_ROOT}/ready/`,signal:controller.signal});if(!controller.signal.aborted&&!blockedRef.current){setMarketing({api,capabilities:metadata.capabilities,crmEnabled:metadata.crm_enabled,captureAvailable:metadata.capture_available});setGate("ready");setApplicationReady(true);}}catch(cause){if(!controller.signal.aborted&&!blockedRef.current)setError(cause instanceof Error?cause.message:"Marketing is unavailable.");}})();
+    return()=>{controller.abort();if(startupAbortRef.current===controller)startupAbortRef.current=null;};
+  },[context?.userUid,epoch,attempt,inMarketing,marketingEnabled]);
 
   useEffect(() => {
     if (ready && path.startsWith("/solution-selling") && !ready.bootstrap.modules?.solution_selling) navigate("/contacts");
@@ -420,14 +437,15 @@ export default function App() {
     ...(campaignsEnabled ? buildCampaignsApplication().subApplications : []),
     ...(googleWorkspaceEnabled ? buildGoogleWorkspaceApplication().subApplications : []),
   ] };
-  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication()] : []), ...(catalogEnabled ? [buildCatalogApplication()] : []), ...(salesEnabled ? [buildSalesApplication()] : []), ...(financeEnabled ? [buildFinanceApplication()] : []), ...(projectsEnabled ? [buildProjectsApplication()] : []), ...(peopleEnabled ? [buildPeopleApplication()] : []), ...(collaborationEnabled ? [buildCollaborationApplication()] : []), ...(directoryEnabled ? [buildAdministrationApplication()] : [])];
+  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication()] : []), ...(catalogEnabled ? [buildCatalogApplication()] : []), ...(salesEnabled ? [buildSalesApplication()] : []), ...(financeEnabled ? [buildFinanceApplication()] : []), ...(projectsEnabled ? [buildProjectsApplication()] : []), ...(peopleEnabled ? [buildPeopleApplication()] : []), ...(collaborationEnabled ? [buildCollaborationApplication()] : []), ...(marketingEnabled ? [buildMarketingApplication()] : []), ...(directoryEnabled ? [buildAdministrationApplication()] : [])];
   const visibleDestinationIds = new Set(application.subApplications.flatMap(section => section.destinations.map(destination => destination.id)));
   const { activeDestinationId, routeParts } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, googleWorkspaceEnabled, campaignsEnabled);
   const directoryResource = directory?.resources.find(item => item.key === path.split("/")[2])?.key ?? "parties";
   const catalogResource = catalog?.resources.find(item => item.key === path.split("/")[2])?.key ?? "items";
-  const selectedDestination = inCollaboration ? `collaboration.${path.split("/")[2] === "projects" ? "projects" : "shared"}` : inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
+  const selectedDestination = inMarketing ? `marketing.${path.split("/")[2] === "subscribers" ? "subscribers" : "mailings"}` : inCollaboration ? `collaboration.${path.split("/")[2] === "projects" ? "projects" : "shared"}` : inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
   if (!applicationReady) return status;
-  if (inCollaboration ? !collaboration : inPeople ? !people : inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
+  if (inMarketing ? !marketing : inCollaboration ? !collaboration : inPeople ? !people : inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
+  if (inMarketing && marketing) return shell(applications, selectedDestination, <MarketingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={marketing.api} capabilities={marketing.capabilities} crmEnabled={marketing.crmEnabled} captureAvailable={marketing.captureAvailable} path={path} navigate={navigate} />);
   if (inCollaboration && collaboration) return shell(applications, selectedDestination, <CollaborationWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={collaboration.api} capabilities={collaboration.capabilities} projectsEnabled={collaboration.projectsEnabled} path={path} navigate={navigate} />);
   if (inPeople && people) return shell(applications, selectedDestination, <PeopleWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={people.api} capabilities={people.capabilities} projectsEnabled={people.projectsEnabled} actorUid={people.actorUid} path={path} navigate={navigate} />);
   if (inProjects && projects) return shell(applications, selectedDestination, <ProjectsWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={projects.api} capabilities={projects.capabilities} salesEnabled={projects.salesEnabled} financeEnabled={projects.financeEnabled} path={path} navigate={navigate} />);

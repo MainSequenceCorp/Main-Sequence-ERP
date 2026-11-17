@@ -97,3 +97,8 @@ The existing shared-module navigation check and both Base and Catalog Help
 round-trip checks also passed against the local app and built artifact. These
 checks saved no records. This verifies local behavior only; no hosted deployment,
 workflow reconciliation, push or release tag was performed.
+
+Marketing now contributes Mailings and Subscribers to the same navigation/artifact.
+Its independently gated transport and three guides retain General/Modules ordering.
+The 63-guide browser run and existing submenu/history/mobile checks pass; backend
+release remains separate and unapproved. See ../marketing/README.md for evidence.

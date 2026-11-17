@@ -68,6 +68,13 @@
         "pages": "all"
       },
       {
+        "id": "marketing",
+        "label": "Marketing",
+        "source": "marketing",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",

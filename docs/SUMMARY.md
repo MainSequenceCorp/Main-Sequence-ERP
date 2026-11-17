@@ -55,6 +55,9 @@
   - [Collaboration](collaboration/index.md)
     - [Shared discussions](collaboration/shared/index.md)
     - [Project discussions](collaboration/projects/index.md)
+  - [Marketing](marketing/index.md)
+    - [Mailings](marketing/mailings/index.md)
+    - [Subscribers](marketing/subscribers/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

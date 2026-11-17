@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Marketing",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "mailings",
+      "label": "Mailings",
+      "kind": "feature",
+      "applicationRoute": "/marketing/mailings"
+    },
+    {
+      "id": "subscribers",
+      "label": "Subscribers",
+      "kind": "feature",
+      "applicationRoute": "/marketing/subscribers"
+    }
+  ]
+}
