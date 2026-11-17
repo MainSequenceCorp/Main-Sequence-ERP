@@ -8,16 +8,15 @@ were changed for this analysis. New Agent and MCP functionality remains deferred
 
 ## Recommendation
 
-Use **one Main Sequence deployment workflow per module in each relevant
-repository**, with a module-specific release-tag policy on all resources in that
-module's connected execution group. CI determines which modules changed, tests
-them and their affected dependencies, and creates only those modules' release
-tags. Main Sequence handles the matching deployments.
+Use **one backend deployment workflow per module in the API repository and one
+shared ERP static-site workflow in the frontend repository**. CI identifies and
+tests affected backend modules and consumers, then creates only their approved
+release tags. Frontend changes produce one shared ERP artifact and UI tag.
 
-The existing repositories stay separate: a module's backend workflow runs in the
-API repository; its companion frontend workflow runs in the frontend repository.
-A Git tag belongs to one repository and does not release the other repository.
-Frontend release follows verification of its required deployed API contract.
+The existing repositories stay separate. A Git tag belongs to one repository
+and does not release the other. The ERP frontend release follows verification
+of its required backend contracts. Compatible backend-only changes do not
+require rebuilding or releasing the frontend.
 
 Separate workflow files establish ownership. Tag policies establish promotion
 eligibility. Separate runtime/build units establish how much code gets rebuilt
@@ -30,8 +29,8 @@ The existing frontend has one workflow,
 resource uses `automatic_deployment: true` and
 `automatic_redeployment: {enabled: true, tag_regex: null}`. Its build starts at
 the repository root. The [package scripts](../../package.json) build the whole
-Vite app and CRM documentation, and [App.tsx](../../src/app/App.tsx) composes the
-CRM screens.
+Vite app and both module guides, and [App.tsx](../../src/app/App.tsx) composes
+CRM and Business Directory in the shared module navigation.
 
 The API repository's `.mainsequence/workflows/crm-api.yaml` declares `crm`,
 `migrate-crm` and the existing `crm-assistant`. All three currently have enabled
@@ -74,21 +73,22 @@ candidate files through the backend before implementing this proposal.
 The following names are proposed for new modules. Preserve the existing CRM
 workflow filenames and resource keys.
 
-| Module | API-repository workflow | Frontend-repository workflow, if separately built | Example short release tag |
-| --- | --- | --- | --- |
-| Base | `base-api.yaml` | `base-site.yaml` | `v1.0.0-base` |
-| CRM | Existing `crm-api.yaml` | Existing `crm-site.yaml` | `v1.2.3-crm` |
-| Catalog | `catalog-api.yaml` | `catalog-site.yaml` | `v1.0.0-catalog` |
-| Sales | `sales-api.yaml` | `sales-site.yaml` | `v1.0.0-sales` |
-| Finance | `finance-api.yaml` | `finance-site.yaml` | `v1.0.0-finance` |
+| Release unit | Repository workflow | Example short release tag |
+| --- | --- | --- |
+| Base backend | API: `base-api.yaml` | `v1.0.0-base` |
+| CRM backend | API: existing `crm-api.yaml` | `v1.2.3-crm` |
+| Catalog backend | API: `catalog-api.yaml` | `v1.0.0-catalog` |
+| Sales backend | API: `sales-api.yaml` | `v1.0.0-sales` |
+| Finance backend | API: `finance-api.yaml` | `v1.0.0-finance` |
+| Entire ERP frontend | Frontend: existing `crm-site.yaml`, retaining `crm-site` identity | `v1.0.0-erp-ui` |
 
-Apply the same convention to later modules. Versions are per module and per
-repository; their numbers do not need to match. Record the compatible backend
-and frontend versions together in release evidence. A module-aware version map
-is needed once a repository's single package version no longer describes all
-its independently released modules.
+Apply the backend convention to later modules. Backend versions are independent
+of each other and the single frontend version. Record compatible backend/UI
+versions together. Maintain a backend module version map once the repository's
+single package version no longer describes its independently released services.
+Do not create `base-site.yaml`, `sales-site.yaml` or other module static sites.
 
-Illustrative API/static-site **spec fragment**, not a complete validated file:
+Illustrative CRM API **spec fragment**, not a complete validated file:
 
 ```yaml
 automatic_deployment: true
@@ -96,6 +96,10 @@ automatic_redeployment:
   enabled: true
   tag_regex: '^v[0-9]+[.][0-9]+[.][0-9]+-crm$'
 ```
+
+For the existing frontend resource, the corresponding proposed regex is
+`^v[0-9]+[.][0-9]+[.][0-9]+-erp-ui$`. These are separate repository policies;
+none has been activated by the local frontend integration.
 
 The existing migration Job supports the nested `automatic_redeployment` block;
 use the same regex there. Do not add an unadvertised master-switch field to a
@@ -128,8 +132,8 @@ Keep this release logic separate from Main Sequence's deployment declarations.
 4. Push each tag individually and observe the platform's workflow/deployment
    result. Do not treat tag creation as successful deployment. Retain failed
    evidence and reconcile before retrying.
-5. After API readiness is verified, release a changed companion frontend using
-   its own tested commit and tag, then complete the module's integration gate.
+5. After API readiness is verified, release the changed shared ERP frontend
+   using its own tested commit and UI tag, then complete the module's integration gate.
 
 GitHub does not evaluate path filters for tag pushes. Changed-path detection
 therefore runs on branch/PR or explicit release processing, before creating the
@@ -146,11 +150,11 @@ assume is active.
 | Change | Intended impact |
 | --- | --- |
 | CRM-only backend implementation or migration | Test and release the CRM group; independent Sales/Finance releases remain active. |
-| CRM-only frontend screen | Release the CRM frontend artifact if it is separately built; no backend release is needed for a compatible unchanged API. |
+| CRM-only frontend screen | Release the shared ERP frontend artifact; no backend release is needed for a compatible unchanged API. |
 | Base implementation behind a compatible service API | Release Base; run relevant consumer compatibility checks. Consumers need deployment only if their own code/configuration must change. |
 | Base code imported directly into consumer runtimes | Rebuild/release each affected consumer because its artifact contains that code. A Base-only tag cannot update an embedded copy. |
 | Shared dependency lockfile, build/runtime configuration or common library | Include all consuming build units; module-only filtering is insufficient. |
-| Shared frontend shell/components/localization | Include every frontend artifact consuming the changed code. |
+| Shared frontend shell/components/localization | Rebuild the one ERP artifact and run affected-module and shared-shell checks. |
 | Breaking API or migration prerequisite | Coordinate compatible provider and consumer releases explicitly; automatic tag selection alone does not solve rollout order. |
 
 For Base → CRM, release and verify the needed Base schema/API first, then admit
@@ -180,24 +184,25 @@ deployment artifacts.
   image builds. Verify image reuse and build provenance before claiming those
   savings. Strictly isolated container builds may require a supported packaging
   capability or separate CodeRepositories.
-- **Frontend:** the current site builds the entire application from one root.
-  Separate module tags alone will still build that whole artifact. Independent
-  frontend builds require module application entrypoints/build roots and separate
-  Static Site resources, using the platform's supported `root_directory` contract.
-  If a unified frontend bundle is retained, it has one shared release boundary.
+- **Frontend:** the agreed architecture is one ERP static site containing CRM,
+  Business Directory and future modules. Retain the existing site resource and
+  one root artifact. Module frontend changes rebuild that shared artifact;
+  backend-only changes can skip it when compatible. Use a shared ERP UI release
+  tag and affected-module tests. Separate module static sites are not the chosen
+  architecture.
 - **Shared dependencies:** an affected consumer legitimately rebuilds. The aim
   is to skip unrelated modules, not to prevent required dependency updates.
 
 The module's future API ADR should establish its backend deployment unit and
-dependency boundary. Frontend packaging remains in its companion workstream.
+dependency boundary. Its frontend joins the shared ERP packaging workstream.
 No module ADR is created by this analysis.
 
 ## Adoption and verification
 
 1. The per-module workflow convention is adopted in the general plan. When
    implementing it, update the existing single-workflow repository guidance consistently.
-   Keep existing CRM files, keys and deployment identities; add new module files
-   without moving CRM declarations. The platform documents identity-changing
+   Keep existing CRM files, keys and deployment identities; add new backend module files
+   without moving CRM declarations. The frontend retains one ERP workflow. The platform documents identity-changing
    consequences for renaming ordinary resource declarations or their files.
 2. Retrieve the current branch workflow template. Validate candidate CRM policy
    changes and new module files through the backend. Check all connected-group

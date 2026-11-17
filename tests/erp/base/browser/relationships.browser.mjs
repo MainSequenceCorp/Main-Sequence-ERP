@@ -25,7 +25,7 @@ async function save(resource) {
 try {
   const person = await create('parties',{name:`Person ${suffix}`,kind:'person'});
   const organization = await create('parties',{name:`Organization ${suffix}`,kind:'organization'});
-  await page.goto(`${origin}/#/affiliations/new`);
+  await page.goto(`${origin}/directory/affiliations/new`);
   await page.getByRole('textbox',{name:/^Name/}).fill(`Affiliation ${suffix}`);
   await pick('Person',person.name); await pick('Organization',organization.name);
   await page.getByRole('textbox',{name:/^Role/}).fill('Engineer');
@@ -33,21 +33,21 @@ try {
   assert.equal(affiliation.person_uid,person.uid); assert.equal(affiliation.organization_uid,organization.uid);
   const currencies = await context.request.get(`${origin}/api/base/v1/currencies/`).then(r=>r.json());
   const euro = currencies.items.find(row=>row.code==='EUR');
-  await page.goto(`${origin}/#/operating-companies/new`);
+  await page.goto(`${origin}/directory/operating-companies/new`);
   await page.getByRole('textbox',{name:/^Name/}).fill(`Company ${suffix}`);
   await pick('Party',organization.name); await pick('Currency',euro.name);
   const company = await save('operating-companies');
-  await page.goto(`${origin}/#/number-sequences/new`);
+  await page.goto(`${origin}/directory/number-sequences/new`);
   await page.getByRole('textbox',{name:/^Name/}).fill(`Sequence ${suffix}`);
   await page.getByRole('textbox',{name:/^Code/}).fill('browser_'+suffix);
   await page.getByRole('textbox',{name:'Prefix',exact:true}).fill('BROWSER-');
   await pick('Operating company',company.name);
   const sequence = await save('number-sequences');
-  await page.goto(`${origin}/#/number-sequences/${sequence.uid}`);
+  await page.goto(`${origin}/directory/number-sequences/${sequence.uid}`);
   await page.getByRole('button',{name:'Allocate next number',exact:true}).click();
   await page.getByText('Allocated: BROWSER-000001',{exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Operating company',exact:true}).isDisabled(),true);
-  await page.goto(`${origin}/#/currencies/${euro.uid}`);
+  await page.goto(`${origin}/directory/currencies/${euro.uid}`);
   await page.getByRole('textbox',{name:'Amount',exact:true}).fill('2.345');
   await page.getByRole('button',{name:'Round amount',exact:true}).click();
   await page.getByText('Rounded amount: 2.34',{exact:true}).waitFor();

@@ -8,7 +8,7 @@ Local commits do not authorize deployment. Follow the module sequence and gates
 in [the ERP expansion plan](engineering/architecture/erp-expansion-plan.md).
 
 Base work under `src/erp/base/`, `api/erp/base/`, `tests/erp/base/`,
-`docs/base/`, `documentation/base/`, `engineering/base/`, `apps/base/`, and
+`docs/base/`, `documentation/base/`, `engineering/base/`, and
 Base configuration/scripts/jobs must read [.agents/domains/base/AGENTS.md](.agents/domains/base/AGENTS.md)
 before editing. This includes Base module registration and build composition.
 
@@ -23,3 +23,8 @@ Project-owned skills live in `.agents/skills/domains/crm/development/` and,
 where present, `.agents/skills/domains/crm/usage/`. Installed SDK skill
 namespaces remain managed by their installers. Preserve injected identity,
 existing public contracts and the repository's deployment resource identities.
+
+The frontend is one ERP static site and root build. Business Directory is the
+user-facing Base module; CRM and installed modules belong in the main left
+navigation. Keep module-owned views and guides inside this shared artifact,
+with independent backend workflows, models and migration providers.

@@ -9,7 +9,7 @@ pageType: feature
 
 ## Open this page
 
-Select **My preferences** in ERP Base. You need Base read access. You can change only your own preferences.
+Select **My preferences** under **Business Directory** in the main left navigation. You need permission to view this information. You can change only your own preferences.
 
 ## What you can do
 
@@ -37,4 +37,4 @@ If the record changed while you were editing, review the message and select **Re
 
 If another record already exists, return to the list and open it instead of creating a duplicate.
 
-If access is denied, ask a Base administrator to review your access. If Base cannot connect, return to the application and use **Retry** when it becomes available.
+If access is denied, ask your administrator to review your access. If Business Directory cannot connect, return to the application and use **Retry** when it becomes available.

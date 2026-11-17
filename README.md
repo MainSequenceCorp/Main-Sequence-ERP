@@ -1,9 +1,14 @@
-# Main Sequence CRM frontend
+# Main Sequence ERP frontend
 
-CRM is the first domain in the ERP repository structure.
+One static site contains CRM and Business Directory in the main left navigation.
+ERP Base is the architectural backend module; Business Directory is its user-facing name.
 
+- [Shared application decision](engineering/application/single-erp-site.md)
 - [CRM maintainer guide](engineering/crm/README.md)
-- [CRM documentation](docs/crm/index.md)
-- [Domain instructions](.agents/domains/crm/AGENTS.md)
+- [Business Directory maintainer guide](engineering/base/README.md)
+- [Expansion plan](engineering/architecture/erp-expansion-plan.md)
 
-The Vite application builds from this root with `npm run build`; its guide is served at `/docs/`.
+Run `npm run dev` for the shared local site on port 5175. `npm run build` produces
+one `dist/` artifact with both modules and their user guides. The existing
+`.mainsequence/workflows/crm-site.yaml` owns the one static-site resource.
+Platform deployment requires explicit user approval.

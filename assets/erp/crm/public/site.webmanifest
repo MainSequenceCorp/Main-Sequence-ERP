@@ -1,7 +1,7 @@
 {
-  "name": "Main Sequence CRM",
-  "short_name": "CRM",
-  "description": "Customer relationships, sales pipelines, and CRM activity in Main Sequence.",
+  "name": "Main Sequence ERP",
+  "short_name": "ERP",
+  "description": "Customer relationships, business directory and shared business settings.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f7f8fc",

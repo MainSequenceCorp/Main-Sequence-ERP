@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {assertCommandCenterApplicationShell} from '@dev-mainsequence/command-center-sdk/navigation/testing';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const origin='http://127.0.0.1:5175';
+const browser=await chromium.launch({headless:true,executablePath:process.env.BASE_TEST_CHROME || '/opt/google/chrome/chrome'});
+try {
+  const page=await browser.newPage({viewport:{width:1440,height:1000}});
+  let crmRequests=0;
+  await page.route('**/api/crm/**',route=>{crmRequests++;return route.abort();});
+  await page.goto(`${origin}/directory/countries`);
+  await page.getByText('Austria',{exact:true}).waitFor();
+  assert.equal(await page.title(),'Main Sequence ERP');
+  assert.equal(crmRequests,0,'Directory initialization must not depend on CRM');
+  await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'ready'});
+  assert.equal(await page.getByText('ERP Base',{exact:true}).count(),0);
+  await page.unroute('**/api/crm/**');
+  let release;
+  const held=new Promise(resolve=>{release=resolve;});
+  await page.route('**/api/crm/v1/bootstrap/',async route=>{await held;await route.continue();});
+  await page.getByRole('link',{name:'CRM',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,'/directory/countries','Opening CRM only opens its submenu');
+  await page.getByText('Austria',{exact:true}).waitFor();
+  await page.getByRole('link',{name:'Contacts',exact:true}).click();
+  await page.getByText('Loading CRM',{exact:true}).waitFor();
+  await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'ready'});
+  await page.getByRole('link',{name:'Business Directory',exact:true}).waitFor();
+  release();
+  await page.getByRole('heading',{name:'Contacts',exact:true}).waitFor();
+  await page.unroute('**/api/crm/v1/bootstrap/');
+  await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'ready'});
+  // The established CRM work areas stay inside the CRM module with their URLs.
+  for(const label of ['Solution Selling','Campaigns','Google Workspace']) {
+    assert.ok(await page.locator('nav').filter({hasText:'Contacts'}).getByText(label,{exact:true}).count());
+  }
+  await page.getByRole('link',{name:'Companies',exact:true}).click();
+  await page.getByRole('heading',{name:'Companies',exact:true}).waitFor();
+  assert.equal(new URL(page.url()).pathname,'/companies');
+  await page.getByRole('link',{name:'Business Directory',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,'/companies','Opening Business Directory only opens its submenu');
+  await page.getByRole('heading',{name:'Companies',exact:true}).waitFor();
+  await page.getByRole('link',{name:'People and organizations',exact:true}).click();
+  await page.getByRole('heading',{name:'People and organizations',exact:true}).waitFor();
+  assert.equal(new URL(page.url()).pathname,'/directory/parties');
+  await page.getByRole('link',{name:'Countries',exact:true}).click();
+  await page.getByText('Austria',{exact:true}).waitFor();
+  await page.goBack();
+  await page.getByRole('heading',{name:'People and organizations',exact:true}).waitFor();
+  await page.goBack();
+  await page.getByRole('heading',{name:'Companies',exact:true}).waitFor();
+  await page.goForward();
+  await page.getByRole('heading',{name:'People and organizations',exact:true}).waitFor();
+  await page.reload();
+  await page.getByRole('heading',{name:'People and organizations',exact:true}).waitFor();
+  assert.equal(new URL(page.url()).origin,origin);
+  const mobile=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
+  await mobile.goto(`${origin}/directory/countries`);
+  await mobile.getByText('Austria',{exact:true}).waitFor();
+  await assertCommandCenterApplicationShell(mobile,{navigationDepth:2,phase:'ready'});
+  await mobile.getByRole('button',{name:/open.*navigation/i}).click();
+  await mobile.getByRole('link',{name:'CRM',exact:true}).click();
+  assert.equal(new URL(mobile.url()).pathname,'/directory/countries');
+  await mobile.getByRole('link',{name:'Contacts',exact:true}).click();
+  await mobile.getByRole('heading',{name:'Contacts',exact:true}).waitFor();
+  await mobile.screenshot({path:'/tmp/erp-unified-mobile.png',fullPage:true});
+  console.log('PASS: one ERP origin, CRM/Directory rail, independent readiness, preserved CRM groups/URLs, submenu expansion without page changes, destination navigation, reload/history and mobile navigation');
+} finally {await browser.close();}

@@ -1,4 +1,4 @@
-const title = "ERP Base";
+const title = "Business Directory";
 const url = exactSiteOrigin(process.env.DOCS_SITE_URL || "http://localhost");
 
 /** @type {import('@docusaurus/types').Config} */
@@ -6,7 +6,7 @@ const config = {
   title: `${title} Help`,
   tagline: `Learn how to use ${title}`,
   url,
-  baseUrl: "/docs/",
+  baseUrl: "/docs/directory/",
   trailingSlash: true,
   onBrokenLinks: "throw",
   markdown: {
@@ -14,6 +14,18 @@ const config = {
       onBrokenMarkdownLinks: "throw",
     },
   },
+  // Both module guides share node_modules. Keep their Webpack caches separate
+  // so the ERP guide's theme/config cannot leak into this guide's output.
+  plugins: [function directoryGuideCache() {
+    return {
+      name: "directory-guide-cache",
+      configureWebpack(config) {
+        return config.cache && typeof config.cache === "object"
+          ? { cache: { ...config.cache, name: `directory-${config.cache.name}` } }
+          : {};
+      },
+    };
+  }],
   presets: [
     [
       "classic",
@@ -47,7 +59,7 @@ const config = {
         {
           type: "html",
           position: "right",
-          value: '<a class="navbar__link menu__link" href="/">Back to application</a>',
+          value: '<a class="navbar__link menu__link" href="/directory/parties">Back to application</a>',
         },
       ],
     },

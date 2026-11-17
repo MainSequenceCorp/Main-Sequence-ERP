@@ -6,6 +6,7 @@ import "@dev-mainsequence/command-center-sdk/styles.css";
 import "@dev-mainsequence/command-center-sdk/theme/markdown.css";
 import "@dev-mainsequence/command-center-ai/styles.css";
 import "./erp/crm/styles.css";
+import "./erp/base/styles.css";
 import App from "./app/App";
 import { CrmLocalizationProvider } from "./platform/localization/LocalizationProvider";
 import { applyCrmLocale } from "./platform/localization/localization";

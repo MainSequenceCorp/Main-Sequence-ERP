@@ -1,6 +1,6 @@
 ---
 title: Help
-description: Maintain shared people, organizations, business entities and reference data in ERP Base.
+description: Maintain shared people, organizations, business entities and reference data under **Business Directory** in the main left navigation.
 audience: end-user
 pageType: home
 slug: /
@@ -8,7 +8,7 @@ slug: /
 
 # Help
 
-ERP Base maintains shared business identities and the definitions used by other business applications. Start with people and organizations, then add their affiliations, addresses and operating companies. Existing CRM contacts remain separate for now.
+Business Directory keeps people, organizations, addresses and company details together. It also contains shared language, currency and preference settings. Start with people and organizations, then add their affiliations, addresses and operating companies. Existing CRM contacts remain separate for now.
 
 ## Find a feature
 
@@ -24,4 +24,4 @@ ERP Base maintains shared business identities and the definitions used by other 
 - [Shared defaults](settings/index.md): Maintain fallback language, currency, company and timezone choices.
 - [My preferences](preferences/index.md): Maintain your own language and timezone preferences.
 
-Open **Help** from a list to read that feature’s guide. Use **Back to application** to return to ERP Base. Changes require the appropriate Base access; viewing a record does not automatically grant editing rights.
+Open **Help** from a list to read that feature’s guide. Use **Back to application** to return to Business Directory. Changes require the appropriate access; viewing a record does not automatically grant editing rights.

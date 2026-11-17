@@ -9,7 +9,7 @@ pageType: feature
 
 ## Open this page
 
-Select **Addresses** in ERP Base. You need Base read access. Base writers can create and change these records.
+Select **Addresses** under **Business Directory** in the main left navigation. You need permission to view this information. People with editing access can create and change these records.
 
 ## What you can do
 
@@ -37,4 +37,4 @@ If the record changed while you were editing, review the message and select **Re
 
 If archival is blocked, review active addresses, affiliations, operating companies or settings that still reference the record. Update or archive those records where appropriate before trying again.
 
-If access is denied, ask a Base administrator to review your access. If Base cannot connect, return to the application and use **Retry** when it becomes available.
+If access is denied, ask your administrator to review your access. If Business Directory cannot connect, return to the application and use **Retry** when it becomes available.

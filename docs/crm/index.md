@@ -8,6 +8,8 @@ slug: /
 
 # Help
 
+Choose **CRM** in the main left navigation for customer relationships, sales and follow-ups. Choose **Business Directory** for shared people, organizations and settings. Each module has its own **Help** button for its guide.
+
 Use this guide to find CRM features, complete common tasks, and understand the results you see on
 screen. Select **Help** at the bottom of the CRM navigation to return here from any CRM work area.
 The name at the upper right of CRM shows the Main Sequence user currently signed in. It stays

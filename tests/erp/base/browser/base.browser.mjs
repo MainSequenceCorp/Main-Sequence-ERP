@@ -15,18 +15,18 @@ try {
   let releaseReadiness;
   const readinessGate=new Promise(resolve=>{releaseReadiness=resolve;});
   await page.route('**/api/base/v1/ready/',async route=>{await readinessGate;await route.continue();});
-  await page.goto(origin);
-  await page.getByText('Preparing ERP Base',{exact:true}).waitFor();
-  await assertCommandCenterApplicationShell(page,{navigationDepth:1,phase:'startup'});
+  await page.goto(`${origin}/directory/parties`);
+  await page.getByText('Opening Business Directory',{exact:true}).waitFor();
+  await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'startup'});
   releaseReadiness();
   await page.getByRole('button',{name:'New record',exact:true}).waitFor();
   await page.unroute('**/api/base/v1/ready/');
-  await assertCommandCenterApplicationShell(page,{navigationDepth:1,phase:'ready'});
+  await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'ready'});
   // Failure of readiness removes navigation; retry then uses the real API.
   await page.route('**/api/base/v1/ready/',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{message:'Local readiness temporarily unavailable'}})}));
   await page.reload();
   await page.getByRole('button',{name:'Retry',exact:true}).waitFor();
-  await assertCommandCenterApplicationShell(page,{navigationDepth:1,phase:'startup'});
+  await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'startup'});
   await page.unroute('**/api/base/v1/ready/');
   await page.getByRole('button',{name:'Retry',exact:true}).click();
   await page.getByRole('button',{name:'New record',exact:true}).waitFor();
@@ -67,13 +67,13 @@ try {
   await page.screenshot({path:'/tmp/erp-base-verified-desktop.png',fullPage:true});
   for (const viewport of COMMAND_CENTER_LAYOUT_VIEWPORTS) {
     const mobile=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},hasTouch:viewport.pointer==='coarse',isMobile:viewport.pointer==='coarse'});
-    const small=await mobile.newPage();await small.goto(`${origin}/#/parties/${fixtureUid}`);
+    const small=await mobile.newPage();await small.goto(`${origin}/directory/parties/${fixtureUid}`);
     await small.getByRole("textbox",{name:/^Name/}).waitFor();
     for(const theme of ['light','dark']) { await small.evaluate(async ({mode,modulePath})=>{const helper=await import(modulePath);helper.applyBaseTestTheme(mode);},{mode:theme,modulePath:'/@fs/'+process.cwd()+'/tests/erp/base/support/theme.ts'}); await assertCommandCenterPageLayout(small,{viewports:[viewport]}); }
-    await small.goto(`${origin}/#/countries`);
+    await small.goto(`${origin}/directory/countries`);
     await small.getByRole('button',{name:'New record',exact:true}).waitFor();
     await small.getByText('Austria',{exact:true}).waitFor();
-    await assertCommandCenterApplicationShell(small,{navigationDepth:1,phase:'ready'});
+    await assertCommandCenterApplicationShell(small,{navigationDepth:2,phase:'ready'});
     await assertCommandCenterPageLayout(small,{viewports:[viewport]});
     if(viewport.width===375) await small.screenshot({path:'/tmp/erp-base-verified-mobile.png',fullPage:true});
     await mobile.close();
@@ -82,7 +82,7 @@ try {
   const catalog=await context.request.get(`${origin}/api/base/v1/catalog/`).then(response=>response.json());
   for(const resource of catalog.resources){
     const loaded=page.waitForResponse(response=>response.url().includes(`/api/base/v1/${resource.key}/?page_index=`));
-    await page.goto(`${origin}/#/${resource.key}`);
+    await page.goto(`${origin}/directory/${resource.key}`);
     assert.equal((await loaded).status(),200);
     await page.getByRole('button',{name:'Help',exact:true}).waitFor();
     await page.getByRole('searchbox').waitFor();

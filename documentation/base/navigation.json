@@ -9,67 +9,67 @@
       "id": "countries",
       "label": "Countries",
       "kind": "feature",
-      "applicationRoute": "/countries"
+      "applicationRoute": "/directory/countries"
     },
     {
       "id": "subdivisions",
       "label": "Subdivisions",
       "kind": "feature",
-      "applicationRoute": "/subdivisions"
+      "applicationRoute": "/directory/subdivisions"
     },
     {
       "id": "languages",
       "label": "Languages",
       "kind": "feature",
-      "applicationRoute": "/languages"
+      "applicationRoute": "/directory/languages"
     },
     {
       "id": "currencies",
       "label": "Currencies",
       "kind": "feature",
-      "applicationRoute": "/currencies"
+      "applicationRoute": "/directory/currencies"
     },
     {
       "id": "parties",
       "label": "People and organizations",
       "kind": "feature",
-      "applicationRoute": "/parties"
+      "applicationRoute": "/directory/parties"
     },
     {
       "id": "affiliations",
       "label": "Affiliations",
       "kind": "feature",
-      "applicationRoute": "/affiliations"
+      "applicationRoute": "/directory/affiliations"
     },
     {
       "id": "addresses",
       "label": "Addresses",
       "kind": "feature",
-      "applicationRoute": "/addresses"
+      "applicationRoute": "/directory/addresses"
     },
     {
       "id": "operating-companies",
       "label": "Operating companies",
       "kind": "feature",
-      "applicationRoute": "/operating-companies"
+      "applicationRoute": "/directory/operating-companies"
     },
     {
       "id": "number-sequences",
       "label": "Number sequences",
       "kind": "feature",
-      "applicationRoute": "/number-sequences"
+      "applicationRoute": "/directory/number-sequences"
     },
     {
       "id": "settings",
       "label": "Shared defaults",
       "kind": "feature",
-      "applicationRoute": "/settings"
+      "applicationRoute": "/directory/settings"
     },
     {
       "id": "preferences",
       "label": "My preferences",
       "kind": "feature",
-      "applicationRoute": "/preferences"
+      "applicationRoute": "/directory/preferences"
     }
   ]
 }

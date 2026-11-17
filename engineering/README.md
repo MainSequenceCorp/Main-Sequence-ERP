@@ -21,9 +21,9 @@ maps shared business data and runtime capabilities to their proposed owners and
 future introduction points, starting with ERP Base, which includes Parties.
 
 The plan's [required module deployment guideline](architecture/erp-expansion-plan.md#required-module-deployment-guideline)
-sets one workflow per module in each relevant repository, module-specific Git
-release tags, matching migration-job policies, affected-module CI selection and
-separate compatible backend/frontend releases. Shared dependencies and actual
+sets one backend workflow per module, module-specific API tags and matching
+migration-job policies. The frontend uses one shared ERP static-site workflow,
+artifact and UI tag, with affected-module tests. Shared dependencies and actual
 build boundaries determine which consumers also need a release. This convention
 is agreed; its automation has not yet been implemented.
 The [selective deployment analysis](architecture/module-selective-deployment-analysis.md)
@@ -32,7 +32,11 @@ provides the supporting evidence and implementation checks.
 See the [CRM maintainer guide](crm/README.md) and
 [CRM restructuring plan](crm/architecture/restructuring-plan.md).
 
-Step 1's [Base frontend guide](base/README.md) separates its UI/build ownership
+Step 1's [Base frontend guide](base/README.md) separates its UI ownership
 from the independent API and migrations in the API repository. Its
 [verification record](base/verification.md) tracks local evidence and the open
 platform approval gate.
+
+The [single ERP site decision](application/single-erp-site.md) places CRM and
+Business Directory in the shared main left navigation. ERP Base remains an
+architectural name, not a frontend product name.

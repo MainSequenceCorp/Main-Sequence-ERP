@@ -1,9 +1,9 @@
 ---
 name: build-mainsequence-crm-frontend-shell
-description: "Build the Vite React CRM root using Command Center embedded navigation, delegated API access and the three-stage startup/reconnection gate. Use for application root, transport, routing or startup changes; never add standalone production authentication or duplicate global navigation."
+description: "Build the Vite React shared ERP root and CRM module using Command Center embedded navigation, delegated API access and the three-stage startup/reconnection gate. Use for application root, transport, routing or startup changes; never add standalone production authentication or duplicate global navigation."
 ---
 
-# CRM embedded frontend shell
+# CRM in the shared ERP frontend shell
 
 ## Read before changing code
 
@@ -12,7 +12,8 @@ and the maintained documentation for the affected surface. Paths below are
 relative to the named checkout; API and frontend are separate repositories.
 
 - Frontend: `engineering/README.md`, `README.md`, `src/app/App.tsx`, `src/erp/crm/api.ts`,
-  `src/erp/crm/navigation.tsx`, `src/erp/crm/routes.ts`, and `tests/erp/crm/unit/routes.test.ts`.
+  `src/erp/crm/navigation.tsx`, `src/erp/crm/routes.ts`, `engineering/application/single-erp-site.md`,
+  `tests/application/modules.browser.mjs` and `tests/erp/crm/unit/routes.test.ts`.
 - API: `docs/crm/api/service.md` and `docs/crm/delivery/local-development.md`.
 
 Read the matching installed SDK skills. Main Sequence and Tau guidance lives
@@ -31,12 +32,13 @@ issue; do not substitute obsolete source snapshots or guessed APIs.
 ## Workflow
 
 1. Inspect installed public exports and declarations, then lock package/source compatibility. Do not import repository internals or copy Atomic's React Admin root.
-2. Implement one production embedded root: first-frame viewport status → validated host context/theme → usable delegated transport → actual CRM readiness/bootstrap → depth-one navigation and route content. Keep shell/router absent from the DOM until ready.
-3. Compose the declared CRM destinations with ApplicationNavigationPanelShell and stable hrefs. Preserve native link behavior. No child top bar, app switcher, one-item rail or disabled future destinations.
+2. Implement one production embedded root: first-frame viewport status → validated host context/theme → usable delegated transport → selected module readiness/bootstrap → navigation and route content. Keep shell/router absent from the DOM until initial readiness succeeds. Once the ERP session is ready, destination loading stays inside the shared shell; identity/transport loss returns to the full gate.
+3. Use one ERP static site, root build and ApplicationNavigationShell with depth-two navigation when multiple modules are enabled. CRM and Business Directory are primary menu entries. Clicking an entry only opens its submenu; it must not navigate to a default page or restart the application. A submenu destination changes the route. CRM work areas are contextual sections within CRM, retaining their URLs. Use ApplicationNavigationPanelShell when only one module is enabled. Preserve native link behavior. No host-level top bar, app switcher, one-item rail or disabled future destinations.
 4. Use the SDK iframe client and fetchFastApi with a trusted release UID and exact parent-origin policy. Do not manually attach bearer/release headers or persist tokens. Forward cancellation and dispose listeners.
-5. On session/context replacement or transport loss, abort stale work, clear principal and CRM data caches, unmount routes and restart the same gate. Never display records from the prior actor during reconnection. The bootstrap contract has no application workspace UID.
+5. On session/context replacement or transport loss, abort stale work, clear principal and all module data caches, unmount routes and restart the same gate. Never display records from the prior actor during reconnection. The bootstrap contract has no application workspace UID.
 6. Separate app readiness polling from SDK transport retries. Respect terminal permission/origin/missing-route errors; do not wrap every request in another retry loop or replay unsafe requests without tested idempotency.
-7. Add a named local/test host harness only, never a silent production bypass. Run the public shell verifier for startup and ready phases, slow readiness, retry, reconnect and phone navigation.
+7. Initialize only the selected backend; Business Directory must work with CRM unavailable. Keep the module views and guides independently owned inside the one frontend artifact. Backends keep separate APIs, models, migrations and release workflows.
+8. Add a named local/test host harness only, never a silent production bypass. Run the public shell verifier for startup and ready phases, slow readiness, retry, reconnect and phone navigation.
 
 ## Required output
 

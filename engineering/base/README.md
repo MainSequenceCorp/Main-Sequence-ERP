@@ -1,103 +1,89 @@
-# ERP Base frontend
+# Business Directory frontend
 
-This is the companion frontend for expansion step 1. It manages the Base API's
-people/organizations, affiliations, addresses, operating companies, countries,
-subdivisions, languages, currencies, defaults, personal preferences and numbering.
-CRM extraction remains step 2. See the [expansion plan](../architecture/erp-expansion-plan.md)
-and [local verification record](verification.md).
+Business Directory is the user-facing module for the architectural ERP Base
+backend. It runs inside the **one Main Sequence ERP static site**, alongside CRM.
+The [shared-site decision](../application/single-erp-site.md) defines the shell
+and release boundary; [verification](verification.md) records current evidence.
+CRM extraction remains step 2 and has not started.
 
-The authoritative backend decision is `engineering/base/adr/0001-base-api-foundation.md`
-in the sibling API repository. Storage models, migrations, validation, permissions,
-concurrency and audit belong there. This repository owns navigation, resource
-views, forms, pickers, draft/conflict feedback, formatting and user guidance.
+## Ownership and navigation
 
-## Independent build and contract
+The shared `src/app/App.tsx` owns one host connection, theme/locale, submenu
+expansion, navigation shell and startup gate. CRM and Business Directory are
+the main left-navigation entries. Clicking either opens its submenu without
+changing the page; only clicking a destination changes the route. CRM's existing work areas remain contextual
+sections within CRM, with all established URLs preserved. Future modules add
+an entry through their own navigation definition and views.
 
-| Material | Location |
-| --- | --- |
-| Base-only HTML and entrypoint | `apps/base/` |
-| Shell, API adapter and editor | `src/erp/base/` |
-| Build configuration | `config/erp/base/vite.config.ts`, `tsconfig.base.json` |
-| User guide and its build/navigation | `docs/base/`, `documentation/base/`, `scripts/erp/base/docs/` |
-| Real local browser integration checks | `tests/erp/base/browser/` |
+`src/erp/base/navigation.tsx` defines the Business Directory destinations.
+`Workspace.tsx` renders lists and `Editor.tsx` renders record management. Their
+routes use `/directory/<resource>/<uid?>`; internal API routes remain
+`/api/base/v1/`. The backend owns models, migrations, validation, permissions,
+concurrency, audit and reference data. The frontend owns presentation and drafts.
 
-Base builds to `dist/base/`, with its guide at `dist/base/docs/`. This artifact
-does not import CRM application code. The existing default CRM build remains a
-separate artifact. A future release needs its own Base workflow and tag selector;
-no active deployment declarations have been added here.
+There is no separate Base HTML/Vite entrypoint, static-site resource or frontend
+release. The root `npm run build` creates one `dist/` artifact with the app,
+CRM guide at `/docs/`, and Business Directory guide at `/docs/directory/`.
+Module-owned sources and guide configuration remain independent folders; this
+does not imply independently deployed websites.
 
-The public API prefix is `/api/base/v1/`. The pinned Command Center SDK supplies
-the navigation shell, resource lists/details, pickers, form controls, feedback,
-theme tokens and resource contracts. Input JSON schemas and capability flags
-come from Base's `catalog/`; the backend remains authoritative. Read-only access,
-configuration access and number allocation are distinct capabilities. Typed
-reference pickers resolve records through the owning API and support search.
+## Local development
 
-Updates use the saved version. On conflict, saving stops until the user reloads
-and reviews the saved record. Number allocation retains its request UUID for
-retry on the current screen. Navigating away loses that in-memory retry handle;
-the API's allocation remains durable. No cross-module business data is stored
-in browser persistence. Guide pages explain archival and recovery.
+Use Node 24 and start both existing API launchers with verified local MetaTables
+SQLite. Business Directory's API listens on loopback 38651 and CRM's on 38641.
+The shared Vite proxies `/api/base/` and `/api/crm/` to the appropriate service.
+Run `npm run dev`; the one local site is `http://127.0.0.1:5175/`.
+`BASE_LOCAL_API_ORIGIN` and `CRM_LOCAL_API_ORIGIN` override those loopback targets.
+Use `CHOKIDAR_USEPOLLING=1` if the machine's watcher limit is exhausted.
 
-## Local work
+The selected module initializes only its own API. Direct navigation to
+`/directory/countries` works without CRM being available. An identity change
+clears both module sessions; navigating between pages cancels obsolete initialization.
+On first entry, navigation and business content wait for the requested API.
+Subsequent destination loading stays within the shared shell; navigation remains
+available. Identity or delegated transport loss returns to the full startup gate.
+SDK controls, existing verified SDK sign-in and the public iframe protocol are
+reused; there is no second login or standalone production identity path.
 
-Start the API repository's verified MetaTables local SQLite service, run its
-Base setup, and start `api.erp.base.local:create_app` on loopback port 38651.
-Then use Node 24 in this repository:
+Run `npm run docs:check`, `npm test`, and `npm run build`. Serve the built
+`dist/` directory on loopback 3015 for local Help links, for example
+`python3 -m http.server 3015 --bind 127.0.0.1 --directory dist`.
+`ERP_LOCAL_GUIDE_ORIGIN` overrides this target. `npm run preview` serves the
+production artifact on port 4175; a direct production app link requires
+Command Center. Never run a Docusaurus dev server and build for the same guide
+at once because they share generated files.
 
-```bash
-npm run dev:base
-```
+Browser checks, using Playwright and local Chrome, are:
 
-Open `http://127.0.0.1:5175/`. This development-only direct mode uses the
-loopback API and existing server-side SDK sign-in; credentials are not placed
-in the browser. If the machine has exhausted file watchers, set
-`CHOKIDAR_USEPOLLING=1` for Vite.
+- `tests/application/modules.browser.mjs`: one origin, both modules, independent
+  readiness, preserved CRM sections, history/reload and mobile navigation.
+- `tests/erp/base/browser/base.browser.mjs`: actual local object management,
+  conflicts, archive/restore and six SDK viewports with real theme presets.
+- `tests/erp/base/browser/relationships.browser.mjs`: relationship pickers,
+  operating companies, number allocation and currency rounding.
+- `tests/erp/base/browser/docs.browser.mjs`: built guide and application links.
 
-```bash
-npm run docs:base:check
-npm run build:base
-```
+`BASE_TEST_CHROME` overrides the default `/opt/google/chrome/chrome`; use the
+local tool runtime's Playwright installation when the project does not have it.
+Python fixtures delete only their own local records; browser fixtures remain
+archived. No platform writes or deployment are authorized.
 
-The full build includes the 12-page guide. For local Help integration, serve the
-built `dist/base/` directory on loopback port 3015, for example with
-`python3 -m http.server 3015 --bind 127.0.0.1 --directory dist/base`.
-Vite proxies `/docs/` to that server; Back to application returns to Vite.
-Alternatively use `npm run docs:base:dev` while writing guide pages. Do not run
-the guide development server and guide build together: Docusaurus uses one
-generated configuration directory per site. The built artifact can be inspected
-with `npx vite preview --config config/erp/base/vite.config.ts` on port 4175.
+## Hosted release boundary
 
-Browser checks require Playwright and a local Chrome installation. Resolve
-Playwright from the local tool runtime if it is not installed in this repository;
-`BASE_TEST_CHROME` can override `/opt/google/chrome/chrome`. With the API, Vite,
-built-guide server and preview server running:
+The existing `.mainsequence/workflows/crm-site.yaml` retains the one site identity.
+A future approved release supplies `VITE_CRM_FASTAPI_RELEASE_UID` and
+`VITE_BASE_FASTAPI_RELEASE_UID` for the intended Environment, alongside the
+platform's trusted parent origin. Without a Base binding, hosted builds expose
+CRM only. All modules share one frontend artifact/tag, such as `v1.0.0-erp-ui`;
+backends retain module-specific workflows, models and migration histories.
 
-```bash
-node tests/erp/base/browser/base.browser.mjs
-node tests/erp/base/browser/relationships.browser.mjs
-node tests/erp/base/browser/docs.browser.mjs
-npx command-center-sdk theme audit --path src/erp/base
-```
+Prepare the backend binding and validate the shared site declaration before
+requesting platform approval. Local checks do not authorize a triggering push,
+tag, workflow reconciliation, hosted migration or deployment. Backend-only
+compatible changes do not force an ERP frontend release. Frontend changes to any
+included module rebuild the shared artifact.
 
-## Hosted integration boundary
-
-Production direct-open access shows an unavailable screen. Hosted use requires
-the existing Command Center iframe protocol, validated host context and delegated
-FastAPI credentials, then successful Base readiness and catalog responses. Build
-configuration will need `VITE_COMMAND_CENTER_ORIGIN` and
-`VITE_BASE_FASTAPI_RELEASE_UID` from the approved release. No identity is inferred
-from arbitrary URL parameters or browser-supplied user headers.
-
-The shell remains unmounted until readiness. Startup is bounded to 30 seconds
-after context, with a 20-second host handshake deadline. Replaced identity or a
-lost connection unmounts the app; manual retry re-establishes readiness. API
-requests time out after 30 seconds, and mutations are not automatically retried.
-SDK controls receive the host locale and real SDK theme preset; untranslated
-labels currently fall back to English. Selecting a language definition does not
-create a translation catalog.
-
-First deployment and tests are local. Platform deployment and final hosted
-integration require explicit user approval after local evidence and a concrete
-release plan. Do not push, tag or reconcile a deploying workflow before that
-approval. No Agent/MCP work and no CRM extraction are part of this module.
+Business Directory currently uses English labels and SDK message fallbacks.
+Number-allocation retry IDs survive retries while the editor stays mounted;
+the API result is durable, but the browser does not persist that handle across
+navigation. No new Agent/MCP feature and no CRM extraction is introduced.

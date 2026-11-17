@@ -15,7 +15,7 @@ export class BaseApi {
     const payload=await response.json();
     if(!response.ok) {
       const validation=Array.isArray(payload.detail)? payload.detail.map((item: { loc?: string[]; msg?: string ;}) => `${item.loc?.slice(1).join(".")}: ${item.msg}`).join("; "):undefined;
-      throw new ApiError(payload.error?.message??validation??(typeof payload.detail==="string"? payload.detail:"Base request failed"),response.status);
+      throw new ApiError(payload.error?.message??validation??(typeof payload.detail==="string"? payload.detail:"Request failed"),response.status);
     }
     return payload as T;
   }

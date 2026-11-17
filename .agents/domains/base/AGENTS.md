@@ -5,7 +5,7 @@ in the API repository before changing Base. Step 1 is local-only; CRM extraction
 is step 2 and requires a separate ADR and authorization after Base's gates close.
 
 Keep Base services, API, models, metadata, migrations, tests, guide, scripts and
-build configuration under Base-owned paths. Only the Base provider owns Base
+module configuration under Base-owned paths. Only the Base provider owns Base
 tables and revisions. Never modify applied revisions or import CRM business code.
 Frontend types and view state never own persistence or migration definitions.
 
@@ -23,3 +23,8 @@ migrations and any triggering push, tag or workflow reconciliation require the
 user's explicit approval after local evidence is available. Local commits are
 permitted. Do not add active Base workflows or start the next module before those
 gates are satisfied. Preserve unrelated work from parallel sessions.
+
+The user-facing module is Business Directory inside the one ERP static site.
+Use the shared root entrypoint, navigation shell, Vite build and site resource.
+Do not create a separate Base website or frontend workflow. Keep its views and
+guide module-owned; backend services and migrations remain independently released.

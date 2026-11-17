@@ -1,4 +1,4 @@
-# ERP Base frontend verification
+# Business Directory frontend verification
 
 Date: 17 November 2026. Status: expansion step 1 locally verified; platform
 deployment and hosted integration await explicit user approval. Step 2 has not
@@ -8,9 +8,9 @@ started. The [maintainer guide](README.md) gives reproducible local commands.
 
 | Check | Result |
 | --- | --- |
-| Base TypeScript and Vite app build | Passed; independent output `dist/base/` |
+| Base TypeScript and Vite app build | Superseded by the shared ERP root build, output `dist/` |
 | Guide navigation/content checks | Passed, 12 pages |
-| Combined app + Docusaurus guide build | Passed; guide at `dist/base/docs/` |
+| Combined app + Docusaurus guide build | Shared artifact guide now at `dist/docs/directory/` |
 | Command Center closed theme audit | Passed, one Base-owned CSS file |
 | Local app integration browser check | Passed: startup gate, failed readiness/manual retry, create/edit, real stale-update conflict, reload, archive/restore and actual resource-list responses |
 | SDK layout/shell checks | Passed across all six published viewports, including actual coarse-pointer contexts, with light/dark SDK presets |
@@ -20,7 +20,8 @@ started. The [maintainer guide](README.md) gives reproducible local commands.
 | Companion Base API | 18 tests passed against verified local MetaTables SQLite |
 | Existing CRM backend regression | 365 passed, 58 skipped; skipped checks remain unverified |
 
-The real local API runs on port 38651; Vite serves Base on port 5175.
+The local Base API runs on port 38651 and CRM API on 38641. The one ERP Vite
+site runs on port 5175; its production preview runs on port 4175.
 The runtime was checked for local mode, ready SQLite initialization and source
 `75b7fd29-3b1f-565d-be8d-a3a27d643de2`. Backend mutations use existing verified
 SDK identity. Browser fixtures are archived locally. No hosted data was used
@@ -39,6 +40,29 @@ generated-config conflicts; stopping the development process and running a
 single build resolved them. The final combined build passed. A nonfatal
 Docusaurus update-check permissions notice does not affect the artifact.
 
+## Shared ERP navigation correction
+
+The root static site now includes CRM and Business Directory. Separate Base
+HTML/Vite entrypoints and its app build were removed. The existing `crm-site`
+resource identity is retained; no declaration or platform release was activated.
+
+`tests/application/modules.browser.mjs` checks one origin, both left-menu items,
+submenu expansion without changing the current page, explicit destination
+navigation, retained navigation during page loading, preserved CRM work areas,
+direct links, history/reload and phone navigation. Business Directory opens even
+when CRM requests are blocked. This check passed against the real local APIs.
+
+The shared root typecheck/build, nine frontend unit checks, full theme audit,
+27 CRM and 12 Directory guide checks, object-management browser flows and
+relationship/action browser flows passed. Both guides are included in `dist/`.
+Their Webpack caches are separated to avoid stale CRM theme data in the Directory
+guide. Full built-guide browser verification covers all 12 Directory pages.
+
+Local CRM startup required applying its existing pending migrations 0013–0015
+to the same verified SQLite source. No CRM extraction, model redesign or hosted
+migration was performed. Backend test totals above remain the recorded step-1
+evidence; this correction changes frontend composition and its documentation.
+
 ## Approval boundary
 
 The previous working tree was committed as `4b2fc26` before Base work
@@ -51,7 +75,7 @@ release binding, Team grants, disconnection/reconnection and production-engine
 behavior still require validation against an approved release. The local
 direct-open browser does not prove those hosted paths.
 
-Base has its own build/guide and consumes its own backend provider; CRM imports
+Business Directory has module-owned views/guide and consumes its own backend provider within the shared ERP site; CRM imports
 and CRM extraction are outside step 1. Current text is English with SDK fallback
 messages. The frontend's number-allocation retry ID is held for the current
 editor session; callers needing durable recovery across sessions must retain
