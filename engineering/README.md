@@ -43,3 +43,5 @@ Business Directory in the shared main left navigation. ERP Base remains an
 architectural name, not a frontend product name.
 
 Step 3 has a [Catalog frontend guide](catalog/README.md) and verification record.
+
+- [Purchasing local delivery](purchasing/README.md): supplier orders, full receipt and vendor-bill trace.

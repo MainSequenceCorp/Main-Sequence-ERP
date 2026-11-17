@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Purchasing",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "orders",
+      "label": "Purchase orders",
+      "kind": "feature",
+      "applicationRoute": "/purchasing/orders"
+    }
+  ]
+}

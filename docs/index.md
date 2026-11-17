@@ -64,3 +64,5 @@ relationships or settings.
 
 - [Marketing](marketing/index.md): review subscriptions, capture mailing previews locally and inspect simulated outcomes.
 - [Inventory](inventory/index.md): physical stock, locations, movements and full returns.
+
+- [Purchasing](purchasing/index.md): supplier orders, full receipts and linked supplier bills.

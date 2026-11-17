@@ -76,3 +76,7 @@ If a Sales line is refused, verify the current confirmed order and matching comp
 product and unit. If Finance refuses a handoff or return, check access and the active
 company currency. Save or discard draft changes before navigating. **Help** opens this
 guide; **Documentation** opens all ERP guidance.
+
+Purchasing creates full supplier receipts with fixed source quantities. Prepare and
+complete them here, then use **Open purchase order** to return to the supplier order.
+A later return remains visible there; it never automatically credits a supplier bill.

@@ -63,6 +63,8 @@
     - [Stock balances](inventory/balances/index.md)
     - [Stock items](inventory/stock-items/index.md)
     - [Locations](inventory/locations/index.md)
+  - [Purchasing](purchasing/index.md)
+    - [Purchase orders](purchasing/orders/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

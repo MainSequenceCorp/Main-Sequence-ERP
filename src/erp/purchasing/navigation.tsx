@@ -1,0 +1,3 @@
+import {defineNavigationApplication} from "@dev-mainsequence/command-center-sdk/navigation";
+function PurchasingIcon({className}:{className?:string}) {return <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8"/></svg>;}
+export function buildPurchasingApplication() {return defineNavigationApplication({id:"purchasing",label:"Purchasing",description:"Quotations and supplier orders",href:"/purchasing/orders",icon:PurchasingIcon,defaultDestinationId:"purchasing.orders",subApplications:[{id:"purchasing.commercial",label:"Commercial documents",destinations:[{id:"purchasing.orders",label:"Purchase orders",href:"/purchasing/orders",icon:PurchasingIcon}]}]});}

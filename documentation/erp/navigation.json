@@ -82,6 +82,13 @@
         "pages": "all"
       },
       {
+        "id": "purchasing",
+        "label": "Purchasing",
+        "source": "purchasing",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",

@@ -86,3 +86,7 @@ If posting says currency precision changed, review and save the draft again. If
 voiding is blocked by active allocations, reverse those allocations first. Cancel
 the discard dialog to keep unsaved terms when leaving a form. If Finance cannot
 open, read the message and use **Retry**. Ask your administrator about denied access.
+
+Purchasing can create one received-order supplier bill. Its source commercial terms
+stay locked; use **Open purchase order** to review the original order and receipt status.
+Supplier returns require financial review and do not automatically create credits.
