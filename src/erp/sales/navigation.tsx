@@ -1,0 +1,3 @@
+import {defineNavigationApplication} from "@dev-mainsequence/command-center-sdk/navigation";
+function SalesIcon({className}:{className?:string}) {return <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8"/></svg>;}
+export function buildSalesApplication() {return defineNavigationApplication({id:"sales",label:"Sales",description:"Quotations and customer orders",href:"/sales/orders",icon:SalesIcon,defaultDestinationId:"sales.orders",subApplications:[{id:"sales.commercial",label:"Commercial documents",destinations:[{id:"sales.orders",label:"Quotations and orders",href:"/sales/orders",icon:SalesIcon}]}]});}

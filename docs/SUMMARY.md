@@ -40,6 +40,8 @@
     - [Product categories](catalog/categories/index.md)
     - [Units of measure](catalog/units/index.md)
     - [Unit groups](catalog/unit-groups/index.md)
+  - [Sales](sales/index.md)
+    - [Quotations and orders](sales/orders/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

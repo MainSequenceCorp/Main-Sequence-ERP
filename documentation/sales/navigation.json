@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Sales",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "orders",
+      "label": "Quotations and orders",
+      "kind": "feature",
+      "applicationRoute": "/sales/orders"
+    }
+  ]
+}

@@ -33,6 +33,13 @@
         "pages": "all"
       },
       {
+        "id": "sales",
+        "label": "Sales",
+        "source": "sales",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",
