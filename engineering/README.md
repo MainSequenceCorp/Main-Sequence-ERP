@@ -31,3 +31,8 @@ provides the supporting evidence and implementation checks.
 
 See the [CRM maintainer guide](crm/README.md) and
 [CRM restructuring plan](crm/architecture/restructuring-plan.md).
+
+Step 1's [Base frontend guide](base/README.md) separates its UI/build ownership
+from the independent API and migrations in the API repository. Its
+[verification record](base/verification.md) tracks local evidence and the open
+platform approval gate.

@@ -12,7 +12,14 @@
     "docs:sync": "node scripts/erp/crm/docs/sync-docs-navigation.mjs",
     "docs:check": "node scripts/erp/crm/docs/check-docs-toolchain.mjs && npm run docs:sync -- --check && node scripts/erp/crm/docs/validate-docs.mjs",
     "docs:dev": "npm run docs:sync && docusaurus start documentation/crm --host 127.0.0.1 --port 3012 --no-open",
-    "build:docs": "npm run docs:sync && docusaurus build documentation/crm --out-dir ../../dist/docs"
+    "build:docs": "npm run docs:sync && docusaurus build documentation/crm --out-dir ../../dist/docs",
+    "dev:base": "vite --config config/erp/base/vite.config.ts",
+    "build:base:app": "tsc -p tsconfig.base.json && vite build --config config/erp/base/vite.config.ts",
+    "build:base": "npm run build:base:app && npm run build:base:docs",
+    "docs:base:sync": "node scripts/erp/base/docs/sync-docs-navigation.mjs",
+    "docs:base:check": "npm run docs:base:sync -- --check && node scripts/erp/base/docs/validate-docs.mjs",
+    "docs:base:dev": "npm run docs:base:sync && docusaurus start documentation/base --host 127.0.0.1 --port 3015 --no-open",
+    "build:base:docs": "npm run docs:base:sync && docusaurus build documentation/base --out-dir ../../dist/base/docs"
   },
   "dependencies": {
     "@dev-mainsequence/command-center-ai": "0.0.13",

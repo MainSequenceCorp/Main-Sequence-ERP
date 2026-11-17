@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.app.json","include":["src/erp/base"],"compilerOptions":{"tsBuildInfoFile":"./node_modules/.tmp/tsconfig.base.tsbuildinfo"}}

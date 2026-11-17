@@ -5,6 +5,10 @@ plan; detailed module designs belong in their own domain documentation when
 that module starts. The separate [OpenERP comparison](openerp-gap-analysis.md)
 records the research behind the sequence.
 
+Step 1 now has a locally verified independent Base API, migration stream and
+companion frontend. Its [module evidence](../base/verification.md) records
+the delivery status. Platform deployment remains unapproved; step 2 has not begun.
+
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
 the shared capabilities and ownership boundaries behind the first expansion
 step: **ERP Base**, including Parties and shared reference data.
@@ -202,11 +206,11 @@ Base follows this same pattern under `src/erp/base/` and
 components of that module. CRM, Catalog, Sales and Finance each retain their own
 providers; depending on Base never places their domain tables in Base's history.
 
-CRM's existing history is already CRM-owned but remains physically under
-`src/crm/migrations/` for compatibility. Preparation for step 1 should move its
-authored files under the domain while preserving its provider identity, applied
-revisions, physical table identities and any required import facade. Do not
-regenerate, renumber or reapply the existing history as a new initial migration.
+The parallel CRM relocation work places its authored history under
+`src/erp/crm/migrations/`, preserving its provider identity, applied revisions
+and physical table identities. That relocation is separate from Base delivery
+and from the step 2 extraction. Do not regenerate, renumber or reapply the
+existing history as a new initial migration.
 
 The Base module introduces its own migration history. Existing applied
 CRM revisions remain CRM-owned; coordinate additive migration and data mapping
