@@ -1,18 +1,26 @@
 ---
-title: Help
+title: Catalog
 description: Organize products and services with consistent categories and quantity units.
 audience: end-user
-pageType: home
-slug: /
+pageType: section
+slug: /catalog/
 ---
 
-# Help
+# Catalog
 
 Use **Catalog** to define the products and services your organization offers or
 purchases. Choose **Catalog** in the main left navigation, then choose a page in
 its submenu. Opening the submenu keeps your current page in place.
 
-## Find a feature
+Open **Documentation** at the bottom of the main left menu for all module guides,
+or use **Help** on a Catalog page for its feature guide.
+
+## What you can do
+
+Describe products and services, organize them into categories, define compatible
+units and convert quantities. Sales and purchase availability is maintained per item.
+
+## Choose a feature
 
 | Page | Use it to |
 | --- | --- |

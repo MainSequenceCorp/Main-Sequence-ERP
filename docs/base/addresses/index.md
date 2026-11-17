@@ -3,6 +3,7 @@ title: Addresses
 description: Maintain postal addresses for people and organizations.
 audience: end-user
 pageType: feature
+slug: /directory/addresses/
 ---
 
 # Addresses

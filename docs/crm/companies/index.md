@@ -3,6 +3,7 @@ title: Companies
 description: Understand organizations, the people connected to them, and their related opportunities.
 audience: end-user
 pageType: feature
+slug: /companies/
 ---
 
 # Companies

@@ -5,7 +5,7 @@ import process from "node:process";
 const applicationRoot = process.cwd();
 const packagePath = resolve(applicationRoot, "package.json");
 const lockPath = resolve(applicationRoot, "package-lock.json");
-const documentationPackagePath = resolve(applicationRoot, "documentation/crm/package.json");
+const documentationPackagePath = resolve(applicationRoot, "documentation/erp/package.json");
 const errors = [];
 
 if (!existsSync(packagePath)) errors.push("Missing package.json at the application root.");
@@ -20,7 +20,7 @@ const documentationManifest = existsSync(documentationPackagePath)
   : {};
 if (documentationManifest.type === "module") {
   errors.push(
-    "documentation/crm/package.json must not set type=module; Docusaurus webpack requires ambiguous module mode while .mjs keeps configuration files ESM.",
+    "documentation/erp/package.json must not set type=module; Docusaurus webpack requires ambiguous module mode while .mjs keeps configuration files ESM.",
   );
 }
 const declarations = [];

@@ -1,8 +1,8 @@
 # User guide
 
-This map and the Docusaurus sidebar are generated from `documentation/crm/navigation.json`.
+This map and the Docusaurus sidebar are generated from `documentation/base/navigation.json`.
 
-- [Help](index.md)
+- [Business Directory](index.md)
 - [Countries](countries/index.md)
 - [Subdivisions](subdivisions/index.md)
 - [Languages](languages/index.md)

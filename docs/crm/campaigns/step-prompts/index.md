@@ -3,6 +3,7 @@ title: Step prompts
 description: Create Agent Prompts with declared inputs and result fields, or specialize an existing Agent Prompt for campaign steps.
 audience: end-user
 pageType: feature
+slug: /campaigns/step-prompts/
 ---
 
 # Step prompts

@@ -1,4 +1,9 @@
-const title = "Catalog";
+import { readFileSync } from "node:fs";
+
+const applicationPackage = JSON.parse(
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+);
+const title = process.env.DOCS_SITE_TITLE || applicationPackage.displayName || applicationPackage.name;
 const url = exactSiteOrigin(process.env.DOCS_SITE_URL || "http://localhost");
 
 /** @type {import('@docusaurus/types').Config} */
@@ -6,7 +11,7 @@ const config = {
   title: `${title} Help`,
   tagline: `Learn how to use ${title}`,
   url,
-  baseUrl: "/docs/catalog/",
+  baseUrl: "/docs/",
   trailingSlash: true,
   onBrokenLinks: "throw",
   markdown: {
@@ -14,18 +19,6 @@ const config = {
       onBrokenMarkdownLinks: "throw",
     },
   },
-  // Both module guides share node_modules. Keep their Webpack caches separate
-  // so the ERP guide's theme/config cannot leak into this guide's output.
-  plugins: [function catalogGuideCache() {
-    return {
-      name: "catalog-guide-cache",
-      configureWebpack(config) {
-        return config.cache && typeof config.cache === "object"
-          ? { cache: { ...config.cache, name: `catalog-${config.cache.name}` } }
-          : {};
-      },
-    };
-  }],
   presets: [
     [
       "classic",
@@ -33,8 +26,8 @@ const config = {
         blog: false,
         pages: false,
         docs: {
-          exclude: ["SUMMARY.md"],
-          path: "../../docs/catalog",
+          exclude: ["**/SUMMARY.md"],
+          path: "../../docs",
           routeBasePath: "/",
           sidebarPath: "./sidebars.mjs",
         },
@@ -59,7 +52,7 @@ const config = {
         {
           type: "html",
           position: "right",
-          value: '<a class="navbar__link menu__link" href="/catalog/items">Back to application</a>',
+          value: '<a class="navbar__link menu__link" href="/">Back to application</a>',
         },
       ],
     },

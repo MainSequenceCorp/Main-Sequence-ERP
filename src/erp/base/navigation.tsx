@@ -40,9 +40,13 @@ export function buildDirectoryApplication() {
   });
 }
 
+function SettingsIcon({ className }: { className?: string }) {
+  return <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="m10 3-.5 3-2 1-2.5-1-2 3 2 2v2l-2 2 2 3 2.5-1 2 1 .5 3h4l.5-3 2-1 2.5 1 2-3-2-2v-2l2-2-2-3-2.5 1-2-1L14 3Z" /></svg>;
+}
+
 export function buildAdministrationApplication() {
   return defineNavigationApplication({
-    id: "administration", label: "Administration", description: "Organization settings and reference data", href: "/directory/operating-companies", icon: DirectoryIcon,
+    id: "administration", label: "Settings", description: "Organization settings and reference data", href: "/directory/operating-companies", icon: SettingsIcon,
     defaultDestinationId: "directory.operating-companies",
     subApplications: [
       { id: "administration.organization", label: "Organization settings", destinations: destinations(organizationSettings) },

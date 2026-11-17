@@ -3,6 +3,7 @@ title: Opportunities
 description: Maintain the Solution Selling assessment of a Deal and its customer Company.
 audience: end-user
 pageType: feature
+slug: /solution-selling/opportunities/
 ---
 
 # Opportunities

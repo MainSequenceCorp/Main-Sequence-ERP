@@ -3,13 +3,14 @@ title: Languages
 description: Maintain communication language and locale choices.
 audience: end-user
 pageType: feature
+slug: /directory/languages/
 ---
 
 # Languages
 
 ## Open this page
 
-Select **Languages** under **Administration** in the main left navigation. You need permission to view this information. Administrators can change these records.
+Select **Languages** under **Settings** in the main left navigation. You need permission to view this information. Administrators can change these records.
 
 ## What you can do
 
@@ -37,4 +38,4 @@ If the record changed while you were editing, review the message and select **Re
 
 If archival is blocked, review active addresses, affiliations, operating companies or settings that still reference the record. Update or archive those records where appropriate before trying again.
 
-If access is denied, ask your administrator to review your access. If Administration cannot connect, return to the application and use **Retry** when it becomes available.
+If access is denied, ask your administrator to review your access. If Settings cannot connect, return to the application and use **Retry** when it becomes available.

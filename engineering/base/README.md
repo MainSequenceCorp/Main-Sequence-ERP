@@ -1,22 +1,23 @@
-# Business Directory and Administration frontend
+# Business Directory and Settings frontend
 
-Business Directory and Administration present the architectural ERP Base
+Business Directory and Settings present the architectural ERP Base
 backend. It runs inside the **one Main Sequence ERP static site**, alongside CRM.
 The [shared-site decision](../application/single-erp-site.md) defines the shell
 and release boundary; [verification](verification.md) records current evidence.
-CRM extraction remains step 2 and has not started.
+CRM extraction was implemented in step 2; see the
+[CRM Base adoption record](../crm/base-adoption.md).
 
 ## Ownership and navigation
 
 The shared `src/app/App.tsx` owns one host connection, theme/locale, submenu
-expansion, navigation shell and startup gate. CRM, Business Directory and
-Administration are the main left-navigation entries. Clicking one opens its submenu without
+expansion, navigation shell and startup gate. CRM, Business Directory, Catalog and
+Settings are the main left-navigation entries. Clicking one opens its submenu without
 changing the page; only clicking a destination changes the route. CRM's existing work areas remain contextual
 sections within CRM, with all established URLs preserved. Future modules add
 an entry through their own navigation definition and views.
 
 `src/erp/base/navigation.tsx` defines both navigation groups. Business Directory
-contains parties, affiliations, addresses and personal preferences. Administration
+contains parties, affiliations, addresses and personal preferences. Settings
 contains operating companies, number sequences, shared defaults, countries,
 subdivisions, languages and currencies. These groups share Base's existing API
 and resource URLs; they do not create another backend module or change permissions.
@@ -27,9 +28,11 @@ concurrency, audit and reference data. The frontend owns presentation and drafts
 
 There is no separate Base HTML/Vite entrypoint, static-site resource or frontend
 release. The root `npm run build` creates one `dist/` artifact with the app,
-CRM guide at `/docs/`, and Business Directory guide at `/docs/directory/`.
-Module-owned sources and guide configuration remain independent folders; this
-does not imply independently deployed websites.
+one help site at `/docs/`, the CRM overview at `/docs/crm/`, and Business Directory
+at `/docs/directory/`. The shared documentation sidebar puts General before
+Modules and groups Base's reference/configuration pages under Settings.
+Module-owned sources and navigation manifests remain in independent folders;
+the one Docusaurus site configuration lives under `documentation/erp`.
 
 ## Local development
 
@@ -66,6 +69,8 @@ Browser checks, using Playwright and local Chrome, are:
 - `tests/erp/base/browser/relationships.browser.mjs`: relationship pickers,
   operating companies, number allocation and currency rounding.
 - `tests/erp/base/browser/docs.browser.mjs`: built guide and application links.
+- `tests/application/documentation.browser.mjs`: shared General/Modules sidebar,
+  all built guides and the app's Documentation link.
 
 `BASE_TEST_CHROME` overrides the default `/opt/google/chrome/chrome`; use the
 local tool runtime's Playwright installation when the project does not have it.
@@ -90,4 +95,4 @@ included module rebuild the shared artifact.
 Business Directory currently uses English labels and SDK message fallbacks.
 Number-allocation retry IDs survive retries while the editor stays mounted;
 the API result is durable, but the browser does not persist that handle across
-navigation. No new Agent/MCP feature and no CRM extraction is introduced.
+navigation. These navigation and documentation changes introduce no Agent/MCP feature.

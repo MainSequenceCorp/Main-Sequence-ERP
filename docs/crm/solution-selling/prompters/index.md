@@ -3,6 +3,7 @@ title: Prompters
 description: Prepare reviewable text drafts from reusable templates and explicitly selected CRM context.
 audience: end-user
 pageType: feature
+slug: /solution-selling/prompters/
 ---
 
 # Prompters

@@ -3,6 +3,7 @@ title: Contacts
 description: Find people, understand their relationship history, and review the information held for each contact.
 audience: end-user
 pageType: feature
+slug: /contacts/
 ---
 
 # Contacts

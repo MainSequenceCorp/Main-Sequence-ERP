@@ -3,6 +3,7 @@ title: Product categories
 description: Organize products and services in a clear parent and child category hierarchy.
 audience: end-user
 pageType: feature
+slug: /catalog/categories/
 ---
 
 # Product categories

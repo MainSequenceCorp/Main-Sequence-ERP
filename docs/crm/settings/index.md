@@ -3,6 +3,7 @@ title: Settings
 description: Understand and configure the CRM currency and timezone defaults.
 audience: end-user
 pageType: feature
+slug: /settings/
 ---
 
 # Settings

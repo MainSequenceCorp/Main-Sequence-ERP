@@ -3,6 +3,7 @@ title: People and organizations
 description: Maintain shared identities and contact details for people and organizations.
 audience: end-user
 pageType: feature
+slug: /directory/parties/
 ---
 
 # People and organizations

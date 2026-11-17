@@ -3,6 +3,7 @@ title: Deals
 description: Review sales opportunities, their pipeline stage, value, and expected close date.
 audience: end-user
 pageType: feature
+slug: /deals/
 ---
 
 # Deals

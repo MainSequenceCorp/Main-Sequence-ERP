@@ -3,6 +3,7 @@ title: Interactions
 description: Plan one customer conversation and record what happened afterward.
 audience: end-user
 pageType: feature
+slug: /interactions/
 ---
 
 # Interactions

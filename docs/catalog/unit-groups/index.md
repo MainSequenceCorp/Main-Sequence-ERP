@@ -3,6 +3,7 @@ title: Unit groups
 description: Establish a common measurement basis for compatible units.
 audience: end-user
 pageType: feature
+slug: /catalog/unit-groups/
 ---
 
 # Unit groups

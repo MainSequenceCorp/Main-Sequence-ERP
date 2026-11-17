@@ -3,6 +3,7 @@ title: Gmail correspondents
 description: Find people in selected Gmail message headers and review Contact proposals for CRM.
 audience: end-user
 pageType: feature
+slug: /google-workspace/gmail/
 ---
 
 # Gmail correspondents

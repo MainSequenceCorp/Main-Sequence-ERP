@@ -3,6 +3,7 @@ title: Leads
 description: Select existing Contacts to pursue and track outreach progress and the next action.
 audience: end-user
 pageType: feature
+slug: /solution-selling/leads/
 ---
 
 # Leads

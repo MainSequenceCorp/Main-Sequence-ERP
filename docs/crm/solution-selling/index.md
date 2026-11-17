@@ -3,6 +3,7 @@ title: Solution Selling
 description: Find the optional prospecting and opportunity tools for the Solution Selling methodology.
 audience: end-user
 pageType: section
+slug: /solution-selling/
 ---
 
 # Solution Selling

@@ -3,6 +3,7 @@ title: Affiliations
 description: Record when a person belongs to an organization and their role.
 audience: end-user
 pageType: feature
+slug: /directory/affiliations/
 ---
 
 # Affiliations

@@ -4,6 +4,7 @@ import { ApplicationPage } from "@dev-mainsequence/command-center-sdk/layout";
 import { ApplicationStatusScreen, type ProgressStageDefinition } from "@dev-mainsequence/command-center-sdk/feedback";
 import { ApplicationNavigationPanelShell, ApplicationNavigationShell } from "@dev-mainsequence/command-center-sdk/navigation";
 import { applyThemePresetToRoot, mainSequenceSpaceTheme, quartzLightTheme, resolveCommandCenterThemeById } from "@dev-mainsequence/command-center-sdk/theme";
+import { documentationApplication, documentationDestination } from "./navigation";
 import { CatalogApi, ROOT as CATALOG_ROOT, type ResourceInfo as CatalogResourceInfo } from "../erp/catalog/api";
 import { CatalogWorkspace } from "../erp/catalog/Workspace";
 import { buildCatalogApplication } from "../erp/catalog/navigation";
@@ -77,6 +78,7 @@ function usePath() {
   }, []);
   const navigate = (href: string) => {
     if (getLocation() !== href && canLeave(() => navigate(href))) {
+      if (href.startsWith("/docs/")) { window.location.assign(href); return; }
       current.current.index += 1;
       window.history.pushState({ crmNavigationIndex: current.current.index }, "", href); setLocation(getLocation());
     }
@@ -96,7 +98,7 @@ export default function App() {
   const catalogEnabled = catalogIncluded && (localDevelopment || !!catalogReleaseUid);
   const directoryEnabled = localDevelopment || !!directoryReleaseUid;
   const activeNavigationId = inCatalog ? "catalog" : inDirectory ? baseNavigationId(path) : "crm";
-  const moduleName = inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Administration" : "Business Directory") : "CRM";
+  const moduleName = inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Settings" : "Business Directory") : "CRM";
   const activeRelease = useRef<string | undefined>(undefined);
   activeRelease.current = inCatalog ? catalogReleaseUid : inDirectory ? directoryReleaseUid : releaseUid;
   const [catalog, setCatalog] = useState<{ api: CatalogApi; resources: CatalogResourceInfo[] } | null>(null);
@@ -306,16 +308,16 @@ export default function App() {
     iframeRef.current?.announceReady();
   } } : undefined} />;
   const shell = (applications: ReturnType<typeof buildCrmApplication>[], activeDestinationId: string, page: ReactNode) => applications.length === 1 ? <ApplicationNavigationPanelShell
-    application={applications[0]} activeDestinationId={activeDestinationId} ariaLabel="ERP navigation"
+    application={{ ...applications[0], subApplications: [...applications[0].subApplications, { id: "erp.help", label: "Help", destinations: [documentationDestination] }] }} activeDestinationId={activeDestinationId} ariaLabel="ERP navigation"
     menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} presentation="auto"
-    onNavigate={intent => { const href = destinationHref(applications, intent.destinationId); if (href) navigate(href); }}
+    onNavigate={intent => { const href = intent.destinationId === documentationDestination.id ? documentationDestination.href : destinationHref(applications, intent.destinationId); if (href) navigate(href); }}
   >{page}</ApplicationNavigationPanelShell> : <ApplicationNavigationShell
     activeApplicationId={activeNavigationId}
-    activeDestinationId={activeDestinationId} applications={applications}
+    activeDestinationId={activeDestinationId} applications={applications} footerApplications={[documentationApplication]}
     ariaLabel="ERP navigation" label="ERP" collapsed={railCollapsed}
     menuOpen={menuOpen} onCollapsedChange={setRailCollapsed} onMenuOpenChange={setMenuOpen}
     onNavigate={intent => { const href = destinationHref(applications, intent.destinationId); if (href) navigate(href); }}
-    onOpenApplicationChange={setOpenApplicationId} openApplicationId={openApplicationId}
+    onOpenApplicationChange={id => { if (id === documentationApplication.id) navigate(documentationDestination.href); else setOpenApplicationId(id); }} openApplicationId={openApplicationId}
     overlayTrigger="floating" presentation="auto"
   >{page}</ApplicationNavigationShell>;
   const resolvedAssistant = ready ? assistantConfiguration(ready.bootstrap) : null;

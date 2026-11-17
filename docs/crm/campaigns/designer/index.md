@@ -3,6 +3,7 @@ title: Design a campaign
 description: Build and edit the task graph with the canvas or the keyboard outline, validate it, and save one versioned change.
 audience: end-user
 pageType: feature
+slug: /campaigns/designer/
 ---
 
 # Design a campaign

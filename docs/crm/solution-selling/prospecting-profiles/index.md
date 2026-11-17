@@ -3,6 +3,7 @@ title: Prospecting profiles
 description: Save reusable role and potential-pain guidance before approaching a particular buyer.
 audience: end-user
 pageType: feature
+slug: /solution-selling/prospecting-profiles/
 ---
 
 # Prospecting profiles

@@ -3,6 +3,7 @@ title: Products and services
 description: Define a product or service with a category and compatible sale and purchase quantities.
 audience: end-user
 pageType: feature
+slug: /catalog/items/
 ---
 
 # Products and services

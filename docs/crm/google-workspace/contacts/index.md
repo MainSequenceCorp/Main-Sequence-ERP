@@ -3,6 +3,7 @@ title: Google Contacts
 description: Review saved Google Contacts and choose which people to add or link in CRM.
 audience: end-user
 pageType: feature
+slug: /google-workspace/contacts/
 ---
 
 # Google Contacts

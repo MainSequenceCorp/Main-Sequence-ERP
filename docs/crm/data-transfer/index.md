@@ -3,6 +3,7 @@ title: Data transfer
 description: Bring supported data into the CRM and understand each transfer state.
 audience: end-user
 pageType: feature
+slug: /data-transfer/
 ---
 
 # Data transfer

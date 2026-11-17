@@ -4,29 +4,31 @@ const NAVIGATION_KINDS = new Set(["section", "feature"]);
 
 export function normalizeDocumentationNavigation(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("documentation/crm/navigation.json must contain an object.");
+    throw new Error("documentation/base/navigation.json must contain an object.");
   }
   if (value.schemaVersion === 1) {
     throw new Error(
-      "documentation/crm/navigation.json schemaVersion 1 is obsolete. Migrate surfaces into folders matching the application menu, move technical material outside docs/, and set schemaVersion to 2.",
+      "documentation/base/navigation.json schemaVersion 1 is obsolete. Migrate surfaces into folders matching the application menu, move technical material outside docs/, and set schemaVersion to 2.",
     );
   }
   if (value.schemaVersion !== 2) {
-    throw new Error("documentation/crm/navigation.json schemaVersion must be 2.");
+    throw new Error("documentation/base/navigation.json schemaVersion must be 2.");
   }
   if (!SIDEBAR_ID.test(value.sidebarId || "") || value.sidebarId !== "userGuideSidebar") {
-    throw new Error("documentation/crm/navigation.json sidebarId must be userGuideSidebar.");
+    throw new Error("documentation/base/navigation.json sidebarId must be userGuideSidebar.");
   }
   if (!value.home || typeof value.home !== "object" || Array.isArray(value.home)) {
-    throw new Error("documentation/crm/navigation.json home must contain the user-guide landing.");
+    throw new Error("documentation/base/navigation.json home must contain the user-guide landing.");
   }
   const homeLabel = normalizedLabel(value.home.label, "home.label");
+  const homePageType = value.home.pageType ?? "home";
+  if (!["home", "section"].includes(homePageType)) throw new Error("home.pageType must be home or section.");
   if (!Array.isArray(value.navigation)) {
-    throw new Error("documentation/crm/navigation.json navigation must be an array.");
+    throw new Error("documentation/base/navigation.json navigation must be an array.");
   }
 
   const docIds = new Set(["index"]);
-  const pages = [{ doc: "index", label: homeLabel, pageType: "home" }];
+  const pages = [{ doc: "index", label: homeLabel, pageType: homePageType }];
   const navigation = value.navigation.map((item, index) =>
     normalizeNavigationItem(item, `navigation[${index}]`, [], docIds, pages),
   );
@@ -130,7 +132,7 @@ export function renderDocumentationSummary(navigation) {
   const lines = [
     "# User guide",
     "",
-    "This map and the Docusaurus sidebar are generated from `documentation/crm/navigation.json`.",
+    "This map and the Docusaurus sidebar are generated from `documentation/base/navigation.json`.",
     "",
     `- [${navigation.home.label}](index.md)`,
   ];

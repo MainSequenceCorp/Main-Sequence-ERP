@@ -3,6 +3,7 @@ title: Activity
 description: Review the dated history of CRM interactions and the records they concern.
 audience: end-user
 pageType: feature
+slug: /activity/
 ---
 
 # Activity

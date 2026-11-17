@@ -3,6 +3,7 @@ title: Tasks
 description: Find CRM follow-up work, understand its due date and state, and open its details.
 audience: end-user
 pageType: feature
+slug: /tasks/
 ---
 
 # Tasks

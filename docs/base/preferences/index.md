@@ -3,6 +3,7 @@ title: My preferences
 description: Maintain your own language and timezone preferences.
 audience: end-user
 pageType: feature
+slug: /directory/preferences/
 ---
 
 # My preferences

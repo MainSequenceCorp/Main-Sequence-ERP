@@ -2,7 +2,7 @@
 
 This map and the Docusaurus sidebar are generated from `documentation/catalog/navigation.json`.
 
-- [Help](index.md)
+- [Catalog](index.md)
 - [Products and services](items/index.md)
 - [Product categories](categories/index.md)
 - [Units of measure](units/index.md)

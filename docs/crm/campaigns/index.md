@@ -3,6 +3,7 @@ title: Campaigns
 description: Design a multi-step outreach graph, enroll contacts, and work each contact's tasks by outcome.
 audience: end-user
 pageType: section
+slug: /campaigns/
 ---
 
 # Campaigns

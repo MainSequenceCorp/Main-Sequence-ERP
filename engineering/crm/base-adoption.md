@@ -4,7 +4,7 @@ The companion API decision is `engineering/crm/adr/0001-base-identity-adoption.m
 in the API repository. Status: locally implemented and verified. The user authorized this second expansion step locally;
 platform deployment and triggering pushes/tags still require explicit approval.
 
-The one ERP app keeps CRM, Business Directory and Administration in its main left
+The one ERP app keeps CRM, Business Directory and Settings in its main left
 navigation. CRM details link to the shared identity. Directory provides typed
 identity fields and an explicit Add to CRM action, with permission discovery and
 an expected Directory version. A linked record opens its CRM profile directly.

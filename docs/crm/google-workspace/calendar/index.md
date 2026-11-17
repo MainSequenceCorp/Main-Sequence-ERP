@@ -3,6 +3,7 @@ title: Calendar events
 description: Review Google Calendar events and create or update CRM Interactions with their participants.
 audience: end-user
 pageType: feature
+slug: /google-workspace/calendar/
 ---
 
 # Calendar events

@@ -3,6 +3,7 @@ title: Participants and tasks
 description: "Enroll contacts and work their campaign tasks: briefing, outcome, wait, block, report and reconcile."
 audience: end-user
 pageType: feature
+slug: /campaigns/participants/
 ---
 
 # Participants and tasks

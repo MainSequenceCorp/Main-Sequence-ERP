@@ -1,0 +1,52 @@
+{
+  "general": {
+    "label": "General",
+    "overviewLabel": "Overview"
+  },
+  "modules": {
+    "label": "Modules",
+    "items": [
+      {
+        "id": "crm",
+        "label": "CRM",
+        "source": "crm",
+        "overview": true,
+        "pages": "all"
+      },
+      {
+        "id": "directory",
+        "label": "Business Directory",
+        "source": "base",
+        "overview": true,
+        "pages": [
+          "parties",
+          "affiliations",
+          "addresses",
+          "preferences"
+        ]
+      },
+      {
+        "id": "catalog",
+        "label": "Catalog",
+        "source": "catalog",
+        "overview": true,
+        "pages": "all"
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "source": "base",
+        "overview": false,
+        "pages": [
+          "operating-companies",
+          "number-sequences",
+          "settings",
+          "countries",
+          "subdivisions",
+          "languages",
+          "currencies"
+        ]
+      }
+    ]
+  }
+}

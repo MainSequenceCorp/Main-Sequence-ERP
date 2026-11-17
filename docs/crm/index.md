@@ -1,19 +1,19 @@
 ---
-title: Help
+title: CRM
 description: Learn what you can do in this application and how to complete common tasks.
 audience: end-user
-pageType: home
-slug: /
+pageType: section
+slug: /crm/
 ---
 
-# Help
+# CRM
 
-Choose **CRM** in the main left navigation for customer relationships, sales and follow-ups. Choose **Business Directory** for shared people, organizations and relationships, and **Administration** for shared configuration. Choose **Catalog** for products, services and units of measure. Each module has its own **Help** button for its guide.
+Use **CRM** to manage contacts, companies, opportunities and follow-ups. Choose
+**CRM** in the application’s left menu, then select a page from its submenu.
 
-Use this guide to find CRM features, complete common tasks, and understand the results you see on
-screen. Select **Help** at the bottom of the CRM navigation to return here from any CRM work area.
-The name at the upper right of CRM shows the Main Sequence user currently signed in. It stays
-visible as you move between CRM pages and disappears while CRM reconnects to a new session.
+In this guide, expand **Modules → CRM** for CRM features. **General → Overview**
+introduces the whole application; the other module guides remain in the same left
+menu. Use **Back to application** to return to the ERP.
 
 ## Language
 
@@ -23,24 +23,31 @@ Changing that language keeps your current CRM page, selections, and unsaved form
 CRM feature names, form labels, custom dialogs, record content, and this guide remain in English
 or their original language. Unsupported languages and hosts that do not supply a language use English.
 
-## Find a feature
+## What you can do
+
+Maintain customer relationships, review opportunities, organize follow-ups and
+record conversations. Additional CRM work areas appear when available to you.
+
+## Choose a feature
 
 Choose a feature from the guide navigation. The labels and order follow the CRM navigation.
 
 | Feature | Use it when you need to… |
 | --- | --- |
-| **Contacts** | Find a person, see how to reach them, and understand the work and history connected to them. |
-| **Companies** | See an organization and the contacts and deals linked to it. |
-| **Interactions** | Plan a particular conversation and record what was actually learned. |
-| **Deals** | Review opportunities by pipeline stage, amount, currency, and expected close date. |
-| **Tasks** | Find follow-up work and see whether it is open or done. |
-| **Activity** | Review the dated history of CRM interactions. |
-| **Prompts** | Save, edit, read, and copy fixed Markdown instructions. |
-| **Assistant** | Ask questions in a right rail or full conversation page when your deployment enables the assistant. |
-| **Solution Selling** | Pursue selected Contacts, prepare outreach, and maintain opportunity assessments when the optional section is enabled. |
-| **Google Workspace** | Connect your Google account and review Contacts, Gmail correspondents, and Calendar events before importing. |
-| **Data transfer** | Bring in a supported CSV or JSON export and track its progress. This appears only where imports or exports are allowed. |
-| **Settings** | Set CRM currency and timezone defaults. This appears only for people allowed to configure the CRM. |
+| [Contacts](contacts/index.md) | Find a person, see how to reach them, and understand the work and history connected to them. |
+| [Companies](companies/index.md) | See an organization and the contacts and deals linked to it. |
+| [Emails](emails/index.md) | Review selected email history and related follow-ups. |
+| [Interactions](interactions/index.md) | Plan a particular conversation and record what was actually learned. |
+| [Deals](deals/index.md) | Review opportunities by pipeline stage, amount, currency, and expected close date. |
+| [Tasks](tasks/index.md) | Find follow-up work and see whether it is open or done. |
+| [Activity](activity/index.md) | Review the dated history of CRM interactions. |
+| [Prompts](prompts/index.md) | Save, edit, read, and copy fixed Markdown instructions. |
+| [Assistant](assistant/index.md) | Ask questions in a right rail or full conversation page when your deployment enables the assistant. |
+| [Solution Selling](solution-selling/index.md) | Pursue selected Contacts, prepare outreach, and maintain opportunity assessments when the optional section is enabled. |
+| [Campaigns](campaigns/index.md) | Organize campaign steps, participants and tasks when available. |
+| [Google Workspace](google-workspace/index.md) | Connect your Google account and review Contacts, Gmail correspondents, and Calendar events before importing. |
+| [Data transfer](data-transfer/index.md) | Bring in a supported CSV or JSON export and track its progress. This appears only where imports or exports are allowed. |
+| [Settings](settings/index.md) | Set CRM currency and timezone defaults. This appears only for people allowed to configure the CRM. |
 
 ## Common CRM terms
 

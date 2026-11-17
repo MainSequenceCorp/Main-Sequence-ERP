@@ -3,6 +3,7 @@ title: Prompts
 description: Save, edit, read, and copy reusable fixed Markdown instructions in the CRM.
 audience: end-user
 pageType: feature
+slug: /prompts/
 ---
 
 # Prompts

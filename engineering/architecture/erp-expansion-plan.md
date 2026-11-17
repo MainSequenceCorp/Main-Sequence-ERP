@@ -12,7 +12,8 @@ the delivery status. Platform deployment remains unapproved. The user has now ex
 Step 3 (Catalog) now has locally verified products/services, categories and units,
 its own API/models/migrations, and screens/help in the shared ERP site. Its
 [module evidence](../catalog/README.md) links the implementation and checks.
-Platform release remains awaiting approval; Sales has not started.
+Platform release remains awaiting approval. The user has authorized all remaining
+stages to continue locally in the delivery order below, starting with Sales.
 
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
 the shared capabilities and ownership boundaries behind the first expansion
@@ -32,7 +33,7 @@ its own submenu. Clicking a module opens that submenu without changing the
 page; choosing a destination opens it within this same application. There is no
 module selector or separate application transition. ERP Base is the backend architectural name;
 its people and relationships appear under **Business Directory**, while shared
-configuration (including currencies and numbering) appears under **Administration**.
+configuration (including currencies and numbering) appears under **Settings**.
 These are navigation groups within the same frontend, with Base retaining data
 and migration ownership. Module-owned UI folders do not create
 separate websites, entrypoints or frontend deployment resources. One root build
@@ -73,13 +74,54 @@ do not silently drop functionality or imply that an unverified draft is complete
 | Development | Maintained domain concepts and business rules; actual API requests/responses/errors; model and migration notes; backend/frontend contract agreement; implementation status and known gaps. |
 | Testing | Reproducible commands, runtime and source identity, fixture scope, expected scenarios, actual outcomes and limitations. Distinguish executed local integration from unit tests, mocks, planned tests and hosted evidence. |
 | Local deployment | Setup and launch instructions, migration order and results, exact revisions/artifacts, readiness evidence, configuration and access requirements, recovery procedure and remaining platform approval/release gates. |
-| Frontend integration and verification | Module-owned user guide shipped in the single ERP artifact; navigation and task instructions; permission/conflict/error behavior; real API/browser, responsive and accessibility evidence; links to matching backend contracts. |
+| Frontend integration and verification | Module-owned user guide integrated into the shared documentation site and its General/Modules sidebar; navigation and task instructions; permission/conflict/error behavior; real API/browser, responsive and accessibility evidence; links to matching backend contracts. Verify the documentation requirements below before closing the stage. |
 
 Each stage updates its documents alongside the work and runs applicable
 validation/build/link checks before it is marked complete. Maintain a short
 module status/evidence index linking those documents in both repositories.
 Engineering and deployment material stays outside the end-user guide. A module
 with missing or stale required documentation has not passed that stage.
+
+## Required shared documentation structure for every module
+
+The ERP has **one documentation site at `/docs/`**, shipped in the same static
+artifact as the application. Its landing page introduces the whole ERP.
+Every documentation page must retain the same left navigation, in this order:
+
+1. **General**, starting with **Overview**, for application-wide guidance.
+2. **Modules**, with each module's overview and feature guides grouped beneath
+   its user-facing name. The current order is **CRM, Business Directory,
+   Catalog, Settings**. Add future modules to this shared group in the agreed
+   application navigation order.
+
+Users must be able to reach another module's guide from any documentation page
+without returning to the homepage. Shared configuration such as currencies,
+languages and number sequences belongs under **Settings**. Use **Settings** as
+the visible label in both the application and its documentation. Business
+Directory contains shared people, organizations, relationships and preferences;
+Base remains the architectural owner of both groups.
+
+Each module continues to own its authored pages under `docs/<module>/` and its
+navigation manifest under `documentation/<module>/`. Compose those manifests
+through the single site configuration and shared navigation in
+`documentation/erp/`. Do not introduce separate per-module documentation sites,
+Docusaurus configurations or isolated sidebars. Preserve existing feature Help
+URLs when adding or reorganizing modules.
+
+The application must expose **Documentation** at the bottom of its left menu
+using the Command Center SDK navigation pattern. It opens the shared help
+landing; feature **Help** actions open the relevant guide directly. Keep the
+return-to-application link and protect unsaved forms when leaving the app.
+
+For every module addition or change, update its actual user documentation,
+module navigation and shared documentation composition alongside the frontend.
+Updating only the application menu or a link on the help homepage is insufficient.
+Before the module passes frontend integration, run documentation validation and
+the combined build, then verify the built guides in a browser: General precedes
+Modules on every page; module and feature links work; existing Help URLs remain
+valid; and the shared sidebar works on desktop and mobile. Record that evidence
+in the module's verification documents. Missing guides, stale instructions or
+incorrect shared navigation leave the stage incomplete.
 
 ## Required ADR for each module
 
@@ -124,7 +166,7 @@ tags; it must not promote changes merely because they passed tests.
 
 When platform deployment is not approved, finish all authorized local work and
 mark the module locally verified, awaiting approval. Its platform deployment
-and final hosted frontend integration gates remain open. The user has explicitly authorized CRM extraction (step 2) to proceed locally before Base’s hosted release. This is a local sequencing exception, not platform approval. The user subsequently authorized step 3 (Catalog) locally after committing the completed CRM adoption. Catalog now follows the same ADR-first cycle; Sales and later modules remain outside this delivery step.
+and final hosted frontend integration gates remain open. The user has explicitly authorized CRM extraction (step 2) to proceed locally before Base’s hosted release. This is a local sequencing exception, not platform approval. The user subsequently authorized step 3 (Catalog) locally after committing the completed CRM adoption. The user has now authorized all remaining stages locally. Continue Sales through Reporting and automation in the stated order, completing each module’s local review/ADR/development/testing/deployment/frontend/documentation cycle before starting the next. This authorization does not close or waive any hosted release gate.
 
 ## Starting point
 
@@ -247,7 +289,7 @@ types; its tests, documentation and assets remain frontend-owned.
 | HTTP API adapters | `api/erp/<module>/` |
 | Instructions and development skills | `.agents/domains/<module>/`, `.agents/skills/domains/<module>/` |
 | Tests, including migrations and API behavior | `tests/erp/<module>/` |
-| User/API and maintainer documentation | `docs/<module>/`, `engineering/<module>/`; frontend guide configuration under `documentation/<module>/` |
+| User/API and maintainer documentation | `docs/<module>/`, `engineering/<module>/`; frontend module navigation under `documentation/<module>/`, composed by the one shared documentation site under `documentation/erp/` |
 | Configuration, scripts, jobs and assets | Corresponding `config/`, `scripts/`, `jobs/`, `assets/` paths under `erp/<module>/` |
 
 Each migration provider explicitly registers only its module's storage models,
@@ -377,7 +419,7 @@ belong in that module's engineering documentation.
 | 2. Development | Implement backend models, migrations, deterministic object management and HTTP API contracts. Develop the companion frontend alongside it against those contracts. Include selected business integrations, maintained concepts/business rules, API examples/errors and model/migration documentation. | Backend and frontend implementations are ready for verification, with each module retaining its own records and migrations. |
 | 3. Testing | Verify fresh installation and upgrades, business rules, permissions, contracts, backend-only use, frontend behavior and selected integrations in confirmed MetaTables local mode. Exercise migration reconciliation, concurrency and recovery where relevant; check existing behavior is preserved. | Local checks and end-to-end scenarios pass, with a reproducible test report, actual runtime/source identity, fixture scope, limitations and separate backend, frontend and migration evidence. |
 | 4. Deployment | Perform the first deployment locally against MetaTables local SQLite. Prepare release evidence and obtain explicit user approval before any platform deployment or triggering push/tag. After approval, run the module's migration Jobs and deploy through its own workflow and release tag; verify exact revisions, active schema and live operations. | Local deployment passes first. Platform deployment is either explicitly awaiting approval or approved and verified; maintain setup/launch/recovery instructions and record approval, tags, revisions and migration results. |
-| 5. Frontend integration and verification | Verify the companion frontend against the locally running API first. After platform approval and backend readiness, release the compatible shared ERP build through the one frontend workflow and tag, and verify real user workflows, permissions, loading/error states and selected handoffs. | Ship the module-owned user guide in the single ERP artifact, validate its navigation/links/build, and record local integration evidence separately. Module completion requires approved platform deployment and verified hosted frontend/backend integration. |
+| 5. Frontend integration and verification | Verify the companion frontend against the locally running API first. Integrate the module's current user guide into the shared General/Modules documentation structure and verify its built navigation on desktop and mobile. After platform approval and backend readiness, release the compatible shared ERP build through the one frontend workflow and tag, and verify real user workflows, permissions, loading/error states and selected handoffs. | Ship the module-owned guide in the one documentation site and ERP artifact; pass the shared documentation requirements, navigation/link/build checks, and record local integration evidence separately. Module completion requires approved platform deployment and verified hosted frontend/backend integration. |
 
 Frontend design and development use the API ADR's contracts and continue alongside
 backend work in stages 2–3. Frontend design decisions stay in frontend-owned
@@ -394,7 +436,8 @@ the module incomplete. Do not start the next module while a required stage or
 acceptance criterion remains open.
 
 The user explicitly authorized local Base, CRM extraction and Catalog work before
-their approved hosted releases. Catalog is the current delivery step; complete
-its local cycle and record the pending hosted gates. Sales and later modules
-require the next stage to be authorized; the same workflow and documentation
-requirements apply to each.
+their approved hosted releases. The user subsequently authorized all remaining local stages. Continue from Sales
+through Reporting and automation without requesting repeated local-stage approval.
+Complete each local cycle before proceeding, and record pending hosted gates
+separately. The same workflow and documentation requirements apply to each module;
+platform deployment and triggering pushes/tags still require explicit approval.

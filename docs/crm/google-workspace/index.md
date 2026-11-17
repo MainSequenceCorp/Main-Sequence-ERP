@@ -3,6 +3,7 @@ title: Google Workspace
 description: Connect your Google account and review people or Calendar events before bringing them into CRM.
 audience: end-user
 pageType: section
+slug: /google-workspace/
 ---
 
 # Google Workspace

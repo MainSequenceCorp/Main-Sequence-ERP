@@ -41,9 +41,11 @@ read-only. Production transport disables automatic mutation retries.
 
 [Catalog user guide](../../docs/catalog/index.md) has five pages. The module owns
 `documentation/catalog/navigation.json` and its generated sidebar/SUMMARY,
-Docusaurus configuration, and `scripts/erp/catalog/docs` tooling. Engineering
+and `scripts/erp/catalog/docs` tooling. The shared configuration in
+`documentation/erp` composes every module into one help site. Engineering
 material stays here rather than in user help. One root build produces the ERP
-application plus `/docs/`, `/docs/directory/` and `/docs/catalog/`.
+application and `/docs/`, with the same General/Modules sidebar throughout.
+Catalog remains at `/docs/catalog/`; its existing feature links are preserved.
 
 Using Node 24 from the root:
 
@@ -54,9 +56,12 @@ npm run build
 npx command-center-sdk theme audit --path src
 ```
 
-All passed: nine existing unit test files, 44 guide pages validated, TypeScript,
-Vite and all three Docusaurus builds, plus the theme audit. No dependency update
-was required. The final combined artifact includes Catalog code and help even
+At Catalog's initial verification, all passed: nine existing unit test files,
+44 guide pages validated, TypeScript, Vite and the then-separate Docusaurus
+builds, plus the theme audit. The subsequent shared documentation composition
+adds the ERP help landing and builds 45 pages in one Docusaurus build; see the
+[shared-site record](../application/single-erp-site.md). No dependency update
+was required. The combined artifact includes Catalog code and help even
 though an unbound hosted build omits Catalog navigation until an approved binding.
 
 ## Browser verification
@@ -82,7 +87,7 @@ SDK shell/layout checks cover six desktop/mobile sizes and both themes. Held and
 failed readiness responses prove the startup gate and explicit Retry recovery
 against the real API. All five built guide pages pass desktop/mobile light/dark
 checks, Help return navigation and production direct-open gating. Existing CRM,
-Directory and Administration navigation/history/reload/mobile behavior passes.
+Directory and Settings navigation/history/reload/mobile behavior passes.
 
 Backend evidence: 477 full ERP tests passed, followed by the final 26-test Catalog
 suite after test-only boundary/isolation refinements. The companion

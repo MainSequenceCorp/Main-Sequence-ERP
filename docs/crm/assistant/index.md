@@ -3,6 +3,7 @@ title: Assistant
 description: Ask the CRM assistant about your work in a compact rail or a full conversation page.
 audience: end-user
 pageType: feature
+slug: /assistant/
 ---
 
 # Assistant

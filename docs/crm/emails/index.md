@@ -3,6 +3,7 @@ title: Emails
 description: Select historical Gmail messages to share on Leads and choose future replies separately.
 audience: end-user
 pageType: feature
+slug: /emails/
 ---
 
 # Emails

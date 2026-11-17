@@ -1,7 +1,7 @@
 # Main Sequence ERP frontend
 
-One static site contains CRM, Business Directory and Administration in the main left navigation.
-ERP Base is the architectural backend module; its screens are organized into Business Directory and Administration.
+One static site contains CRM, Business Directory, Catalog and Settings in the main left navigation.
+ERP Base is the architectural backend module; its screens are organized into Business Directory and Settings.
 
 - [Shared application decision](engineering/application/single-erp-site.md)
 - [CRM maintainer guide](engineering/crm/README.md)
@@ -9,6 +9,11 @@ ERP Base is the architectural backend module; its screens are organized into Bus
 - [Expansion plan](engineering/architecture/erp-expansion-plan.md)
 
 Run `npm run dev` for the shared local site on port 5175. `npm run build` produces
-one `dist/` artifact with both modules and their user guides. The existing
+one `dist/` artifact with all included modules and their user guides. The existing
 `.mainsequence/workflows/crm-site.yaml` owns the one static-site resource.
 Platform deployment requires explicit user approval.
+
+Open **Documentation** at the bottom of the left menu for the shared help site.
+Its sidebar starts with **General**, followed by **Modules**: CRM, Business
+Directory, Catalog and Settings. `npm run docs:dev` previews the complete guide;
+`npm run docs:check` validates its module pages and shared navigation.

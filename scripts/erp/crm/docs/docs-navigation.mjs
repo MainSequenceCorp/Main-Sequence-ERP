@@ -21,12 +21,14 @@ export function normalizeDocumentationNavigation(value) {
     throw new Error("documentation/crm/navigation.json home must contain the user-guide landing.");
   }
   const homeLabel = normalizedLabel(value.home.label, "home.label");
+  const homePageType = value.home.pageType ?? "home";
+  if (!["home", "section"].includes(homePageType)) throw new Error("home.pageType must be home or section.");
   if (!Array.isArray(value.navigation)) {
     throw new Error("documentation/crm/navigation.json navigation must be an array.");
   }
 
   const docIds = new Set(["index"]);
-  const pages = [{ doc: "index", label: homeLabel, pageType: "home" }];
+  const pages = [{ doc: "index", label: homeLabel, pageType: homePageType }];
   const navigation = value.navigation.map((item, index) =>
     normalizeNavigationItem(item, `navigation[${index}]`, [], docIds, pages),
   );

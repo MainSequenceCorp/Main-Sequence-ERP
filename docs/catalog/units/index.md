@@ -3,6 +3,7 @@ title: Units of measure
 description: Define compatible units and calculate quantities with explicit rounding.
 audience: end-user
 pageType: feature
+slug: /catalog/units/
 ---
 
 # Units of measure

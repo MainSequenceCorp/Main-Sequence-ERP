@@ -3,6 +3,7 @@ title: Set up Google access
 description: Create a Google Cloud OAuth app and configure the CRM extension so users can connect accounts.
 audience: end-user
 pageType: task
+slug: /google-workspace/set-up-google-access/
 ---
 
 # Set up Google access

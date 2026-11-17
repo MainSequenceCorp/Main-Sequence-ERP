@@ -2,7 +2,7 @@
 
 This map and the Docusaurus sidebar are generated from `documentation/crm/navigation.json`.
 
-- [Help](index.md)
+- [CRM](index.md)
 - [Contacts](contacts/index.md)
 - [Companies](companies/index.md)
 - [Emails](emails/index.md)

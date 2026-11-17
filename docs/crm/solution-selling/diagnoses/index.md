@@ -3,6 +3,7 @@ title: Diagnoses
 description: Record structured reasons, impact, and capability questions for one customer conversation.
 audience: end-user
 pageType: feature
+slug: /solution-selling/diagnoses/
 ---
 
 # Diagnoses
