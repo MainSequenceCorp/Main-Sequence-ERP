@@ -45,6 +45,9 @@
   - [Finance](finance/index.md)
     - [Invoices and bills](finance/invoices/index.md)
     - [Payments](finance/payments/index.md)
+  - [Projects and services](projects/index.md)
+    - [Projects](projects/projects/index.md)
+    - [Delivery tasks](projects/tasks/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

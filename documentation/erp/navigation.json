@@ -47,6 +47,13 @@
         "pages": "all"
       },
       {
+        "id": "projects",
+        "label": "Projects and services",
+        "source": "projects",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",

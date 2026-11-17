@@ -9,11 +9,11 @@ slug: /
 # Help
 
 Use the ERP to maintain customer relationships, shared business information,
-products and services, quotations, orders, invoices and payments, and the settings those activities use. You can explore
+products and services, quotations, orders, invoices, payments and service delivery, and the settings those activities use. You can explore
 all available modules from the same application.
 
 This documentation follows that structure. **General** introduces the application.
-Under **Modules**, expand **CRM**, **Business Directory**, **Catalog**, **Sales**, **Finance** or **Settings**
+Under **Modules**, expand **CRM**, **Business Directory**, **Catalog**, **Sales**, **Finance**, **Projects and services** or **Settings**
 to find the relevant pages. The same navigation remains available throughout the
 guide, so you can move between modules without returning here first.
 
@@ -26,6 +26,7 @@ guide, so you can move between modules without returning here first.
 | [Catalog](catalog/index.md) | Products, services, product categories, measurement units and quantity conversion. |
 | [Sales](sales/index.md) | Customer quotations, commercial terms, order confirmation and cancellation. |
 | [Finance](finance/index.md) | Invoices, bills, observed payments and outstanding amounts. |
+| [Projects and services](projects/index.md) | Customer delivery projects, tasks, effort and service-order billing. |
 | Settings | Operating companies, number sequences, shared defaults, countries, subdivisions, languages and currencies. Expand **Modules → Settings** for those guides. |
 
 ## Move around the application

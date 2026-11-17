@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Projects and services",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "projects",
+      "label": "Projects",
+      "kind": "feature",
+      "applicationRoute": "/projects/projects"
+    },
+    {
+      "id": "tasks",
+      "label": "Delivery tasks",
+      "kind": "feature",
+      "applicationRoute": "/projects/tasks"
+    }
+  ]
+}
