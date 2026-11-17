@@ -9,6 +9,11 @@ Step 1 now has a locally verified independent Base API, migration stream and
 Business Directory screens in the shared ERP frontend. Its [module evidence](../base/verification.md) records
 the delivery status. Platform deployment remains unapproved. The user has now explicitly authorized step 2 locally; its API ADR, extraction and companion frontend are implemented and locally verified. The actual local CRM inventory was empty; populated extraction was checked with controlled fixtures. Hosted release gates remain open.
 
+Step 3 (Catalog) now has locally verified products/services, categories and units,
+its own API/models/migrations, and screens/help in the shared ERP site. Its
+[module evidence](../catalog/README.md) links the implementation and checks.
+Platform release remains awaiting approval; Sales has not started.
+
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
 the shared capabilities and ownership boundaries behind the first expansion
 step: **ERP Base**, including Parties and shared reference data.
@@ -34,15 +39,53 @@ separate websites, entrypoints or frontend deployment resources. One root build
 produces the ERP artifact and its guides. Backend APIs, models and migrations
 remain independently owned and released. See the [shared-site decision](../application/single-erp-site.md).
 
-Every module follows the same required workflow: **ADR → development → testing
-→ deployment → frontend integration and verification**. Complete that cycle
-before starting the next module. This also applies to the CRM extraction step
-and subsequent releases of an existing module.
+Every module follows the same required workflow: **module functionality review → ADR and design documentation
+→ development and implementation documentation → testing and evidence
+→ local deployment and operational documentation → frontend integration,
+user documentation and verification**. Documentation is required at every stage,
+not postponed until the end. Complete this cycle before starting the next module,
+subject to the explicit local sequencing exceptions below. Platform deployment
+and its evidence require separate user approval. This also applies to the CRM
+extraction step and subsequent releases of an existing module.
+
+## Functional reference and documentation at every stage
+
+Use the supplied `mart-e/openerp` repository as the functional reference. Before
+writing each module’s ADR, inspect that module’s relevant source at a recorded
+commit and map its business objects, operations, rules and interactions. Use
+that review to build the ADR: its chosen scope, API, rules and integrations must
+be traceable to the reviewed functionality and explained adaptations.
+The existing repository-wide comparison establishes delivery order; it does not
+replace this module-specific check. Reimplement the selected business behavior
+using our independent modules, MetaTables, existing identity and shared frontend.
+Do not claim OpenERP parity from matching module names or generic CRUD screens.
+
+Keep detailed source mappings inside the module's engineering documents, not in
+this general plan. Link the source files and mark each capability as implemented
+and verified, adapted with an explained difference, pending, or explicitly
+out of scope for the bounded release. Record omissions and their future owner;
+do not silently drop functionality or imply that an unverified draft is complete.
+
+| Stage | Required documentation and exit evidence |
+| --- | --- |
+| Functionality review | Inspect the module in the supplied OpenERP repository before writing its ADR. Record source commit/files, behavior, interactions and the functionality mapping that will inform the ADR. |
+| ADR / design | Use the completed functionality review to define scope and decisions; API, model and migration ownership; rules, permissions, dependencies, compatibility and selected integrations. New Agents and MCP remain excluded. |
+| Development | Maintained domain concepts and business rules; actual API requests/responses/errors; model and migration notes; backend/frontend contract agreement; implementation status and known gaps. |
+| Testing | Reproducible commands, runtime and source identity, fixture scope, expected scenarios, actual outcomes and limitations. Distinguish executed local integration from unit tests, mocks, planned tests and hosted evidence. |
+| Local deployment | Setup and launch instructions, migration order and results, exact revisions/artifacts, readiness evidence, configuration and access requirements, recovery procedure and remaining platform approval/release gates. |
+| Frontend integration and verification | Module-owned user guide shipped in the single ERP artifact; navigation and task instructions; permission/conflict/error behavior; real API/browser, responsive and accessibility evidence; links to matching backend contracts. |
+
+Each stage updates its documents alongside the work and runs applicable
+validation/build/link checks before it is marked complete. Maintain a short
+module status/evidence index linking those documents in both repositories.
+Engineering and deployment material stays outside the end-user guide. A module
+with missing or stale required documentation has not passed that stage.
 
 ## Required ADR for each module
 
 This general plan requires a separate ADR to accompany each module. Write that
-ADR when the module's delivery step begins, before its development starts. The
+ADR after reviewing the module’s OpenERP functionality at the start of its
+delivery step, before development starts. The
 plan itself is not an ADR and does not establish that those ADRs already exist.
 
 Each module's ADR will focus on extending the backend API: domain
@@ -81,7 +124,7 @@ tags; it must not promote changes merely because they passed tests.
 
 When platform deployment is not approved, finish all authorized local work and
 mark the module locally verified, awaiting approval. Its platform deployment
-and final hosted frontend integration gates remain open. The user has explicitly authorized CRM extraction (step 2) to proceed locally before Base’s hosted release. This is a local sequencing exception, not platform approval. Catalog and later modules remain outside the current authorization.
+and final hosted frontend integration gates remain open. The user has explicitly authorized CRM extraction (step 2) to proceed locally before Base’s hosted release. This is a local sequencing exception, not platform approval. The user subsequently authorized step 3 (Catalog) locally after committing the completed CRM adoption. Catalog now follows the same ADR-first cycle; Sales and later modules remain outside this delivery step.
 
 ## Starting point
 
@@ -151,20 +194,20 @@ integrated and verified against that deployment, and its stated gate passes.
 
 | Order | Module or enabling step | General approach | Completion gate |
 | --- | --- | --- | --- |
-| 1 | ERP Base — shared business foundation | Establish shared contacts/organizations, operating companies, geography, languages/locales, currencies/precision and common settings/numbering contracts. Build Base-owned models, migrations and object-management APIs, with companion frontend screens. | Base installs and runs without CRM; backend operations and frontend management work together against the agreed contracts. |
-| 2 | CRM extraction and adoption of Base | Migrate CRM's shared identity into the verified Base models, preserving identifiers and history. Adapt CRM services and its frontend to consume Base while retaining CRM-owned business behavior. | Existing records and relationships reconcile; CRM's API and UI checks pass against Base, with one authority for shared identity and compatibility for existing consumers. |
-| 3 | Catalog | Establish independently owned products/services and units used by commercial modules. | Catalog works with its declared foundations and its own migration history. |
-| 4 | Sales | Build quotations and orders independently, then add the optional CRM-to-Sales integration. | Sales works without CRM; with the integration enabled, an opportunity can produce a linked quotation/order. |
-| 5 | Finance | Add the invoicing/payment flow and decide the initial accounting boundary. Establish the financial record authority before linking Sales. Expand accounting depth in later Finance releases. | Order, invoice and payment can be traced and reconciled; independently entered Finance records also work. |
-| 6 | Projects and services | Introduce delivery projects and service work independently, then connect sold services and billable delivery. | A service order can progress through delivery to billing without turning CRM follow-up Tasks into project tasks. |
-| 7 | People | Introduce employee and workforce records separately from platform users. Connect Projects and Finance only through selected integrations. | Employee operations work independently; authorized staffing/time/expense handoffs are verified where included. |
-| 8 | Collaboration | Extend existing record conversations into a reusable collaboration module. Migrate only deliberately shared behavior; retain CRM email provenance and audience rules. | Collaboration works on its own records and can attach to authorized domain records without widening their access. |
-| 9 | Marketing | Build delivery, audience and measurement capabilities alongside existing CRM Campaigns; integrate them explicitly. | A bounded campaign can move from audience to delivery outcome and a linked CRM follow-up without duplicating the existing task graph. |
-| 10 | Inventory — Supply chain, part 1 | Establish stock records and movements, then add Sales fulfillment and Finance valuation integrations. | Stock receipts, movements and deliveries reconcile; the module works without Sales. |
-| 11 | Purchasing — Supply chain, part 2 | Establish supplier purchasing independently, then connect Inventory receipts and Finance bills. | A purchase can be traced through receipt and supplier billing; purchasing services does not require Inventory. |
-| 12 | Manufacturing | Build production on declared Catalog/Inventory prerequisites, then connect Purchasing and Finance where selected. | A bounded production flow reconciles components, finished goods and its financial handoff. |
-| 13 | Website and commerce | Add public acquisition and customer self-service first, then commerce through existing Catalog, Sales and Finance contracts. Physical-product commerce also requires Inventory integration. | Public/portal access is distinct from internal access; a checkout creates one traceable order and payment outcome. |
-| 14 | Reporting and automation | Consolidate cross-module reporting and operational automation using the contracts established in earlier releases. | Reports reconcile to source records; authorized workflows expose progress, failures and safe recovery. |
+| 1 | ERP Base — shared business foundation | Review the module’s OpenERP functionality and use it to write its ADR; establish shared contacts/organizations, operating companies, geography, languages/locales, currencies/precision and common settings/numbering contracts. Build Base-owned models, migrations and object-management APIs, with companion frontend screens. | Base installs and runs without CRM; backend operations and frontend management work together against the agreed contracts. |
+| 2 | CRM extraction and adoption of Base | Review the module’s OpenERP functionality and use it to write its ADR; migrate CRM's shared identity into the verified Base models, preserving identifiers and history. Adapt CRM services and its frontend to consume Base while retaining CRM-owned business behavior. | Existing records and relationships reconcile; CRM's API and UI checks pass against Base, with one authority for shared identity and compatibility for existing consumers. |
+| 3 | Catalog | Review the module’s OpenERP functionality and use it to write its ADR; establish independently owned products/services and units used by commercial modules. | Catalog works with its declared foundations and its own migration history. |
+| 4 | Sales | Review the module’s OpenERP functionality and use it to write its ADR; build quotations and orders independently, then add the optional CRM-to-Sales integration. | Sales works without CRM; with the integration enabled, an opportunity can produce a linked quotation/order. |
+| 5 | Finance | Review the module’s OpenERP functionality and use it to write its ADR; add the invoicing/payment flow and decide the initial accounting boundary. Establish the financial record authority before linking Sales. Expand accounting depth in later Finance releases. | Order, invoice and payment can be traced and reconciled; independently entered Finance records also work. |
+| 6 | Projects and services | Review the module’s OpenERP functionality and use it to write its ADR; introduce delivery projects and service work independently, then connect sold services and billable delivery. | A service order can progress through delivery to billing without turning CRM follow-up Tasks into project tasks. |
+| 7 | People | Review the module’s OpenERP functionality and use it to write its ADR; introduce employee and workforce records separately from platform users. Connect Projects and Finance only through selected integrations. | Employee operations work independently; authorized staffing/time/expense handoffs are verified where included. |
+| 8 | Collaboration | Review the module’s OpenERP functionality and use it to write its ADR; extend existing record conversations into a reusable collaboration module. Migrate only deliberately shared behavior; retain CRM email provenance and audience rules. | Collaboration works on its own records and can attach to authorized domain records without widening their access. |
+| 9 | Marketing | Review the module’s OpenERP functionality and use it to write its ADR; build delivery, audience and measurement capabilities alongside existing CRM Campaigns; integrate them explicitly. | A bounded campaign can move from audience to delivery outcome and a linked CRM follow-up without duplicating the existing task graph. |
+| 10 | Inventory — Supply chain, part 1 | Review the module’s OpenERP functionality and use it to write its ADR; establish stock records and movements, then add Sales fulfillment and Finance valuation integrations. | Stock receipts, movements and deliveries reconcile; the module works without Sales. |
+| 11 | Purchasing — Supply chain, part 2 | Review the module’s OpenERP functionality and use it to write its ADR; establish supplier purchasing independently, then connect Inventory receipts and Finance bills. | A purchase can be traced through receipt and supplier billing; purchasing services does not require Inventory. |
+| 12 | Manufacturing | Review the module’s OpenERP functionality and use it to write its ADR; build production on declared Catalog/Inventory prerequisites, then connect Purchasing and Finance where selected. | A bounded production flow reconciles components, finished goods and its financial handoff. |
+| 13 | Website and commerce | Review the module’s OpenERP functionality and use it to write its ADR; add public acquisition and customer self-service first, then commerce through existing Catalog, Sales and Finance contracts. Physical-product commerce also requires Inventory integration. | Public/portal access is distinct from internal access; a checkout creates one traceable order and payment outcome. |
+| 14 | Reporting and automation | Review the module’s OpenERP functionality and use it to write its ADR; consolidate cross-module reporting and operational automation using the contracts established in earlier releases. | Reports reconcile to source records; authorized workflows expose progress, failures and safe recovery. |
 
 Reporting, audit, operational visibility, notifications and documented recovery
 start with each module. Step 14 adds the independent cross-module product.
@@ -323,17 +366,18 @@ frontend workstream; the five-stage delivery workflow below remains mandatory.
 
 ## Required workflow for every module
 
-Apply these five stages in order to every delivery-table row. Repeat the cycle
+First complete and document the module-specific OpenERP functionality review.
+Then apply these five stages in order to every delivery-table row. Repeat the cycle
 for each later bounded release of a module. Detailed decisions and evidence
 belong in that module's engineering documentation.
 
 | Stage | Required work | Completion evidence |
 | --- | --- | --- |
-| 1. ADR — Architecture Decision Record | Create the module's own API-extension ADR before development: scope, decisions and rationale, dependencies, model/migration ownership, object-management operations, HTTP contracts, validation/permissions, selected business integrations, compatibility and acceptance criteria. | The module is accompanied by a written ADR defining backend implementation direction and the API contract consumed by the frontend. Agent and MCP design remain deferred. |
-| 2. Development | Implement backend models, migrations, deterministic object management and HTTP API contracts. Develop the companion frontend alongside it against those contracts. Include selected business integrations and documentation. | Backend and frontend implementations are ready for verification, with each module retaining its own records and migrations. |
-| 3. Testing | Verify fresh installation and upgrades, business rules, permissions, contracts, backend-only use, frontend behavior and selected integrations in confirmed MetaTables local mode. Exercise migration reconciliation, concurrency and recovery where relevant; check existing behavior is preserved. | Local checks and end-to-end scenarios pass, with separate backend, frontend and migration evidence. |
-| 4. Deployment | Perform the first deployment locally against MetaTables local SQLite. Prepare release evidence and obtain explicit user approval before any platform deployment or triggering push/tag. After approval, run the module's migration Jobs and deploy through its own workflow and release tag; verify exact revisions, active schema and live operations. | Local deployment passes first. Platform deployment is either explicitly awaiting approval or approved and verified; record approval, tags, revisions and migration results. |
-| 5. Frontend integration and verification | Verify the companion frontend against the locally running API first. After platform approval and backend readiness, release the compatible shared ERP build through the one frontend workflow and tag, and verify real user workflows, permissions, loading/error states and selected handoffs. | Local integration evidence is recorded separately. Module completion requires approved platform deployment and verified hosted frontend/backend integration. |
+| 1. ADR — Architecture Decision Record | Use the documented module functionality review to create the module's own API-extension ADR before development: scope, decisions and rationale, dependencies, model/migration ownership, object-management operations, HTTP contracts, validation/permissions, selected business integrations, compatibility and acceptance criteria. | The module is accompanied by a written ADR defining backend implementation direction and the API contract consumed by the frontend. Agent and MCP design remain deferred. |
+| 2. Development | Implement backend models, migrations, deterministic object management and HTTP API contracts. Develop the companion frontend alongside it against those contracts. Include selected business integrations, maintained concepts/business rules, API examples/errors and model/migration documentation. | Backend and frontend implementations are ready for verification, with each module retaining its own records and migrations. |
+| 3. Testing | Verify fresh installation and upgrades, business rules, permissions, contracts, backend-only use, frontend behavior and selected integrations in confirmed MetaTables local mode. Exercise migration reconciliation, concurrency and recovery where relevant; check existing behavior is preserved. | Local checks and end-to-end scenarios pass, with a reproducible test report, actual runtime/source identity, fixture scope, limitations and separate backend, frontend and migration evidence. |
+| 4. Deployment | Perform the first deployment locally against MetaTables local SQLite. Prepare release evidence and obtain explicit user approval before any platform deployment or triggering push/tag. After approval, run the module's migration Jobs and deploy through its own workflow and release tag; verify exact revisions, active schema and live operations. | Local deployment passes first. Platform deployment is either explicitly awaiting approval or approved and verified; maintain setup/launch/recovery instructions and record approval, tags, revisions and migration results. |
+| 5. Frontend integration and verification | Verify the companion frontend against the locally running API first. After platform approval and backend readiness, release the compatible shared ERP build through the one frontend workflow and tag, and verify real user workflows, permissions, loading/error states and selected handoffs. | Ship the module-owned user guide in the single ERP artifact, validate its navigation/links/build, and record local integration evidence separately. Module completion requires approved platform deployment and verified hosted frontend/backend integration. |
 
 Frontend design and development use the API ADR's contracts and continue alongside
 backend work in stages 2–3. Frontend design decisions stay in frontend-owned
@@ -349,4 +393,8 @@ closing the stage. A backend-only deployment or an unfinished frontend leaves
 the module incomplete. Do not start the next module while a required stage or
 acceptance criterion remains open.
 
-The current explicit exception allows local Base and CRM extraction work before their approved hosted releases. Finish their outstanding deployment and hosted integration gates before Catalog. Continue with Sales and every remaining module in the table, finishing the same cycle each time.
+The user explicitly authorized local Base, CRM extraction and Catalog work before
+their approved hosted releases. Catalog is the current delivery step; complete
+its local cycle and record the pending hosted gates. Sales and later modules
+require the next stage to be authorized; the same workflow and documentation
+requirements apply to each.

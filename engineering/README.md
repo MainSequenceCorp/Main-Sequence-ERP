@@ -2,8 +2,9 @@
 
 See the [ERP expansion plan](architecture/erp-expansion-plan.md) for the ordered
 delivery sequence, independent module/migration rules and mandatory workflow:
-ADR, development, testing, deployment, then frontend integration and verification
-before the next module. The
+module-specific OpenERP functionality review, ADR, development, testing, local
+deployment, then frontend integration and verification before the next module.
+Every stage includes its required documentation and evidence. The
 [OpenERP gap analysis](architecture/openerp-gap-analysis.md) records the source
 comparison and high-level interactions separately.
 
@@ -40,3 +41,5 @@ platform approval gate.
 The [single ERP site decision](application/single-erp-site.md) places CRM and
 Business Directory in the shared main left navigation. ERP Base remains an
 architectural name, not a frontend product name.
+
+Step 3 has a [Catalog frontend guide](catalog/README.md) and verification record.

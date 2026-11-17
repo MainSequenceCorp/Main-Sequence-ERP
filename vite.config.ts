@@ -9,6 +9,7 @@ import { localAgentProxy, platformRequestProxy } from "@dev-mainsequence/command
 const localCrmApiOrigin = process.env.CRM_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38641";
 const localTauOrigin = process.env.CRM_LOCAL_TAU_ORIGIN ?? "http://127.0.0.1:38642";
 const localGuideOrigin = process.env.ERP_LOCAL_GUIDE_ORIGIN ?? process.env.CRM_LOCAL_GUIDE_ORIGIN ?? "http://127.0.0.1:3015";
+const localCatalogApiOrigin = process.env.CATALOG_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38661";
 const localBaseApiOrigin = process.env.BASE_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38651";
 const apiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../mainsequencecrmapi-b825d486-6f2f-42da-a79b-08e53f2fb2d5");
 const execFileAsync = promisify(execFile);
@@ -66,6 +67,7 @@ export default defineConfig({
   server: {
     host: "127.0.0.1", port: 5175, strictPort: true,
     proxy: {
+      "/api/catalog": { target: localCatalogApiOrigin, changeOrigin: true },
       "/api/base": { target: localBaseApiOrigin, changeOrigin: true },
       "/api": {
         target: localCrmApiOrigin,

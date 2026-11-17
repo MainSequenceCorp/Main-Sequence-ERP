@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Help"
+  },
+  "navigation": [
+    {
+      "id": "items",
+      "label": "Products and services",
+      "kind": "feature",
+      "applicationRoute": "/catalog/items"
+    },
+    {
+      "id": "categories",
+      "label": "Product categories",
+      "kind": "feature",
+      "applicationRoute": "/catalog/categories"
+    },
+    {
+      "id": "units",
+      "label": "Units of measure",
+      "kind": "feature",
+      "applicationRoute": "/catalog/units"
+    },
+    {
+      "id": "unit-groups",
+      "label": "Unit groups",
+      "kind": "feature",
+      "applicationRoute": "/catalog/unit-groups"
+    }
+  ]
+}
