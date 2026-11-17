@@ -26,7 +26,10 @@ site resource. Each installed module appears in the main left navigation with
 its own submenu. Clicking a module opens that submenu without changing the
 page; choosing a destination opens it within this same application. There is no
 module selector or separate application transition. ERP Base is the backend architectural name;
-its frontend is **Business Directory**. Module-owned UI folders do not create
+its people and relationships appear under **Business Directory**, while shared
+configuration (including currencies and numbering) appears under **Administration**.
+These are navigation groups within the same frontend, with Base retaining data
+and migration ownership. Module-owned UI folders do not create
 separate websites, entrypoints or frontend deployment resources. One root build
 produces the ERP artifact and its guides. Backend APIs, models and migrations
 remain independently owned and released. See the [shared-site decision](../application/single-erp-site.md).

@@ -1,6 +1,6 @@
 ---
 title: Help
-description: Maintain shared people, organizations, business entities and reference data under **Business Directory** in the main left navigation.
+description: Find people and relationships in Business Directory, and shared configuration in Administration.
 audience: end-user
 pageType: home
 slug: /
@@ -8,7 +8,11 @@ slug: /
 
 # Help
 
-Business Directory keeps people, organizations, addresses and company details together. It also contains shared language, currency and preference settings. Start with people and organizations, then add their affiliations, addresses and operating companies. Existing CRM contacts remain separate for now.
+**Business Directory** contains people, organizations, affiliations and addresses. Your own preferences remain in its **Personal** section.
+
+**Administration** contains operating companies, number sequences, shared defaults and reference data: countries, subdivisions, languages and currencies. Open either entry in the main left menu, then choose a page from its submenu. Administration changes require the appropriate permissions.
+
+Existing CRM contacts remain separate for now.
 
 ## Find a feature
 

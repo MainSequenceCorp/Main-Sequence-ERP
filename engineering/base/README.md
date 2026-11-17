@@ -1,6 +1,6 @@
-# Business Directory frontend
+# Business Directory and Administration frontend
 
-Business Directory is the user-facing module for the architectural ERP Base
+Business Directory and Administration present the architectural ERP Base
 backend. It runs inside the **one Main Sequence ERP static site**, alongside CRM.
 The [shared-site decision](../application/single-erp-site.md) defines the shell
 and release boundary; [verification](verification.md) records current evidence.
@@ -9,13 +9,17 @@ CRM extraction remains step 2 and has not started.
 ## Ownership and navigation
 
 The shared `src/app/App.tsx` owns one host connection, theme/locale, submenu
-expansion, navigation shell and startup gate. CRM and Business Directory are
-the main left-navigation entries. Clicking either opens its submenu without
+expansion, navigation shell and startup gate. CRM, Business Directory and
+Administration are the main left-navigation entries. Clicking one opens its submenu without
 changing the page; only clicking a destination changes the route. CRM's existing work areas remain contextual
 sections within CRM, with all established URLs preserved. Future modules add
 an entry through their own navigation definition and views.
 
-`src/erp/base/navigation.tsx` defines the Business Directory destinations.
+`src/erp/base/navigation.tsx` defines both navigation groups. Business Directory
+contains parties, affiliations, addresses and personal preferences. Administration
+contains operating companies, number sequences, shared defaults, countries,
+subdivisions, languages and currencies. These groups share Base's existing API
+and resource URLs; they do not create another backend module or change permissions.
 `Workspace.tsx` renders lists and `Editor.tsx` renders record management. Their
 routes use `/directory/<resource>/<uid?>`; internal API routes remain
 `/api/base/v1/`. The backend owns models, migrations, validation, permissions,

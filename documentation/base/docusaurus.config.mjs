@@ -1,4 +1,4 @@
-const title = "Business Directory";
+const title = "Directory and administration";
 const url = exactSiteOrigin(process.env.DOCS_SITE_URL || "http://localhost");
 
 /** @type {import('@docusaurus/types').Config} */

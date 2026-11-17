@@ -1,7 +1,7 @@
 # Main Sequence ERP frontend
 
-One static site contains CRM and Business Directory in the main left navigation.
-ERP Base is the architectural backend module; Business Directory is its user-facing name.
+One static site contains CRM, Business Directory and Administration in the main left navigation.
+ERP Base is the architectural backend module; its screens are organized into Business Directory and Administration.
 
 - [Shared application decision](engineering/application/single-erp-site.md)
 - [CRM maintainer guide](engineering/crm/README.md)

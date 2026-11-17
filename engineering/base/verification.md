@@ -42,11 +42,11 @@ Docusaurus update-check permissions notice does not affect the artifact.
 
 ## Shared ERP navigation correction
 
-The root static site now includes CRM and Business Directory. Separate Base
+The root static site includes CRM, Business Directory and Administration. Separate Base
 HTML/Vite entrypoints and its app build were removed. The existing `crm-site`
 resource identity is retained; no declaration or platform release was activated.
 
-`tests/application/modules.browser.mjs` checks one origin, both left-menu items,
+`tests/application/modules.browser.mjs` checks one origin, all three left-menu items,
 submenu expansion without changing the current page, explicit destination
 navigation, retained navigation during page loading, preserved CRM work areas,
 direct links, history/reload and phone navigation. Business Directory opens even
@@ -84,3 +84,17 @@ their API request ID.
 The module's local work is complete. Its platform deployment and final hosted
 frontend integration gates remain open until the user explicitly approves the
 prepared release. Do not begin another module before those gates close.
+
+## Administration navigation
+
+Shared configuration now lives under Administration: operating companies, number
+sequences, shared defaults, countries, subdivisions, languages and currencies.
+Business Directory retains people, organizations, affiliations and addresses;
+My preferences remains in its Personal section. This changes presentation only:
+Base still owns the API, records and migrations, and existing permissions apply.
+
+The shared TypeScript/production build, both guide builds and guide validation
+passed. The read-only application browser check passed on desktop and phone,
+including Administration's direct URLs, submenu-only clicks, the separation of
+configuration from directory pages, and history/reload. Existing resource URLs
+are preserved. No platform deployment was performed.

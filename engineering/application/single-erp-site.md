@@ -3,13 +3,19 @@
 Decision: 17 November 2026, updated at the user's request before implementation.
 
 The existing root Vite application is the single Main Sequence ERP static site.
-CRM and Business Directory are entries in its primary left navigation. Existing
+CRM, Business Directory and Administration are entries in its primary left navigation. Existing
 CRM work areas remain in CRM's contextual navigation, with their URLs preserved.
 Future modules register another primary entry and their own contextual routes.
-The architectural Base module is presented to users as Business Directory.
+The architectural Base module supplies both Business Directory and Administration.
+Directory contains people, organizations, affiliations and addresses, with a
+Personal section for the requester's own preferences. Administration contains
+operating companies, numbering, shared defaults and reference data (geography,
+languages and currencies). These are frontend navigation groups; Base retains
+one API, model owner and migration provider. Existing backend permissions govern
+read and write access. Existing resource URLs are preserved.
 
 The SDK's depth-two navigation shell owns the left application menu, submenus
-and mobile drawer. Clicking CRM or Business Directory opens that submenu without
+and mobile drawer. Clicking an entry opens its submenu without
 changing the current page. Only a submenu destination changes the route. There
 is no separate module selector or application transition. One host iframe session
 supplies theme, locale and delegated transport. First entry verifies host context
@@ -22,7 +28,8 @@ CRM assistant behavior remains within CRM and is not extended to other modules.
 
 Base owns its views under src/erp/base, but has no separate HTML entrypoint,
 Vite root, static-site resource or production release. Root npm build produces
-one dist artifact with CRM and Business Directory routes and both user guides.
+one dist artifact with CRM, Business Directory and Administration routes and
+both user guides.
 Base guide URLs move beneath /docs/directory; existing CRM URLs remain stable.
 Internal API paths, migration ownership and domain identifiers remain unchanged.
 

@@ -6,7 +6,7 @@ import { ApplicationNavigationPanelShell, ApplicationNavigationShell } from "@de
 import { applyThemePresetToRoot, mainSequenceSpaceTheme, quartzLightTheme, resolveCommandCenterThemeById } from "@dev-mainsequence/command-center-sdk/theme";
 import { BaseApi, ROOT as BASE_ROOT, type ResourceInfo } from "../erp/base/api";
 import { DirectoryWorkspace } from "../erp/base/Workspace";
-import { buildDirectoryApplication } from "../erp/base/navigation";
+import { baseNavigationId, buildAdministrationApplication, buildDirectoryApplication } from "../erp/base/navigation";
 import { CrmApi, CrmApiError, API_ROOT } from "../erp/crm/api";
 import type { Bootstrap } from "../erp/crm/models";
 import { ResourceRoute } from "../erp/crm/Resources";
@@ -88,7 +88,8 @@ export default function App() {
   const { path, location, navigate } = usePath();
   const inDirectory = path === "/directory" || path.startsWith("/directory/");
   const directoryEnabled = localDevelopment || !!directoryReleaseUid;
-  const moduleName = inDirectory ? "Business Directory" : "CRM";
+  const activeNavigationId = inDirectory ? baseNavigationId(path) : "crm";
+  const moduleName = inDirectory ? (activeNavigationId === "administration" ? "Administration" : "Business Directory") : "CRM";
   const activeRelease = useRef<string | undefined>(undefined);
   activeRelease.current = inDirectory ? directoryReleaseUid : releaseUid;
   const [directory, setDirectory] = useState<{ api: BaseApi; resources: ResourceInfo[] } | null>(null);
@@ -101,7 +102,7 @@ export default function App() {
   const [ready, setReady] = useState<ReadySession | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
-  const [openApplicationId, setOpenApplicationId] = useState<string | null>(() => window.location.pathname.startsWith("/directory") ? "directory" : "crm");
+  const [openApplicationId, setOpenApplicationId] = useState<string | null>(activeNavigationId);
   const iframeRef = useRef<StaticSiteIframeClient | null>(null);
   const principalRef = useRef<string | null | undefined>(undefined);
   const blockedRef = useRef(false);
@@ -256,7 +257,7 @@ export default function App() {
     }
   }, [ready, path]);
   useEffect(() => {
-    setOpenApplicationId(inDirectory ? "directory" : "crm");
+    setOpenApplicationId(activeNavigationId);
   }, [path]);
   const hostReady = localDevelopment || !!context;
   const stages: ProgressStageDefinition[] = [
@@ -277,7 +278,7 @@ export default function App() {
     menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} presentation="auto"
     onNavigate={intent => { const href = destinationHref(applications, intent.destinationId); if (href) navigate(href); }}
   >{page}</ApplicationNavigationPanelShell> : <ApplicationNavigationShell
-    activeApplicationId={inDirectory ? "directory" : "crm"}
+    activeApplicationId={activeNavigationId}
     activeDestinationId={activeDestinationId} applications={applications}
     ariaLabel="ERP navigation" label="ERP" collapsed={railCollapsed}
     menuOpen={menuOpen} onCollapsedChange={setRailCollapsed} onMenuOpenChange={setMenuOpen}
@@ -296,7 +297,7 @@ export default function App() {
     ...(campaignsEnabled ? buildCampaignsApplication().subApplications : []),
     ...(googleWorkspaceEnabled ? buildGoogleWorkspaceApplication().subApplications : []),
   ] };
-  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication()] : [])];
+  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication(), buildAdministrationApplication()] : [])];
   const visibleDestinationIds = new Set(application.subApplications.flatMap(section => section.destinations.map(destination => destination.id)));
   const { activeDestinationId, routeParts } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, googleWorkspaceEnabled, campaignsEnabled);
   const directoryResource = directory?.resources.find(item => item.key === path.split("/")[2])?.key ?? "parties";

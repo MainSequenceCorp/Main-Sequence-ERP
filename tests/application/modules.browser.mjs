@@ -11,7 +11,11 @@ try {
   await page.goto(`${origin}/directory/countries`);
   await page.getByText('Austria',{exact:true}).waitFor();
   assert.equal(await page.title(),'Main Sequence ERP');
-  assert.equal(crmRequests,0,'Directory initialization must not depend on CRM');
+  assert.equal(crmRequests,0,'Base administration must not depend on CRM');
+  await page.getByRole('link',{name:'Administration',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Currencies',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Number sequences',exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'People and organizations',exact:true}).count(),0);
   await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'ready'});
   assert.equal(await page.getByText('ERP Base',{exact:true}).count(),0);
   await page.unroute('**/api/crm/**');
@@ -39,9 +43,16 @@ try {
   await page.getByRole('link',{name:'Business Directory',exact:true}).click();
   assert.equal(new URL(page.url()).pathname,'/companies','Opening Business Directory only opens its submenu');
   await page.getByRole('heading',{name:'Companies',exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'Currencies',exact:true}).count(),0);
+  assert.equal(await page.getByRole('link',{name:'Number sequences',exact:true}).count(),0);
+  await page.getByRole('link',{name:'My preferences',exact:true}).waitFor();
   await page.getByRole('link',{name:'People and organizations',exact:true}).click();
   await page.getByRole('heading',{name:'People and organizations',exact:true}).waitFor();
   assert.equal(new URL(page.url()).pathname,'/directory/parties');
+  await page.getByRole('link',{name:'Administration',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,'/directory/parties','Opening Administration only opens its submenu');
+  await page.getByRole('link',{name:'Currencies',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Number sequences',exact:true}).waitFor();
   await page.getByRole('link',{name:'Countries',exact:true}).click();
   await page.getByText('Austria',{exact:true}).waitFor();
   await page.goBack();
@@ -63,5 +74,5 @@ try {
   await mobile.getByRole('link',{name:'Contacts',exact:true}).click();
   await mobile.getByRole('heading',{name:'Contacts',exact:true}).waitFor();
   await mobile.screenshot({path:'/tmp/erp-unified-mobile.png',fullPage:true});
-  console.log('PASS: one ERP origin, CRM/Directory rail, independent readiness, preserved CRM groups/URLs, submenu expansion without page changes, destination navigation, reload/history and mobile navigation');
+  console.log('PASS: one ERP origin, CRM/Directory/Administration navigation, independent readiness, preserved CRM groups/URLs, submenu expansion without page changes, destination navigation, reload/history and mobile navigation');
 } finally {await browser.close();}
