@@ -103,6 +103,13 @@
         "pages": "all"
       },
       {
+        "id": "reporting",
+        "label": "Reporting and automation",
+        "source": "reporting",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",

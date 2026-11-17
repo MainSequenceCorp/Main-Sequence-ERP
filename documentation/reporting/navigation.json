@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Reporting and automation",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "definitions",
+      "label": "Saved reports",
+      "kind": "feature",
+      "applicationRoute": "/reporting/definitions"
+    },
+    {
+      "id": "runs",
+      "label": "Report runs",
+      "kind": "feature",
+      "applicationRoute": "/reporting/runs"
+    },
+    {
+      "id": "schedules",
+      "label": "Schedules",
+      "kind": "feature",
+      "applicationRoute": "/reporting/schedules"
+    }
+  ]
+}

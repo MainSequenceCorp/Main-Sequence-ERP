@@ -73,6 +73,10 @@
     - [Service offers](commerce/offers/index.md)
     - [Portal access](commerce/grants/index.md)
     - [Checkouts](commerce/checkouts/index.md)
+  - [Reporting and automation](reporting/index.md)
+    - [Saved reports](reporting/definitions/index.md)
+    - [Report runs](reporting/runs/index.md)
+    - [Schedules](reporting/schedules/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

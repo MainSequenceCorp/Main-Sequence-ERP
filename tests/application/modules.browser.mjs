@@ -18,6 +18,17 @@ try {
   assert.equal(await page.getByRole('link',{name:'People and organizations',exact:true}).count(),0);
   await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'ready'});
   assert.equal(await page.getByText('ERP Base',{exact:true}).count(),0);
+  await page.getByRole('link',{name:'Reporting and automation',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,'/directory/countries','Opening Reporting expands its submenu only');
+  await page.getByRole('link',{name:'Report runs',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Schedules',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Saved reports',exact:true}).click();
+  await page.getByRole('heading',{name:'Saved reports',exact:true}).waitFor();
+  assert.equal(crmRequests,0,'Reporting must not bootstrap CRM');
+  await page.getByRole('link',{name:'Settings',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,'/reporting/definitions');
+  await page.getByRole('link',{name:'Countries',exact:true}).click();
+  await page.getByText('Austria',{exact:true}).waitFor();
   await page.unroute('**/api/crm/**');
   let release;
   const held=new Promise(resolve=>{release=resolve;});

@@ -1,0 +1,4 @@
+import {defineNavigationApplication} from '@dev-mainsequence/command-center-sdk/navigation';
+function ReportIcon({className}:{className?:string}){return <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18M7 17v-5M12 17V7M17 17V4"/></svg>;}
+export const resources=[{key:'definitions',label:'Saved reports',create:'New report'},{key:'runs',label:'Report runs',create:''},{key:'schedules',label:'Schedules',create:'New schedule'}];
+export function buildReportingApplication(){return defineNavigationApplication({id:'reporting',label:'Reporting and automation',description:'Source-linked reports and controlled refresh',href:'/reporting/definitions',icon:ReportIcon,defaultDestinationId:'reporting.definitions',subApplications:[{id:'reporting.work',label:'Reports and schedules',destinations:resources.map(r=>({id:`reporting.${r.key}`,label:r.label,href:`/reporting/${r.key}`,icon:ReportIcon}))}]});}

@@ -49,3 +49,7 @@ Step 3 has a [Catalog frontend guide](catalog/README.md) and verification record
 - [Manufacturing local delivery](manufacturing/README.md): recipes, ordered work and atomic full-batch stock/Finance trace.
 
 - [Website and commerce local delivery](commerce/README.md): publication, scoped customer portal, service checkout and recorded payment trace.
+
+- [Reporting and automation local delivery](reporting/README.md): source-linked snapshots, safe recovery and private local refresh schedules.
+
+All 14 bounded local cycles are complete; see the expansion plan for final evidence and the still-open hosted approval gates.

@@ -1,3 +1,6 @@
+import {ReportingApi, ROOT as REPORTING_ROOT} from "../erp/reporting/api";
+import {ReportingWorkspace} from "../erp/reporting/Workspace";
+import {buildReportingApplication} from "../erp/reporting/navigation";
 import {CommerceApi, ROOT as COMMERCE_ROOT} from "../erp/commerce/api";
 import {CommerceWorkspace} from "../erp/commerce/Workspace";
 import {buildCommerceApplication} from "../erp/commerce/navigation";
@@ -71,6 +74,8 @@ const platformParentOrigin = (import.meta.env.VITE_COMMAND_CENTER_ORIGIN as stri
 const parentOrigin = platformParentOrigin ?? (import.meta.env.VITE_COMMAND_CENTER_PARENT_ORIGIN as string | undefined);
 const allowLoopbackParent = Boolean(platformParentOrigin) || import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOOPBACK_PARENT === "true";
 const releaseUid = import.meta.env.VITE_CRM_FASTAPI_RELEASE_UID as string | undefined;
+const reportingReleaseUid = import.meta.env.VITE_REPORTING_FASTAPI_RELEASE_UID as string | undefined;
+const reportingIncluded = import.meta.env.VITE_REPORTING_ENABLED !== "false";
 const commerceReleaseUid = import.meta.env.VITE_COMMERCE_FASTAPI_RELEASE_UID as string | undefined;
 const commerceIncluded = import.meta.env.VITE_COMMERCE_ENABLED !== "false";
 const manufacturingReleaseUid = import.meta.env.VITE_MANUFACTURING_FASTAPI_RELEASE_UID as string | undefined;
@@ -144,6 +149,9 @@ function theme(context: StaticSiteIframeContext) {
 export default function App() {
   const { path, location, navigate } = usePath();
   const inDirectory = path === "/directory" || path.startsWith("/directory/");
+  const inReporting = path === "/reporting" || path.startsWith("/reporting/");
+  const reportingEnabled = reportingIncluded && (localDevelopment || !!reportingReleaseUid);
+  const [reporting,setReporting] = useState<{api:ReportingApi;capabilities:string[]}|null>(null);
   const inCommerce = path === "/commerce" || path.startsWith("/commerce/");
   const commerceEnabled = commerceIncluded && (localDevelopment || !!commerceReleaseUid);
   const [commerce,setCommerce] = useState<{api:CommerceApi;capabilities:string[];financeEnabled:boolean}|null>(null);
@@ -177,10 +185,10 @@ export default function App() {
   const inCatalog = path === "/catalog" || path.startsWith("/catalog/");
   const catalogEnabled = catalogIncluded && (localDevelopment || !!catalogReleaseUid);
   const directoryEnabled = localDevelopment || !!directoryReleaseUid;
-  const activeNavigationId = inCommerce ? "commerce" : inManufacturing ? "manufacturing" : inPurchasing ? "purchasing" : inInventory ? "inventory" : inMarketing ? "marketing" : inCollaboration ? "collaboration" : inPeople ? "people" : inProjects ? "projects" : inFinance ? "finance" : inSales ? "sales" : inCatalog ? "catalog" : inDirectory ? baseNavigationId(path) : "crm";
-  const moduleName = inCommerce ? "Website and commerce" : inManufacturing ? "Manufacturing" : inPurchasing ? "Purchasing" : inInventory ? "Inventory" : inMarketing ? "Marketing" : inCollaboration ? "Collaboration" : inPeople ? "People" : inProjects ? "Projects and services" : inFinance ? "Finance" : inSales ? "Sales" : inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Settings" : "Business Directory") : "CRM";
+  const activeNavigationId = inReporting ? "reporting" : inCommerce ? "commerce" : inManufacturing ? "manufacturing" : inPurchasing ? "purchasing" : inInventory ? "inventory" : inMarketing ? "marketing" : inCollaboration ? "collaboration" : inPeople ? "people" : inProjects ? "projects" : inFinance ? "finance" : inSales ? "sales" : inCatalog ? "catalog" : inDirectory ? baseNavigationId(path) : "crm";
+  const moduleName = inReporting ? "Reporting and automation" : inCommerce ? "Website and commerce" : inManufacturing ? "Manufacturing" : inPurchasing ? "Purchasing" : inInventory ? "Inventory" : inMarketing ? "Marketing" : inCollaboration ? "Collaboration" : inPeople ? "People" : inProjects ? "Projects and services" : inFinance ? "Finance" : inSales ? "Sales" : inCatalog ? "Catalog" : inDirectory ? (activeNavigationId === "administration" ? "Settings" : "Business Directory") : "CRM";
   const activeRelease = useRef<string | undefined>(undefined);
-  activeRelease.current = inCommerce ? commerceReleaseUid : inManufacturing ? manufacturingReleaseUid : inPurchasing ? purchasingReleaseUid : inInventory ? inventoryReleaseUid : inMarketing ? marketingReleaseUid : inCollaboration ? collaborationReleaseUid : inPeople ? peopleReleaseUid : inProjects ? projectsReleaseUid : inFinance ? financeReleaseUid : inSales ? salesReleaseUid : inCatalog ? catalogReleaseUid : inDirectory ? directoryReleaseUid : releaseUid;
+  activeRelease.current = inReporting ? reportingReleaseUid : inCommerce ? commerceReleaseUid : inManufacturing ? manufacturingReleaseUid : inPurchasing ? purchasingReleaseUid : inInventory ? inventoryReleaseUid : inMarketing ? marketingReleaseUid : inCollaboration ? collaborationReleaseUid : inPeople ? peopleReleaseUid : inProjects ? projectsReleaseUid : inFinance ? financeReleaseUid : inSales ? salesReleaseUid : inCatalog ? catalogReleaseUid : inDirectory ? directoryReleaseUid : releaseUid;
   const [catalog, setCatalog] = useState<{ api: CatalogApi; resources: CatalogResourceInfo[] } | null>(null);
   const [directory, setDirectory] = useState<{ api: BaseApi; crmApi?: BaseApi; resources: ResourceInfo[] } | null>(null);
   const [context, setContext] = useState<StaticSiteIframeContext | null>(null);
@@ -201,7 +209,7 @@ export default function App() {
   const blockSession = (message: string) => {
     blockedRef.current = true;
     startupAbortRef.current?.abort();
-    setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setCollaboration(null); setMarketing(null); setInventory(null); setPurchasing(null); setManufacturing(null); setCommerce(null); setApplicationReady(false);
+    setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setCollaboration(null); setMarketing(null); setInventory(null); setPurchasing(null); setManufacturing(null); setCommerce(null); setReporting(null); setApplicationReady(false);
     setGate("transport");
     setError(message);
   };
@@ -228,7 +236,7 @@ export default function App() {
           principalRef.current = next.userUid;
           blockedRef.current = false;
           startupAbortRef.current?.abort();
-          setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setCollaboration(null); setMarketing(null); setInventory(null); setPurchasing(null); setManufacturing(null); setCommerce(null); setApplicationReady(false);
+          setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setCollaboration(null); setMarketing(null); setInventory(null); setPurchasing(null); setManufacturing(null); setCommerce(null); setReporting(null); setApplicationReady(false);
           setEpoch(value => value + 1);
         }
         setContext(next);
@@ -254,7 +262,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (inDirectory || inCatalog || inSales || inFinance || inProjects || inPeople || inCollaboration || inMarketing || inInventory || inPurchasing || inManufacturing || inCommerce) return;
+    if (inDirectory || inCatalog || inSales || inFinance || inProjects || inPeople || inCollaboration || inMarketing || inInventory || inPurchasing || inManufacturing || inCommerce || inReporting) return;
     if (!localDevelopment && (!context || !iframeRef.current)) return;
     if (!localDevelopment && !releaseUid) { setReady(null); setError("CRM has not been connected to this site."); return; }
     const controller = new AbortController();
@@ -309,7 +317,7 @@ export default function App() {
       controller.abort();
       if (startupAbortRef.current === controller) startupAbortRef.current = null;
     };
-  }, [context?.userUid, epoch, attempt, inDirectory, inCatalog, inSales, inFinance, inProjects, inPeople, inCollaboration, inMarketing, inInventory, inPurchasing, inManufacturing, inCommerce]);
+  }, [context?.userUid, epoch, attempt, inDirectory, inCatalog, inSales, inFinance, inProjects, inPeople, inCollaboration, inMarketing, inInventory, inPurchasing, inManufacturing, inCommerce, inReporting]);
 
   useEffect(() => {
     if (!inDirectory) return;
@@ -454,6 +462,15 @@ export default function App() {
     void(async()=>{try{setGate("readiness");const metadata=await api.request<{capabilities:string[];finance_enabled:boolean}>({path:`${COMMERCE_ROOT}/ready/`,signal:controller.signal});if(!controller.signal.aborted&&!blockedRef.current){setCommerce({api,capabilities:metadata.capabilities,financeEnabled:metadata.finance_enabled});setGate("ready");setApplicationReady(true);}}catch(cause){if(!controller.signal.aborted&&!blockedRef.current)setError(cause instanceof Error?cause.message:"Website and commerce is unavailable.");}})();
     return()=>{controller.abort();if(startupAbortRef.current===controller)startupAbortRef.current=null;};
   },[context?.userUid,epoch,attempt,inCommerce,commerceEnabled]);
+  useEffect(() => {
+    if (!inReporting || !localDevelopment && (!context || !iframeRef.current)) return;
+    setReporting(null);setGate("transport");setError(null);
+    if(!reportingEnabled){setError("Reporting and automation has not been connected to this site.");return;}
+    const controller=new AbortController();startupAbortRef.current=controller;blockedRef.current=false;
+    const api=new ReportingApi((url,init)=>localDevelopment ? fetch(url,{...init,credentials:"same-origin",redirect:"error"}) : iframeRef.current!.fetchFastApi({resourceReleaseUid:reportingReleaseUid!,path:url,retry:false},init));
+    void(async()=>{try{setGate("readiness");const metadata=await api.request<{capabilities:string[]}>({path:`${REPORTING_ROOT}/ready/`,signal:controller.signal});if(!controller.signal.aborted&&!blockedRef.current){setReporting({api,capabilities:metadata.capabilities});setGate("ready");setApplicationReady(true);}}catch(cause){if(!controller.signal.aborted&&!blockedRef.current)setError(cause instanceof Error?cause.message:"Reporting and automation is unavailable.");}})();
+    return()=>{controller.abort();if(startupAbortRef.current===controller)startupAbortRef.current=null;};
+  },[context?.userUid,epoch,attempt,inReporting,reportingEnabled]);
 
   useEffect(() => {
     if (ready && path.startsWith("/solution-selling") && !ready.bootstrap.modules?.solution_selling) navigate("/contacts");
@@ -505,14 +522,15 @@ export default function App() {
     ...(campaignsEnabled ? buildCampaignsApplication().subApplications : []),
     ...(googleWorkspaceEnabled ? buildGoogleWorkspaceApplication().subApplications : []),
   ] };
-  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication()] : []), ...(catalogEnabled ? [buildCatalogApplication()] : []), ...(salesEnabled ? [buildSalesApplication()] : []), ...(financeEnabled ? [buildFinanceApplication()] : []), ...(projectsEnabled ? [buildProjectsApplication()] : []), ...(peopleEnabled ? [buildPeopleApplication()] : []), ...(collaborationEnabled ? [buildCollaborationApplication()] : []), ...(marketingEnabled ? [buildMarketingApplication()] : []), ...(inventoryEnabled ? [buildInventoryApplication()] : []), ...(purchasingEnabled ? [buildPurchasingApplication()] : []), ...(manufacturingEnabled ? [buildManufacturingApplication()] : []), ...(commerceEnabled ? [buildCommerceApplication()] : []), ...(directoryEnabled ? [buildAdministrationApplication()] : [])];
+  const applications = [application, ...(directoryEnabled ? [buildDirectoryApplication()] : []), ...(catalogEnabled ? [buildCatalogApplication()] : []), ...(salesEnabled ? [buildSalesApplication()] : []), ...(financeEnabled ? [buildFinanceApplication()] : []), ...(projectsEnabled ? [buildProjectsApplication()] : []), ...(peopleEnabled ? [buildPeopleApplication()] : []), ...(collaborationEnabled ? [buildCollaborationApplication()] : []), ...(marketingEnabled ? [buildMarketingApplication()] : []), ...(inventoryEnabled ? [buildInventoryApplication()] : []), ...(purchasingEnabled ? [buildPurchasingApplication()] : []), ...(manufacturingEnabled ? [buildManufacturingApplication()] : []), ...(commerceEnabled ? [buildCommerceApplication()] : []), ...(reportingEnabled ? [buildReportingApplication()] : []), ...(directoryEnabled ? [buildAdministrationApplication()] : [])];
   const visibleDestinationIds = new Set(application.subApplications.flatMap(section => section.destinations.map(destination => destination.id)));
   const { activeDestinationId, routeParts } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, googleWorkspaceEnabled, campaignsEnabled);
   const directoryResource = directory?.resources.find(item => item.key === path.split("/")[2])?.key ?? "parties";
   const catalogResource = catalog?.resources.find(item => item.key === path.split("/")[2])?.key ?? "items";
-  const selectedDestination = inCommerce ? `commerce.${["offers","grants","checkouts"].includes(path.split("/")[2]) ? path.split("/")[2] : "sites"}` : inManufacturing ? `manufacturing.${path.split("/")[2] === "orders" ? "orders" : "boms"}` : inPurchasing ? "purchasing.orders" : inInventory ? `inventory.${["balances","stock-items","locations"].includes(path.split("/")[2])?path.split("/")[2]:"movements"}` : inMarketing ? `marketing.${path.split("/")[2] === "subscribers" ? "subscribers" : "mailings"}` : inCollaboration ? `collaboration.${path.split("/")[2] === "projects" ? "projects" : "shared"}` : inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
+  const selectedDestination = inReporting ? `reporting.${["runs","schedules"].includes(path.split("/")[2]) ? path.split("/")[2] : "definitions"}` : inCommerce ? `commerce.${["offers","grants","checkouts"].includes(path.split("/")[2]) ? path.split("/")[2] : "sites"}` : inManufacturing ? `manufacturing.${path.split("/")[2] === "orders" ? "orders" : "boms"}` : inPurchasing ? "purchasing.orders" : inInventory ? `inventory.${["balances","stock-items","locations"].includes(path.split("/")[2])?path.split("/")[2]:"movements"}` : inMarketing ? `marketing.${path.split("/")[2] === "subscribers" ? "subscribers" : "mailings"}` : inCollaboration ? `collaboration.${path.split("/")[2] === "projects" ? "projects" : "shared"}` : inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
   if (!applicationReady) return status;
-  if (inCommerce ? !commerce : inManufacturing ? !manufacturing : inPurchasing ? !purchasing : inInventory ? !inventory : inMarketing ? !marketing : inCollaboration ? !collaboration : inPeople ? !people : inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
+  if (inReporting ? !reporting : inCommerce ? !commerce : inManufacturing ? !manufacturing : inPurchasing ? !purchasing : inInventory ? !inventory : inMarketing ? !marketing : inCollaboration ? !collaboration : inPeople ? !people : inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
+  if (inReporting && reporting) return shell(applications, selectedDestination, <ReportingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={reporting.api} capabilities={reporting.capabilities} path={path} navigate={navigate} />);
   if (inCommerce && commerce) return shell(applications, selectedDestination, <CommerceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={commerce.api} capabilities={commerce.capabilities} financeEnabled={commerce.financeEnabled} path={path} navigate={navigate} />);
   if (inManufacturing && manufacturing) return shell(applications, selectedDestination, <ManufacturingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={manufacturing.api} capabilities={manufacturing.capabilities} financeEnabled={manufacturing.financeEnabled} path={path} navigate={navigate} />);
   if (inPurchasing && purchasing) return shell(applications, selectedDestination, <PurchasingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={purchasing.api} capabilities={purchasing.capabilities} inventoryEnabled={purchasing.inventoryEnabled} financeEnabled={purchasing.financeEnabled} path={path} navigate={navigate} />);

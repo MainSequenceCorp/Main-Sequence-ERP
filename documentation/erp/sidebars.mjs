@@ -15,7 +15,8 @@ const projection=JSON.parse(readFileSync(new URL("./navigation.json",import.meta
 import purchasing from '../purchasing/sidebars.mjs';
 import manufacturing from '../manufacturing/sidebars.mjs';
 import commerce from '../commerce/sidebars.mjs';
-const sources={commerce,manufacturing,crm,base,catalog,sales,finance,projects,people,collaboration,marketing,inventory,purchasing};
+import reporting from "../reporting/sidebars.mjs";
+const sources={reporting,commerce,manufacturing,crm,base,catalog,sales,finance,projects,people,collaboration,marketing,inventory,purchasing};
 const prefix=(item,source)=>({
   ...item,
   ...(item.type==="doc"?{id:`${source}/${item.id}`}:{ }),

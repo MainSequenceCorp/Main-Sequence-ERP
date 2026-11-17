@@ -3,7 +3,7 @@ import {existsSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {resolve,relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const check=process.argv.includes('--check');
-for(const module of ['crm','base','catalog','sales','finance','projects','people','collaboration','marketing','inventory','purchasing','manufacturing','commerce']) {
+for(const module of ['crm','base','catalog','sales','finance','projects','people','collaboration','marketing','inventory','purchasing','manufacturing','commerce','reporting']) {
   const result=spawnSync(process.execPath,[`scripts/erp/${module}/docs/sync-docs-navigation.mjs`,...(check?['--check']:[])],{stdio:'inherit'});
   if(result.status!==0)process.exit(result.status??1);
 }

@@ -7,7 +7,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const docsOrigin=process.env.ERP_TEST_ARTIFACT_ORIGIN || 'http://127.0.0.1:4175';
 const appOrigin=process.env.ERP_TEST_APP_ORIGIN || 'http://127.0.0.1:5175';
 const browser=await chromium.launch({headless:true,executablePath:process.env.ERP_TEST_CHROME || '/opt/google/chrome/chrome'});
-const modules=['CRM','Business Directory','Catalog','Sales','Finance','Projects and services','People','Collaboration','Marketing','Inventory','Purchasing','Manufacturing','Website and commerce','Settings'];
+const modules=['CRM','Business Directory','Catalog','Sales','Finance','Projects and services','People','Collaboration','Marketing','Inventory','Purchasing','Manufacturing','Website and commerce','Reporting and automation','Settings'];
 function guides(directory) {
   return readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
     const path=join(directory,entry.name);
@@ -53,6 +53,7 @@ try {
     await page.screenshot({path:`/tmp/erp-docs-${mobile?'mobile':'desktop'}-navigation.png`});
     // Each module stays reachable from every guide through the same navigation.
     for(const [label,path,heading] of [
+      ['Reporting and automation','/docs/reporting/','Reporting and automation'],
       ['CRM','/docs/crm/','CRM'],
       ['Business Directory','/docs/directory/','Business Directory'],
       ['Catalog','/docs/catalog/','Catalog'],

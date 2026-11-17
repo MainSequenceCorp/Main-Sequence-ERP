@@ -13,7 +13,7 @@ products and services, quotations, orders, invoices, payments, service delivery 
 all available modules from the same application.
 
 This documentation follows that structure. **General** introduces the application.
-Under **Modules**, expand **CRM**, **Business Directory**, **Catalog**, **Sales**, **Finance**, **Projects and services**, **People** or **Settings**
+Under **Modules**, expand the module you need
 to find the relevant pages. The same navigation remains available throughout the
 guide, so you can move between modules without returning here first.
 
@@ -28,6 +28,13 @@ guide, so you can move between modules without returning here first.
 | [Finance](finance/index.md) | Invoices, bills, observed payments and outstanding amounts. |
 | [Projects and services](projects/index.md) | Customer delivery projects, tasks, effort and service-order billing. |
 | [People](people/index.md) | Employees, departments, whole-day absence requests and delivery staffing. |
+| [Collaboration](collaboration/index.md) | Shared work and project conversations with explicit audiences. |
+| [Marketing](marketing/index.md) | Subscriptions, local mailing previews and simulated outcomes. |
+| [Inventory](inventory/index.md) | Stock locations, movements, reservations and full returns. |
+| [Purchasing](purchasing/index.md) | Supplier orders, full receipts and linked supplier bills. |
+| [Manufacturing](manufacturing/index.md) | Recipes, component reservations and full-batch production. |
+| [Website and commerce](commerce/index.md) | Published services, scoped customer access and traceable checkouts. |
+| [Reporting and automation](reporting/index.md) | Saved cross-module reports, source checks and local refresh schedules. |
 | Settings | Operating companies, number sequences, shared defaults, countries, subdivisions, languages and currencies. Expand **Modules → Settings** for those guides. |
 
 ## Move around the application
@@ -59,14 +66,3 @@ If a module cannot connect, read the message and use **Retry** when available.
 If access is denied or an action is missing, ask your administrator to check your
 access. Use the module guides below **Modules** for help with particular records,
 relationships or settings.
-
-- [Collaboration](collaboration/index.md): coordinate shared work and project conversations with explicit audiences.
-
-- [Marketing](marketing/index.md): review subscriptions, capture mailing previews locally and inspect simulated outcomes.
-- [Inventory](inventory/index.md): physical stock, locations, movements and full returns.
-
-- [Purchasing](purchasing/index.md): supplier orders, full receipts and linked supplier bills.
-
-- [Manufacturing](manufacturing/index.md): recipes, component reservations and full-batch production.
-
-- [Website and commerce](commerce/index.md): published services, customer portal access and traceable checkouts.

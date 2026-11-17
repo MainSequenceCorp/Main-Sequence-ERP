@@ -1,56 +1,34 @@
 # ERP expansion plan
 
-Status: proposed delivery sequence, 17 November 2026. This is a general execution
-plan; detailed module designs belong in their own domain documentation when
-that module starts. The separate [OpenERP comparison](openerp-gap-analysis.md)
-records the research behind the sequence.
+Status: **all 14 bounded local delivery cycles complete**, 17 November 2026.
+This is the general execution plan; detailed scope, OpenERP source mappings, ADRs,
+implementation and verification belong to each module's engineering documents.
+The separate [OpenERP comparison](openerp-gap-analysis.md) records the initial gaps.
 
-Step 1 now has a locally verified independent Base API, migration stream and
-Business Directory screens in the shared ERP frontend. Its [module evidence](../base/verification.md) records
-the delivery status. Platform deployment remains unapproved. The user has now explicitly authorized step 2 locally; its API ADR, extraction and companion frontend are implemented and locally verified. The actual local CRM inventory was empty; populated extraction was checked with controlled fixtures. Hosted release gates remain open.
+Base, CRM extraction and Catalog were followed locally by Sales, Finance, Projects
+and services, People, Collaboration, Marketing, Inventory, Purchasing, Manufacturing,
+Website and commerce, and Reporting and automation, in the order below. Every local
+cycle includes its API ADR, independent data/migrations, tests, operational guidance,
+companion frontend and current user documentation. Links in the delivery table identify
+the module evidence. The actual initial CRM inventory was empty; populated extraction
+was verified with controlled fixtures.
 
-Step 3 (Catalog) now has locally verified products/services, categories and units,
-its own API/models/migrations, and screens/help in the shared ERP site. Its
-[module evidence](../catalog/README.md) links the implementation and checks.
-Platform release remains awaiting approval. The user has authorized all remaining
-stages to continue locally in the delivery order below, starting with Sales.
+The final ERP regression passed **564 tests in one run**. The shared frontend passes
+its nine unit-test files, TypeScript, theme audit and combined app/docs build. All **82
+built guides** pass desktop/mobile and both-theme checks with General → Overview, then
+Modules in application order, Settings last. Reporting's final local evidence includes
+source reconciliation, safe recovery and execution by a separate authenticated worker.
 
-Step 4 (Sales) now has locally verified quotations/orders, an independent API and
-migration stream, and companion screens/help in the same ERP site. Its
-[module evidence](../sales/README.md) records the bounded scope, executed checks
-and remaining hosted gate. Step 5 (Finance) is also locally verified: invoices/bills, observed payments,
-allocations/reversals and the Sales invoice trace pass with its own API/migrations
-and companion frontend/help. Its [evidence](../finance/README.md) records the
-bounded accounting scope and its passing checks. Step 6 (Projects and services)
-is now locally verified: projects, delivery tasks, effort recording/reversal and
-service order → delivery → draft invoice, with its own API/migrations and companion
-frontend/help. Its [evidence](../projects/README.md) records 512 passing backend
-checks and local browser verification. Step 7 (People) is locally verified with
-independent employee/department/absence records, controlled Projects staffing,
-companion screens and four guides. Its [evidence](../people/README.md) records
-518 passing backend tests and local browser checks. Step 8 (Collaboration) is locally
-verified with independent shared/project discussions, owner-gated audiences, message
-history/retraction and companion screens/guides. Its [evidence](../collaboration/README.md)
-records a 522-test ERP regression, an additional concurrency check and all 60 built
-guides verified. Step 9 (Marketing) is locally verified with independent subscriptions,
-mailing audiences, resumable local capture, explicitly simulated outcomes and existing
-CRM follow-up links. Its [evidence](../marketing/README.md) records 530 passing ERP
-tests and all 63 guides verified. Real outbound delivery remains outside this bounded
-release. Step 10 (Inventory) is locally verified with independent stock policies,
-locations, reservations, movements/returns and selected Sales/Finance handoffs. Its
-[evidence](../inventory/README.md) records 536 passing ERP tests and all 68 built guides
-verified. Step 11 (Purchasing) now has independent supplier orders, full service/physical
-receipts and Finance-owned vendor bills, with companion screens and two guides. Its
-[evidence](../purchasing/README.md) records 543 passing ERP tests and all 70 built
-guides verified. Step 12 (Manufacturing) is now locally verified: recipes, sequential
-work, full-batch component/output stock and optional Finance valuation, with its own
-models/migrations and companion screens/three guides. Its [evidence](../manufacturing/README.md)
-records 550 passing ERP tests and all 73 built guides verified. Step 13 (Website and
-commerce) is now locally verified: published services, scoped portal access, one traceable
-Sales checkout and Finance-recorded payment outcome, with its own models/migrations and
-five guides in the shared artifact. Its [evidence](../commerce/README.md) records 557 ERP
-checks passing across the full run and an identity-outage rerun, plus all 78 built guides.
-Reporting and automation is next in the authorized local sequence.
+These are selected, documented releases, not full OpenERP feature parity. Deeper gaps
+remain listed with their future owners in the module reviews. Marketing delivery is
+local simulation, Finance records observed payments, Commerce is a local service-only
+customer preview, and report refresh scheduling runs only through the local worker.
+
+**Platform release remains unapproved for every expansion module.** No push, tag,
+workflow activation, hosted migration or deployment was performed. Inert module workflow
+candidates and the shared frontend release convention require platform validation and
+explicit user approval before activation. Hosted release gates remain separate from
+the completed, expressly authorized local sequence.
 
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
 the shared capabilities and ownership boundaries behind the first expansion
@@ -128,7 +106,7 @@ Every documentation page must retain the same left navigation, in this order:
 1. **General**, starting with **Overview**, for application-wide guidance.
 2. **Modules**, with each module's overview and feature guides grouped beneath
    its user-facing name. The current order is **CRM, Business Directory,
-   Catalog, Sales, Finance, Projects and services, People, Collaboration, Marketing, Inventory, Purchasing, Manufacturing, Website and commerce, Settings**. Add future modules to this shared group in the agreed
+   Catalog, Sales, Finance, Projects and services, People, Collaboration, Marketing, Inventory, Purchasing, Manufacturing, Website and commerce, Reporting and automation, Settings**. Add future modules to this shared group in the agreed
    application navigation order.
 
 Users must be able to reach another module's guide from any documentation page
@@ -243,7 +221,7 @@ their verification record is maintained in the API repository's
 
 ## Delivery order
 
-This is the proposed implementation order, chosen to complete the existing
+This is the implemented local delivery order, chosen to complete the existing
 customer-to-payment flow before physical operations. Each row is a bounded
 release; it does not promise the full feature depth of an enterprise suite.
 
@@ -273,20 +251,20 @@ integrated and verified against that deployment, and its stated gate passes.
 
 | Order | Module or enabling step | General approach | Completion gate |
 | --- | --- | --- | --- |
-| 1 | ERP Base — shared business foundation | Review the module’s OpenERP functionality and use it to write its ADR; establish shared contacts/organizations, operating companies, geography, languages/locales, currencies/precision and common settings/numbering contracts. Build Base-owned models, migrations and object-management APIs, with companion frontend screens. | Base installs and runs without CRM; backend operations and frontend management work together against the agreed contracts. |
-| 2 | CRM extraction and adoption of Base | Review the module’s OpenERP functionality and use it to write its ADR; migrate CRM's shared identity into the verified Base models, preserving identifiers and history. Adapt CRM services and its frontend to consume Base while retaining CRM-owned business behavior. | Existing records and relationships reconcile; CRM's API and UI checks pass against Base, with one authority for shared identity and compatibility for existing consumers. |
-| 3 | Catalog | Review the module’s OpenERP functionality and use it to write its ADR; establish independently owned products/services and units used by commercial modules. | Catalog works with its declared foundations and its own migration history. |
-| 4 | Sales | Review the module’s OpenERP functionality and use it to write its ADR; build quotations and orders independently, then add the optional CRM-to-Sales integration. | Sales works without CRM; with the integration enabled, an opportunity can produce a linked quotation/order. |
-| 5 | Finance | Review the module’s OpenERP functionality and use it to write its ADR; add the invoicing/payment flow and decide the initial accounting boundary. Establish the financial record authority before linking Sales. Expand accounting depth in later Finance releases. | Order, invoice and payment can be traced and reconciled; independently entered Finance records also work. |
-| 6 | Projects and services | Review the module’s OpenERP functionality and use it to write its ADR; introduce delivery projects and service work independently, then connect sold services and billable delivery. | A service order can progress through delivery to billing without turning CRM follow-up Tasks into project tasks. |
-| 7 | People | Review the module’s OpenERP functionality and use it to write its ADR; introduce employee and workforce records separately from platform users. Connect Projects and Finance only through selected integrations. | Employee operations work independently; authorized staffing/time/expense handoffs are verified where included. |
-| 8 | Collaboration | Review the module’s OpenERP functionality and use it to write its ADR; extend existing record conversations into a reusable collaboration module. Migrate only deliberately shared behavior; retain CRM email provenance and audience rules. | Collaboration works on its own records and can attach to authorized domain records without widening their access. |
-| 9 | Marketing | Review the module’s OpenERP functionality and use it to write its ADR; build delivery, audience and measurement capabilities alongside existing CRM Campaigns; integrate them explicitly. | A bounded campaign can move from audience to delivery outcome and a linked CRM follow-up without duplicating the existing task graph. |
-| 10 | Inventory — Supply chain, part 1 | Review the module’s OpenERP functionality and use it to write its ADR; establish stock records and movements, then add Sales fulfillment and Finance valuation integrations. | Stock receipts, movements and deliveries reconcile; the module works without Sales. |
-| 11 | Purchasing — Supply chain, part 2 | Review the module’s OpenERP functionality and use it to write its ADR; establish supplier purchasing independently, then connect Inventory receipts and Finance bills. | A purchase can be traced through receipt and supplier billing; purchasing services does not require Inventory. |
-| 12 | Manufacturing | Review the module’s OpenERP functionality and use it to write its ADR; build production on declared Catalog/Inventory prerequisites, then connect Purchasing and Finance where selected. | A bounded production flow reconciles components, finished goods and its financial handoff. |
-| 13 | Website and commerce | Review the module’s OpenERP functionality and use it to write its ADR; add public acquisition and customer self-service first, then commerce through existing Catalog, Sales and Finance contracts. Physical-product commerce also requires Inventory integration. | Public/portal access is distinct from internal access; a checkout creates one traceable order and payment outcome. |
-| 14 | Reporting and automation | Review the module’s OpenERP functionality and use it to write its ADR; consolidate cross-module reporting and operational automation using the contracts established in earlier releases. | Reports reconcile to source records; authorized workflows expose progress, failures and safe recovery. |
+| 1 | [ERP Base — shared business foundation](../base/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; establish shared contacts/organizations, operating companies, geography, languages/locales, currencies/precision and common settings/numbering contracts. Build Base-owned models, migrations and object-management APIs, with companion frontend screens. | Base installs and runs without CRM; backend operations and frontend management work together against the agreed contracts. |
+| 2 | [CRM extraction and adoption of Base](../crm/base-adoption.md) | Review the module’s OpenERP functionality and use it to write its ADR; migrate CRM's shared identity into the verified Base models, preserving identifiers and history. Adapt CRM services and its frontend to consume Base while retaining CRM-owned business behavior. | Existing records and relationships reconcile; CRM's API and UI checks pass against Base, with one authority for shared identity and compatibility for existing consumers. |
+| 3 | [Catalog](../catalog/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; establish independently owned products/services and units used by commercial modules. | Catalog works with its declared foundations and its own migration history. |
+| 4 | [Sales](../sales/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; build quotations and orders independently, then add the optional CRM-to-Sales integration. | Sales works without CRM; with the integration enabled, an opportunity can produce a linked quotation/order. |
+| 5 | [Finance](../finance/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; add the invoicing/payment flow and decide the initial accounting boundary. Establish the financial record authority before linking Sales. Expand accounting depth in later Finance releases. | Order, invoice and payment can be traced and reconciled; independently entered Finance records also work. |
+| 6 | [Projects and services](../projects/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; introduce delivery projects and service work independently, then connect sold services and billable delivery. | A service order can progress through delivery to billing without turning CRM follow-up Tasks into project tasks. |
+| 7 | [People](../people/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; introduce employee and workforce records separately from platform users. Connect Projects and Finance only through selected integrations. | Employee operations work independently; authorized staffing/time/expense handoffs are verified where included. |
+| 8 | [Collaboration](../collaboration/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; extend existing record conversations into a reusable collaboration module. Migrate only deliberately shared behavior; retain CRM email provenance and audience rules. | Collaboration works on its own records and can attach to authorized domain records without widening their access. |
+| 9 | [Marketing](../marketing/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; build delivery, audience and measurement capabilities alongside existing CRM Campaigns; integrate them explicitly. | A bounded campaign can move from audience to delivery outcome and a linked CRM follow-up without duplicating the existing task graph. |
+| 10 | [Inventory — Supply chain, part 1](../inventory/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; establish stock records and movements, then add Sales fulfillment and Finance valuation integrations. | Stock receipts, movements and deliveries reconcile; the module works without Sales. |
+| 11 | [Purchasing — Supply chain, part 2](../purchasing/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; establish supplier purchasing independently, then connect Inventory receipts and Finance bills. | A purchase can be traced through receipt and supplier billing; purchasing services does not require Inventory. |
+| 12 | [Manufacturing](../manufacturing/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; build production on declared Catalog/Inventory prerequisites, then connect Purchasing and Finance where selected. | A bounded production flow reconciles components, finished goods and its financial handoff. |
+| 13 | [Website and commerce](../commerce/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; add public acquisition and customer self-service first, then commerce through existing Catalog, Sales and Finance contracts. Physical-product commerce also requires Inventory integration. | Public/portal access is distinct from internal access; a checkout creates one traceable order and payment outcome. |
+| 14 | [Reporting and automation](../reporting/README.md) | Review the module’s OpenERP functionality and use it to write its ADR; consolidate cross-module reporting and operational automation using the contracts established in earlier releases. | Reports reconcile to source records; authorized workflows expose progress, failures and safe recovery. |
 
 Reporting, audit, operational visibility, notifications and documented recovery
 start with each module. Step 14 adds the independent cross-module product.
