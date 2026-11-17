@@ -28,8 +28,11 @@ frontend/help. Its [evidence](../projects/README.md) records 512 passing backend
 checks and local browser verification. Step 7 (People) is locally verified with
 independent employee/department/absence records, controlled Projects staffing,
 companion screens and four guides. Its [evidence](../people/README.md) records
-518 passing backend tests and local browser checks. Collaboration is next in the
-authorized local sequence.
+518 passing backend tests and local browser checks. Step 8 (Collaboration) is locally
+verified with independent shared/project discussions, owner-gated audiences, message
+history/retraction and companion screens/guides. Its [evidence](../collaboration/README.md)
+records a 522-test ERP regression, an additional concurrency check and all 60 built
+guides verified. Marketing is next in the authorized local sequence.
 
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
 the shared capabilities and ownership boundaries behind the first expansion
@@ -107,7 +110,7 @@ Every documentation page must retain the same left navigation, in this order:
 1. **General**, starting with **Overview**, for application-wide guidance.
 2. **Modules**, with each module's overview and feature guides grouped beneath
    its user-facing name. The current order is **CRM, Business Directory,
-   Catalog, Sales, Finance, Projects and services, People, Settings**. Add future modules to this shared group in the agreed
+   Catalog, Sales, Finance, Projects and services, People, Collaboration, Settings**. Add future modules to this shared group in the agreed
    application navigation order.
 
 Users must be able to reach another module's guide from any documentation page

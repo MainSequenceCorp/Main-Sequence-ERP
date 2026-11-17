@@ -59,3 +59,5 @@ If a module cannot connect, read the message and use **Retry** when available.
 If access is denied or an action is missing, ask your administrator to check your
 access. Use the module guides below **Modules** for help with particular records,
 relationships or settings.
+
+- [Collaboration](collaboration/index.md): coordinate shared work and project conversations with explicit audiences.

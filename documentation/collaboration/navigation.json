@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Collaboration",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "shared",
+      "label": "Shared discussions",
+      "kind": "feature",
+      "applicationRoute": "/collaboration/shared"
+    },
+    {
+      "id": "projects",
+      "label": "Project discussions",
+      "kind": "feature",
+      "applicationRoute": "/collaboration/projects"
+    }
+  ]
+}

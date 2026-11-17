@@ -61,6 +61,13 @@
         "pages": "all"
       },
       {
+        "id": "collaboration",
+        "label": "Collaboration",
+        "source": "collaboration",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",
