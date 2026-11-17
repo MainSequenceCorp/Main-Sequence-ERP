@@ -5,7 +5,7 @@
       "label": "CRM: sync user guide",
       "type": "process",
       "command": "${env:HOME}/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
-      "args": ["scripts/sync-docs-navigation.mjs"],
+      "args": ["scripts/erp/crm/docs/sync-docs-navigation.mjs"],
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
     }

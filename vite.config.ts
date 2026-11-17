@@ -54,6 +54,7 @@ function localPlatformSignInRenewal(): Plugin {
 }
 
 export default defineConfig({
+  publicDir: "assets/erp/crm/public",
   plugins: [
     react(),
     localPlatformSignInRenewal(),

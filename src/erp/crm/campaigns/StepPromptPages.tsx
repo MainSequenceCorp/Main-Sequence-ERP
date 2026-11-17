@@ -1,0 +1,148 @@
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Button, Field, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
+import { EntitySummary, ResourceDetailShell, ResourceIconLabelCell, ResourceListPage } from "@dev-mainsequence/command-center-sdk/views";
+import type { CrmApi } from "../api";
+import type { Bootstrap } from "../models";
+import { ReferenceField } from "../records/fields";
+import { campaignApi, campaignDefinition, formatDate, pagePath } from "./api";
+import { KEY_PATTERN, VALUE_TYPES, type StepPrompt, type StepPromptSummary, type ValueField, type ValueType } from "./types";
+
+type Navigate = (href: string) => void;
+interface Props { api: CrmApi; bootstrap: Bootstrap; navigate: Navigate }
+
+export function ValueFieldsEditor({ label, fields, onChange, disabled }: { label: string; fields: ValueField[]; onChange: (fields: ValueField[]) => void; disabled?: boolean }) {
+  const update = (index: number, change: Partial<ValueField>) => onChange(fields.map((field, at) => at === index ? { ...field, ...change } : field));
+  return <div className="campaign-stack">
+    <h3>{label}</h3>
+    {fields.length ? <div className="campaign-table-wrap"><table className="campaign-table"><thead><tr><th>Key</th><th>Type</th><th>Required</th><th>Description</th><th><span className="campaign-tabs-sr">Remove</span></th></tr></thead><tbody>
+      {fields.map((field, index) => <tr key={index}>
+        <td><Input aria-label={`${label} ${index + 1} key`} disabled={disabled} onChange={event => update(index, { key: event.target.value })} value={field.key} /></td>
+        <td><select aria-label={`${label} ${index + 1} type`} className="cc-control cc-input campaign-select" disabled={disabled} onChange={event => update(index, { type: event.target.value as ValueType })} value={field.type}>{VALUE_TYPES.map(type => <option key={type} value={type}>{type}</option>)}</select></td>
+        <td><label className="campaign-check"><input checked={field.required} disabled={disabled} onChange={event => update(index, { required: event.target.checked })} type="checkbox" /> Required</label></td>
+        <td><Input aria-label={`${label} ${index + 1} description`} disabled={disabled} onChange={event => update(index, { description: event.target.value || null })} value={field.description ?? ""} /></td>
+        <td><Button disabled={disabled} onClick={() => onChange(fields.filter((_, at) => at !== index))} type="button" variant="ghost">Remove</Button></td>
+      </tr>)}
+    </tbody></table></div> : <p className="campaign-muted">None declared.</p>}
+    <div><Button disabled={disabled || fields.length >= 30} onClick={() => onChange([...fields, { key: "", type: "string", required: true, description: null }])} type="button" variant="secondary">Add {label.toLowerCase().replace(/s$/, "")}</Button></div>
+  </div>;
+}
+
+function fieldIssues(label: string, fields: ValueField[]): string | null {
+  if (fields.some(field => !KEY_PATTERN.test(field.key))) return `${label} keys use lowercase letters, digits, _ or -, starting with a letter.`;
+  if (new Set(fields.map(field => field.key)).size !== fields.length) return `${label} keys must be unique.`;
+  if (fields.some(field => ["outcome_key", "result", "evidence"].includes(field.key))) return `${label} cannot use the reserved completion fields.`;
+  return null;
+}
+
+export function StepPromptForm({ api, record, onSaved, onCancel }: { api: CrmApi; record: StepPrompt | null; onSaved: (item: StepPrompt) => void; onCancel: () => void }) {
+  const [mode, setMode] = useState<"new" | "specialize">("new");
+  const [name, setName] = useState(record?.name ?? "");
+  const [description, setDescription] = useState(record?.description ?? "");
+  const [content, setContent] = useState(record?.content_markdown ?? "");
+  const [inputs, setInputs] = useState<ValueField[]>(record?.inputs ?? []);
+  const [results, setResults] = useState<ValueField[]>(record?.result_fields ?? []);
+  const [promptUid, setPromptUid] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (pending || conflict) return;
+    const issue = fieldIssues("Input", inputs) ?? fieldIssues("Result field", results)
+      ?? (mode === "new" && !name.trim() ? "Provide a name." : null)
+      ?? (mode === "new" && !content.trim() ? "Write the prompt's Markdown." : null)
+      ?? (mode === "specialize" && !promptUid ? "Select the Agent Prompt to specialize." : null);
+    if (issue) { setError(issue); return; }
+    setPending(true); setError(null);
+    try {
+      if (record) {
+        const changes: Record<string, unknown> = {};
+        if (name !== record.name) changes.name = name.trim();
+        if ((description || null) !== record.description) changes.description = description || null;
+        if (content !== record.content_markdown) changes.content_markdown = content;
+        if (JSON.stringify(inputs) !== JSON.stringify(record.inputs)) changes.inputs = inputs;
+        if (JSON.stringify(results) !== JSON.stringify(record.result_fields)) changes.result_fields = results;
+        if (!Object.keys(changes).length) { setError("Nothing changed."); return; }
+        onSaved(await campaignApi.patchPrompt(api, record.uid, record.version, changes));
+      } else if (mode === "specialize" && promptUid) {
+        const base = await api.request<{ version: number }>({ path: `/api/crm/v1/prompts/${encodeURIComponent(promptUid)}/` });
+        onSaved(await campaignApi.createPrompt(api, { prompt_uid: promptUid, expected_version: base.version, description: description || null, inputs, result_fields: results }));
+      } else {
+        onSaved(await campaignApi.createPrompt(api, { name: name.trim(), description: description || null, content_markdown: content, inputs, result_fields: results }));
+      }
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "The step prompt could not be saved.";
+      if (record && (cause as { status?: number }).status === 409) { setConflict(true); setError(`${message} Read the saved version before trying again; your edits are kept here.`); }
+      else setError(message);
+    } finally { setPending(false); }
+  }
+
+  return <form className="campaign-form" onSubmit={submit}>
+    <ApplicationCard header={<h2>{record ? "Edit step prompt" : "New step prompt"}</h2>}>
+      {!record && <div className="campaign-check" role="radiogroup" aria-label="Prompt source">
+        <label className="campaign-check"><input checked={mode === "new"} name="prompt-source" onChange={() => setMode("new")} type="radio" /> Write a new prompt</label>
+        <label className="campaign-check"><input checked={mode === "specialize"} name="prompt-source" onChange={() => setMode("specialize")} type="radio" /> Specialize an existing Agent Prompt</label>
+      </div>}
+      {mode === "specialize" && !record ? <ReferenceField api={api} description="The Agent Prompt keeps its UID, Markdown and version; this adds declared inputs and result fields." label="Agent Prompt" onChange={setPromptUid} resource="prompts" value={promptUid} /> : <>
+        <Field disabled={pending} label="Name" required><Input onChange={event => setName(event.target.value)} required value={name} /></Field>
+      </>}
+      <Field disabled={pending} label="Description"><Textarea onChange={event => setDescription(event.target.value)} rows={2} value={description} /></Field>
+      {(mode === "new" || record) && <Field description="Fixed Markdown instructions for the person or agent working the step. Nothing is executed or sent." disabled={pending} label="Markdown content" required><Textarea onChange={event => setContent(event.target.value)} required rows={12} value={content} /></Field>}
+    </ApplicationCard>
+    <ApplicationCard header={<h2>Contract</h2>}>
+      <p className="campaign-muted">Inputs are the named values the step binds from campaign, Contact, participant or previous results. Result fields are the business outputs a completion must supply. Variants of one step must declare the same contract.</p>
+      <ValueFieldsEditor disabled={pending} fields={inputs} label="Inputs" onChange={setInputs} />
+      <ValueFieldsEditor disabled={pending} fields={results} label="Result fields" onChange={setResults} />
+    </ApplicationCard>
+    {error ? <p className="campaign-alert" role="alert">{error}</p> : null}
+    <div className="campaign-form__actions">
+      <Button disabled={pending} onClick={onCancel} type="button">Cancel</Button>
+      <Button disabled={pending || conflict} pending={pending} type="submit" variant="primary">{record ? "Save changes" : "Create step prompt"}</Button>
+    </div>
+  </form>;
+}
+
+export function StepPromptsRoute({ api, bootstrap, navigate, parts }: Props & { parts: string[] }) {
+  const canCreate = bootstrap.capabilities.includes("crm.create");
+  const definition = useMemo(() => campaignDefinition<StepPromptSummary>(api, "prompts", "Step prompts", "Step prompt", [
+    { id: "name", header: "Step prompt", importance: "primary", renderCell: item => <ResourceIconLabelCell label={item.name} meta={item.description ?? undefined} /> },
+    { id: "inputs", header: "Inputs", importance: "secondary", renderCell: item => item.inputs.map(field => field.key).join(", ") || "—" },
+    { id: "results", header: "Result fields", importance: "secondary", renderCell: item => item.result_fields.map(field => field.key).join(", ") || "—" },
+    { id: "updated", header: "Updated", importance: "tertiary", renderCell: item => formatDate(item.updated_at) },
+  ]), [api]);
+  if (parts[2] === "new") return <ApplicationPage maxWidth="wide"><ApplicationPageHeader eyebrow="Campaigns" title="New step prompt" description="An Agent Prompt with declared inputs and result fields, reusable across campaign steps." /><ApplicationPageStack>
+    {canCreate ? <StepPromptForm api={api} onCancel={() => navigate(pagePath.prompts)} onSaved={item => navigate(`${pagePath.prompts}/${item.uid}`)} record={null} /> : <p role="alert">You do not have permission to create step prompts.</p>}
+  </ApplicationPageStack></ApplicationPage>;
+  if (parts[2]) return <StepPromptDetail api={api} bootstrap={bootstrap} navigate={navigate} uid={parts[2]} />;
+  return <ApplicationPage maxWidth="full"><ApplicationPageStack><ResourceListPage definition={definition} emptyContent="No step prompts yet. Create one or specialize an existing Agent Prompt." navigation={{ open: intent => navigate(`${pagePath.prompts}/${encodeURIComponent(String(intent.uid))}`) }} pageSize={25} primaryActions={canCreate ? [{ id: "create", label: "New step prompt", tone: "primary", onSelect: () => navigate(`${pagePath.prompts}/new`) }] : []} refreshable searchable searchPlaceholder="Search step prompts" tablePresentation="auto" /></ApplicationPageStack></ApplicationPage>;
+}
+
+function StepPromptDetail({ api, bootstrap, navigate, uid }: Props & { uid: string }) {
+  const [item, setItem] = useState<StepPrompt | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState("prompt");
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController(); setLoading(true); setError(null);
+    campaignApi.prompt(api, uid, controller.signal).then(next => { if (!controller.signal.aborted) setItem(next); })
+      .catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load the step prompt."); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [api, uid, refresh]);
+  const canEdit = bootstrap.capabilities.includes("crm.edit") && item && !item.archived_at;
+  const summary = item ? <EntitySummary summary={{ entity: { id: item.uid, type: "campaign-prompt", title: item.name }, badges: item.archived_at ? [{ key: "archived", label: "Archived", tone: "warning" }] : [], inline_fields: [{ key: "description", label: "Description", value: item.description ?? "—" }, { key: "version", label: "Version", value: item.version }, { key: "updated", label: "Updated", value: formatDate(item.updated_at) }], highlight_fields: [], stats: [] }} /> : null;
+  return <ApplicationPage maxWidth="wide"><ApplicationPageStack><ResourceDetailShell activeTabId={tab} breadcrumbs={[{ id: "prompts", label: "Step prompts", onSelect: () => navigate(pagePath.prompts) }, ...(item ? [{ id: uid, label: item.name }] : [])]} error={error} loading={loading} onTabChange={setTab} summary={summary}
+    tabs={[{ id: "prompt", label: "Prompt" }, { id: "contract", label: "Contract" }, ...(canEdit ? [{ id: "edit", label: "Edit" }] : [])]}
+    headerActions={<div className="campaign-actions"><Button onClick={() => setRefresh(value => value + 1)}>Read saved version</Button>{canEdit && tab !== "edit" ? <Button onClick={() => setTab("edit")} variant="primary">Edit step prompt</Button> : null}</div>}>
+    {item && tab === "prompt" ? <pre className="campaign-markdown">{item.content_markdown}</pre> : null}
+    {item && tab === "contract" ? <div className="campaign-overview"><dl>
+      <div><dt>Inputs</dt><dd>{item.inputs.length ? item.inputs.map(field => `${field.key} (${field.type}${field.required ? ", required" : ""})`).join("\n") : "None"}</dd></div>
+      <div><dt>Result fields</dt><dd>{item.result_fields.length ? item.result_fields.map(field => `${field.key} (${field.type}${field.required ? ", required" : ""})`).join("\n") : "None"}</dd></div>
+      <div><dt>Shared Prompt UID</dt><dd>{item.uid}</dd></div>
+    </dl></div> : null}
+    {item && tab === "edit" ? <StepPromptForm api={api} key={item.version} onCancel={() => setTab("prompt")} onSaved={saved => { setItem(saved); setTab("prompt"); }} record={item} /> : null}
+  </ResourceDetailShell></ApplicationPageStack></ApplicationPage>;
+}

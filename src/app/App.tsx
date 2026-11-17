@@ -1,0 +1,311 @@
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { createStaticSiteIframeClient, type StaticSiteIframeClient, type StaticSiteIframeContext } from "@dev-mainsequence/command-center-sdk/embed";
+import { ApplicationStatusScreen, type ProgressStageDefinition } from "@dev-mainsequence/command-center-sdk/feedback";
+import { ApplicationNavigationPanelShell, ApplicationNavigationShell } from "@dev-mainsequence/command-center-sdk/navigation";
+import { applyThemePresetToRoot, mainSequenceSpaceTheme, quartzLightTheme, resolveCommandCenterThemeById } from "@dev-mainsequence/command-center-sdk/theme";
+import { CrmApi, CrmApiError, API_ROOT } from "../erp/crm/api";
+import type { Bootstrap } from "../erp/crm/models";
+import { ResourceRoute } from "../erp/crm/Resources";
+import { PipelinePage, SettingsPage } from "../erp/crm/Pages";
+import { TransferRoute } from "../erp/crm/TransferPages";
+import { InteractionRoute, SolutionSellingRoute } from "../erp/crm/records/Pages";
+import { GoogleWorkspaceRoute } from "../erp/crm/google-workspace/GoogleWorkspaceRoute";
+import { buildCampaignsApplication, buildCrmApplication, buildGoogleWorkspaceApplication, buildSolutionSellingApplication, destinationHref } from "../erp/crm/navigation";
+import { resolveApplicationRoute } from "../erp/crm/routes";
+import { assistantConfiguration } from "../erp/crm/assistant/assistant-config";
+import { crmErrorDetail } from "../erp/crm/api-error";
+import { hostedBridgeReplyTimeoutMs, isUnmatchedIframeReply } from "../platform/command-center/iframe-session";
+import { applyCrmLocale } from "../platform/localization/localization";
+
+const AssistantExperience = lazy(() => import("../erp/crm/assistant/Assistant").then(module => ({ default: module.AssistantExperience })));
+const EmailsRoute = lazy(() => import("../erp/crm/emails/EmailsRoute"));
+const PromptsRoute = lazy(() => import("../erp/crm/prompts/PromptsRoute"));
+const CampaignsRoute = lazy(() => import("../erp/crm/campaigns/CampaignsRoute"));
+
+type GateStage = "host" | "transport" | "readiness" | "ready";
+interface ReadySession { api: CrmApi; bootstrap: Bootstrap }
+const channel = "mainsequence.crm" as const;
+// A hosted build trusts the parent origin the platform sets in every Vite build it makes (it is the
+// Command Center that embeds the site, http://localhost:5173 on the local development platform);
+// a workflow cannot set it. VITE_COMMAND_CENTER_PARENT_ORIGIN and VITE_ALLOW_LOOPBACK_PARENT are
+// only for a local host harness configured in .env.local.
+const platformParentOrigin = (import.meta.env.VITE_COMMAND_CENTER_ORIGIN as string | undefined)?.trim() || undefined;
+const parentOrigin = platformParentOrigin ?? (import.meta.env.VITE_COMMAND_CENTER_PARENT_ORIGIN as string | undefined);
+const allowLoopbackParent = Boolean(platformParentOrigin) || import.meta.env.DEV || import.meta.env.VITE_ALLOW_LOOPBACK_PARENT === "true";
+const releaseUid = import.meta.env.VITE_CRM_FASTAPI_RELEASE_UID as string | undefined;
+const localDevelopment = import.meta.env.DEV && window.parent === window;
+const bootstrapTimeoutMs = 110_000;
+
+function CurrentUserIndicator({ name }: { name: string }) {
+  return <div className="crm-current-user-indicator">
+    <div className="crm-current-user-indicator__badge">
+      <span>Signed in as</span>
+      <strong title={name}>{name}</strong>
+    </div>
+  </div>;
+}
+
+function usePath() {
+  const getLocation = () => window.location.pathname + window.location.search + window.location.hash;
+  const [location, setLocation] = useState(getLocation);
+  const current = useRef({ index: 0, reverting: false });
+  const canLeave = (resume: () => void) => window.dispatchEvent(new CustomEvent("crm:before-navigate", { cancelable: true, detail: { resume } }));
+  useEffect(() => {
+    window.history.replaceState({ ...window.history.state, crmNavigationIndex: 0 }, "");
+    const onPop = () => {
+      const nextIndex = window.history.state?.crmNavigationIndex;
+      if (current.current.reverting) { current.current.reverting = false; return; }
+      if (!canLeave(() => window.history.go(nextIndex - current.current.index))) {
+        if (typeof nextIndex === "number") { current.current.reverting = true; window.history.go(current.current.index - nextIndex); }
+        return;
+      }
+      current.current.index = typeof nextIndex === "number" ? nextIndex : 0;
+      setLocation(getLocation());
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const navigate = (href: string) => {
+    if (getLocation() !== href && canLeave(() => navigate(href))) {
+      current.current.index += 1;
+      window.history.pushState({ crmNavigationIndex: current.current.index }, "", href); setLocation(getLocation());
+    }
+  };
+  return { path: new URL(location, window.location.origin).pathname, location, navigate };
+}
+
+function theme(context: StaticSiteIframeContext) {
+  const preset = resolveCommandCenterThemeById(context.themeId) ?? (context.themeMode === "dark" ? mainSequenceSpaceTheme : quartzLightTheme);
+  applyThemePresetToRoot(document.documentElement, { theme: preset });
+}
+
+export default function App() {
+  const { path, location, navigate } = usePath();
+  const [context, setContext] = useState<StaticSiteIframeContext | null>(null);
+  const [epoch, setEpoch] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const [gate, setGate] = useState<GateStage>("host");
+  const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState<ReadySession | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [openApplicationId, setOpenApplicationId] = useState<string | null>(() => window.location.pathname.startsWith("/solution-selling") ? "solution-selling" : window.location.pathname.startsWith("/google-workspace") ? "google-workspace" : window.location.pathname.startsWith("/campaigns") ? "campaigns" : "crm");
+  const iframeRef = useRef<StaticSiteIframeClient | null>(null);
+  const principalRef = useRef<string | null | undefined>(undefined);
+  const blockedRef = useRef(false);
+  const startupAbortRef = useRef<AbortController | null>(null);
+
+  const blockSession = (message: string) => {
+    blockedRef.current = true;
+    startupAbortRef.current?.abort();
+    setReady(null);
+    setGate("transport");
+    setError(message);
+  };
+
+  useEffect(() => {
+    if (localDevelopment) {
+      applyThemePresetToRoot(document.documentElement, { theme: quartzLightTheme });
+      setGate("transport");
+      return;
+    }
+    const trustedOrigin = !!parentOrigin && (/^https:\/\/[^/]+$/.test(parentOrigin) || (allowLoopbackParent && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(parentOrigin)));
+    if (!trustedOrigin || !releaseUid || window.parent === window) {
+      setError("This CRM must be opened from its configured Command Center host and FastAPI release.");
+      return;
+    }
+    const client = createStaticSiteIframeClient({
+      channel, hostOrigin: parentOrigin!, parentWindow: window.parent,
+      credentialRequestTimeoutMs: hostedBridgeReplyTimeoutMs,
+      webSocketTicketRequestTimeoutMs: hostedBridgeReplyTimeoutMs,
+      onContext: next => {
+        theme(next);
+        applyCrmLocale(next.locale);
+        if (principalRef.current !== next.userUid) {
+          principalRef.current = next.userUid;
+          blockedRef.current = false;
+          startupAbortRef.current?.abort();
+          setReady(null);
+          setEpoch(value => value + 1);
+        }
+        setContext(next);
+      },
+      onFastApiStateChange: state => {
+        if (state.resourceReleaseUid !== releaseUid) return;
+        if (["authentication-failed", "forbidden", "unavailable", "unsupported", "invalid", "missing-route"].includes(state.status)) {
+          blockSession(`FastAPI transport is ${state.status.replaceAll("-", " ")}.`);
+        }
+      },
+      onProtocolError: message => {
+        // Log only the SDK's diagnostic, never the message payload or credential.
+        console.warn("CRM iframe protocol diagnostic:", message);
+        if (isUnmatchedIframeReply(message)) return;
+        blockSession(`Command Center iframe error: ${message}`);
+      },
+    });
+    iframeRef.current = client;
+    const onMessage = (event: MessageEvent) => client.handleMessage(event);
+    window.addEventListener("message", onMessage);
+    client.announceReady();
+    return () => { window.removeEventListener("message", onMessage); client.dispose(); iframeRef.current = null; };
+  }, []);
+
+  useEffect(() => {
+    if (!localDevelopment && (!context || !iframeRef.current || !releaseUid)) return;
+    const controller = new AbortController();
+    startupAbortRef.current = controller;
+    const api = localDevelopment
+      ? CrmApi.localDevelopment(() => blockSession("The CRM API session is unavailable. Check your sign-in and retry."))
+      : CrmApi.delegated(iframeRef.current!, releaseUid!);
+    setReady(null); setGate("transport"); setError(null);
+    const run = async () => {
+      // VS Code starts Vite and FastAPI concurrently. Give the local API time to
+      // bind its port and finish startup instead of making the first proxy race
+      // a terminal application error.
+      const maxAttempts = localDevelopment ? 8 : 5;
+      for (let index = 0; index < maxAttempts; index++) {
+        try {
+          setGate("readiness");
+          const bootstrapSignal = localDevelopment
+            ? AbortSignal.any([controller.signal, AbortSignal.timeout(bootstrapTimeoutMs)])
+            : controller.signal;
+          const bootstrap = await api.request<Bootstrap>({ path: `${API_ROOT}/bootstrap/`, signal: bootstrapSignal });
+          if (bootstrap.readiness.status !== "ready") {
+            const detail = crmErrorDetail(bootstrap, 503, "CRM dependencies are not ready.");
+            throw new CrmApiError(detail.message, 503, detail.code);
+          }
+          if (!bootstrap.capabilities.includes("crm.read")) throw new Error("The CRM bootstrap response does not permit access.");
+          if (controller.signal.aborted || blockedRef.current) return;
+          setGate("ready"); setReady({ api, bootstrap });
+          return;
+        } catch (cause) {
+          if (controller.signal.aborted || blockedRef.current) return;
+          if (localDevelopment && cause instanceof DOMException && cause.name === "TimeoutError") {
+            setError(`GET /api/crm/v1/bootstrap/ did not complete within ${bootstrapTimeoutMs / 1000} seconds. No complete backend response was received. Check the API terminal for the underlying error, then use Retry.`);
+            return;
+          }
+          const transient = cause instanceof CrmApiError
+            ? (localDevelopment ? [502, 504].includes(cause.status) : [502, 503, 504].includes(cause.status))
+            : localDevelopment && cause instanceof TypeError;
+          if (transient) setGate("readiness");
+          if (!transient || index === maxAttempts - 1) {
+            setError(cause instanceof CrmApiError
+              ? `GET /api/crm/v1/bootstrap/ returned HTTP ${cause.status}${cause.code ? ` (${cause.code})` : ""}: ${cause.message}`
+              : cause instanceof Error ? cause.message : "CRM startup failed.");
+            return;
+          }
+          setGate("readiness");
+          await new Promise<void>(resolve => { const timeout = window.setTimeout(resolve, Math.min(1000 * 2 ** index, 8000)); controller.signal.addEventListener("abort", () => { window.clearTimeout(timeout); resolve(); }, { once: true }); });
+        }
+      }
+    };
+    void run();
+    return () => {
+      controller.abort();
+      if (startupAbortRef.current === controller) startupAbortRef.current = null;
+    };
+  }, [context?.userUid, epoch, attempt]);
+
+  useEffect(() => {
+    if (ready && path.startsWith("/solution-selling") && !ready.bootstrap.modules?.solution_selling) navigate("/contacts");
+    if (ready && path.startsWith("/assistant") && !assistantConfiguration(ready.bootstrap)) navigate("/contacts");
+    if (ready && path.startsWith("/campaigns") && !ready.bootstrap.modules?.campaigns) navigate("/contacts");
+    if (ready && path.startsWith("/google-workspace")) {
+      if (!ready.bootstrap.modules?.google_workspace || !ready.bootstrap.capabilities.includes("crm.transfer.import")) navigate("/contacts");
+      else if (!/^\/google-workspace\/(contacts|gmail|calendar)$/.test(path)) navigate("/google-workspace/contacts");
+    }
+  }, [ready, path]);
+  useEffect(() => {
+    setOpenApplicationId(path.startsWith("/solution-selling") ? "solution-selling" : path.startsWith("/google-workspace") ? "google-workspace" : path.startsWith("/campaigns") ? "campaigns" : "crm");
+  }, [path]);
+  const hostReady = localDevelopment || !!context;
+  const stages: ProgressStageDefinition[] = [
+    { id: "host", label: "Prepare CRM session", status: !hostReady ? (error && gate === "host" ? "error" : "active") : "complete" },
+    { id: "transport", label: "Connect to API", status: !hostReady ? "pending" : gate === "transport" ? (error ? "error" : "active") : "complete" },
+    { id: "readiness", label: "Check CRM readiness", status: gate === "readiness" ? (error ? "error" : "active") : gate === "ready" ? "complete" : "pending" },
+  ];
+
+  if (!ready) return <ApplicationStatusScreen variant="viewport" state={error ? "error" : "loading"} title={error ? "CRM is unavailable" : "Connecting to CRM"} message={error ?? "Establishing the application session."} stages={stages} action={error ? { label: "Retry", onSelect: () => {
+    blockedRef.current = false;
+    iframeRef.current?.clearFastApiCredentials();
+    setError(null);
+    setAttempt(value => value + 1);
+    iframeRef.current?.announceReady();
+  } } : undefined} />;
+  const resolvedAssistant = assistantConfiguration(ready.bootstrap);
+  const assistantConfig = resolvedAssistant?.mode === "local" && !localDevelopment ? null : resolvedAssistant;
+  const application = buildCrmApplication(ready.bootstrap.capabilities, !!assistantConfig);
+  const solutionSellingEnabled = ready.bootstrap.modules?.solution_selling === true;
+  const googleWorkspaceEnabled = ready.bootstrap.modules?.google_workspace === true && ready.bootstrap.capabilities.includes("crm.transfer.import");
+  const campaignsEnabled = ready.bootstrap.modules?.campaigns === true;
+  const applications = [application, ...(solutionSellingEnabled ? [buildSolutionSellingApplication()] : []), ...(campaignsEnabled ? [buildCampaignsApplication()] : []), ...(googleWorkspaceEnabled ? [buildGoogleWorkspaceApplication()] : [])];
+  const visibleDestinationIds = new Set(application.subApplications.flatMap(section => section.destinations.map(destination => destination.id)));
+  const { activeDestinationId, routeParts } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, googleWorkspaceEnabled, campaignsEnabled);
+  const routeKey = `${epoch}:${ready.bootstrap.current_user.uid}:${routeParts.join(":")}`;
+  const content = routeParts[0] === "solution-selling" && solutionSellingEnabled
+    ? <SolutionSellingRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} />
+    : routeParts[0] === "campaigns" && campaignsEnabled
+      ? <Suspense fallback={<main role="status">Loading Campaigns…</main>}><CampaignsRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} /></Suspense>
+    : routeParts[0] === "google-workspace" && googleWorkspaceEnabled
+      ? <GoogleWorkspaceRoute api={ready.api} bootstrap={ready.bootstrap} source={routeParts[1] as "contacts" | "gmail" | "calendar"} key={routeKey} />
+    : routeParts[0] === "emails"
+      ? <Suspense fallback={<main role="status">Loading Emails…</main>}><EmailsRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} /></Suspense>
+    : routeParts[0] === "prompts"
+      ? <Suspense fallback={<main role="status">Loading Prompts…</main>}><PromptsRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} /></Suspense>
+    : routeParts[0] === "interactions"
+      ? <InteractionRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} />
+      : routeParts[0] === "deals" && routeParts.length === 1
+    ? <PipelinePage api={ready.api} bootstrap={ready.bootstrap} navigate={navigate} key={routeKey} />
+    : routeParts[0] === "data-transfer"
+      ? <TransferRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} />
+      : routeParts[0] === "settings"
+        ? <SettingsPage api={ready.api} bootstrap={ready.bootstrap} navigate={navigate} key={routeKey} />
+        : <ResourceRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts.length ? routeParts : ["contacts"]} navigate={navigate} key={routeKey} />;
+
+  const onNavigate = (destinationId: string) => {
+    const href = destinationHref(applications, destinationId);
+    if (!href) return;
+    navigate(href);
+  };
+
+  const pageWithIdentity = (page: ReactNode) => <><CurrentUserIndicator name={ready.bootstrap.current_user.display_name} />{page}</>;
+  const renderShell = (page: ReactNode) => solutionSellingEnabled || googleWorkspaceEnabled || campaignsEnabled ? <ApplicationNavigationShell
+    activeApplicationId={path.startsWith("/solution-selling") ? "solution-selling" : path.startsWith("/google-workspace") ? "google-workspace" : path.startsWith("/campaigns") ? "campaigns" : "crm"}
+    activeDestinationId={activeDestinationId}
+    applications={applications}
+    ariaLabel="CRM sections"
+    collapsed={railCollapsed}
+    label="CRM sections"
+    menuOpen={menuOpen}
+    onCollapsedChange={setRailCollapsed}
+    onMenuOpenChange={setMenuOpen}
+    onNavigate={intent => onNavigate(intent.destinationId)}
+    onOpenApplicationChange={setOpenApplicationId}
+    openApplicationId={openApplicationId}
+    overlayTrigger="floating"
+    presentation="auto"
+  >{pageWithIdentity(page)}</ApplicationNavigationShell> : <ApplicationNavigationPanelShell
+    activeDestinationId={activeDestinationId}
+    application={application}
+    ariaLabel="CRM navigation"
+    menuOpen={menuOpen}
+    onMenuOpenChange={setMenuOpen}
+    onNavigate={intent => onNavigate(intent.destinationId)}
+    presentation="auto"
+  >{pageWithIdentity(page)}</ApplicationNavigationPanelShell>;
+
+  if (assistantConfig) return <Suspense fallback={renderShell(<main className="crm-assistant-unavailable" role="status">Preparing assistant…</main>)}><AssistantExperience
+    key={`${ready.bootstrap.current_user.uid}:${assistantConfig.mode}:${assistantConfig.mode === "platform" ? assistantConfig.agentUid : assistantConfig.basePath}`}
+    bootstrap={ready.bootstrap}
+    config={assistantConfig}
+    hostUserUid={context?.userUid ?? null}
+    iframeClient={iframeRef.current}
+    localDevelopment={localDevelopment}
+    location={location}
+    path={path}
+    navigate={navigate}
+    normalContent={content}
+    renderShell={renderShell}
+  /></Suspense>;
+  return renderShell(content);
+}
