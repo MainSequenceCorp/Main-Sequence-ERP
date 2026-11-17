@@ -65,6 +65,9 @@
     - [Locations](inventory/locations/index.md)
   - [Purchasing](purchasing/index.md)
     - [Purchase orders](purchasing/orders/index.md)
+  - [Manufacturing](manufacturing/index.md)
+    - [Bills of materials](manufacturing/boms/index.md)
+    - [Production orders](manufacturing/orders/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

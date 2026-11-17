@@ -42,7 +42,10 @@ locations, reservations, movements/returns and selected Sales/Finance handoffs. 
 verified. Step 11 (Purchasing) now has independent supplier orders, full service/physical
 receipts and Finance-owned vendor bills, with companion screens and two guides. Its
 [evidence](../purchasing/README.md) records 543 passing ERP tests and all 70 built
-guides verified. Manufacturing
+guides verified. Step 12 (Manufacturing) is now locally verified: recipes, sequential
+work, full-batch component/output stock and optional Finance valuation, with its own
+models/migrations and companion screens/three guides. Its [evidence](../manufacturing/README.md)
+records 550 passing ERP tests and all 73 built guides verified. Website and commerce
 is next in the authorized local sequence.
 
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
@@ -121,7 +124,7 @@ Every documentation page must retain the same left navigation, in this order:
 1. **General**, starting with **Overview**, for application-wide guidance.
 2. **Modules**, with each module's overview and feature guides grouped beneath
    its user-facing name. The current order is **CRM, Business Directory,
-   Catalog, Sales, Finance, Projects and services, People, Collaboration, Marketing, Inventory, Purchasing, Settings**. Add future modules to this shared group in the agreed
+   Catalog, Sales, Finance, Projects and services, People, Collaboration, Marketing, Inventory, Purchasing, Manufacturing, Settings**. Add future modules to this shared group in the agreed
    application navigation order.
 
 Users must be able to reach another module's guide from any documentation page

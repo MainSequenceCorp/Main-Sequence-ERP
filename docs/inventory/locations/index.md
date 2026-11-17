@@ -44,3 +44,7 @@ If a code conflicts, choose a different code in that company. If archiving is bl
 review stock balances and unfinished movements. After a conflict choose **Reload saved
 record**, review the latest values and re-enter your rename. After uncertain creation,
 use **Check saved record** before trying again. **Help** opens this guide.
+
+Production locations represent the transformation of components into finished goods.
+Use one in the same company as the internal component and finished-goods locations
+when creating a [production order](../../manufacturing/orders/index.md).

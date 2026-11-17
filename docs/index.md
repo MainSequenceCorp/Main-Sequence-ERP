@@ -66,3 +66,5 @@ relationships or settings.
 - [Inventory](inventory/index.md): physical stock, locations, movements and full returns.
 
 - [Purchasing](purchasing/index.md): supplier orders, full receipts and linked supplier bills.
+
+- [Manufacturing](manufacturing/index.md): recipes, component reservations and full-batch production.

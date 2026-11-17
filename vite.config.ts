@@ -68,6 +68,7 @@ export default defineConfig({
     host: "127.0.0.1", port: 5175, strictPort: true,
     proxy: {
       "/api/marketing": { target: process.env.MARKETING_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38721", changeOrigin: true },
+      "/api/manufacturing": { target: process.env.MANUFACTURING_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38751", changeOrigin: true },
       "/api/purchasing": { target: process.env.PURCHASING_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38741", changeOrigin: true },
       "/api/inventory": { target: process.env.INVENTORY_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38731", changeOrigin: true },
       "/api/collaboration": { target: process.env.COLLABORATION_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38711", changeOrigin: true },

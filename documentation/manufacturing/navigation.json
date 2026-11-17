@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Manufacturing",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "boms",
+      "label": "Bills of materials",
+      "kind": "feature",
+      "applicationRoute": "/manufacturing/boms"
+    },
+    {
+      "id": "orders",
+      "label": "Production orders",
+      "kind": "feature",
+      "applicationRoute": "/manufacturing/orders"
+    }
+  ]
+}

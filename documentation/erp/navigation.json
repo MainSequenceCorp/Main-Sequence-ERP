@@ -89,6 +89,13 @@
         "pages": "all"
       },
       {
+        "id": "manufacturing",
+        "label": "Manufacturing",
+        "source": "manufacturing",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",

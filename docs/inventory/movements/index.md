@@ -80,3 +80,7 @@ guide; **Documentation** opens all ERP guidance.
 Purchasing creates full supplier receipts with fixed source quantities. Prepare and
 complete them here, then use **Open purchase order** to return to the supplier order.
 A later return remains visible there; it never automatically credits a supplier bill.
+
+Manufacturing movements belong to a complete production batch. **Open production
+order** returns to its work operations. Reserve, complete, cancel and post the batch
+there; individual transitions and returns are unavailable for these linked movements.

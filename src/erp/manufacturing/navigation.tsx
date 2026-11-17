@@ -1,0 +1,4 @@
+import {defineNavigationApplication} from "@dev-mainsequence/command-center-sdk/navigation";
+function ManufacturingIcon({className}:{className?:string}) {return <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21V10l6 3V7l6 4V3h4l2 18zM6 17h2m3 0h2m3 0h2"/></svg>;}
+export const resources=[{key:"boms",label:"Bills of materials"},{key:"orders",label:"Production orders"}];
+export function buildManufacturingApplication() {return defineNavigationApplication({id:"manufacturing",label:"Manufacturing",description:"Recipes and full-batch production",href:"/manufacturing/boms",icon:ManufacturingIcon,defaultDestinationId:"manufacturing.boms",subApplications:[{id:"manufacturing.production",label:"Production",destinations:resources.map(r=>({id:`manufacturing.${r.key}`,label:r.label,href:`/manufacturing/${r.key}`,icon:ManufacturingIcon}))}]});}
