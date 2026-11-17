@@ -1,0 +1,4 @@
+import {defineNavigationApplication} from "@dev-mainsequence/command-center-sdk/navigation";
+function InventoryIcon({className}:{className?:string}) {return <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m3 7 9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v10"/></svg>;}
+export const resources=[{key:'movements',label:'Movements'},{key:'balances',label:'Stock balances'},{key:'stock-items',label:'Stock items'},{key:'locations',label:'Locations'}];
+export function buildInventoryApplication(){return defineNavigationApplication({id:'inventory',label:'Inventory',description:'Physical stock and movements',href:'/inventory/movements',icon:InventoryIcon,defaultDestinationId:'inventory.movements',subApplications:[{id:'inventory.stock',label:'Stock',destinations:resources.map(item=>({id:`inventory.${item.key}`,label:item.label,href:`/inventory/${item.key}`,icon:InventoryIcon}))}]});}

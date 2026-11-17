@@ -75,6 +75,13 @@
         "pages": "all"
       },
       {
+        "id": "inventory",
+        "label": "Inventory",
+        "source": "inventory",
+        "overview": true,
+        "pages": "all"
+      },
+      {
         "id": "settings",
         "label": "Settings",
         "source": "base",

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "sidebarId": "userGuideSidebar",
+  "home": {
+    "label": "Inventory",
+    "pageType": "section"
+  },
+  "navigation": [
+    {
+      "id": "movements",
+      "label": "Movements",
+      "kind": "feature",
+      "applicationRoute": "/inventory/movements"
+    },
+    {
+      "id": "balances",
+      "label": "Stock balances",
+      "kind": "feature",
+      "applicationRoute": "/inventory/balances"
+    },
+    {
+      "id": "stock-items",
+      "label": "Stock items",
+      "kind": "feature",
+      "applicationRoute": "/inventory/stock-items"
+    },
+    {
+      "id": "locations",
+      "label": "Locations",
+      "kind": "feature",
+      "applicationRoute": "/inventory/locations"
+    }
+  ]
+}

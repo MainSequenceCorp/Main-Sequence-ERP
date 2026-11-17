@@ -9,9 +9,10 @@ import finance from "../finance/sidebars.mjs";
 import projects from "../projects/sidebars.mjs";
 import people from "../people/sidebars.mjs";
 import collaboration from "../collaboration/sidebars.mjs";
+import inventory from '../inventory/sidebars.mjs';
 import marketing from "../marketing/sidebars.mjs";
 const projection=JSON.parse(readFileSync(new URL("./navigation.json",import.meta.url),"utf8"));
-const sources={crm,base,catalog,sales,finance,projects,people,collaboration,marketing};
+const sources={crm,base,catalog,sales,finance,projects,people,collaboration,marketing,inventory};
 const prefix=(item,source)=>({
   ...item,
   ...(item.type==="doc"?{id:`${source}/${item.id}`}:{ }),

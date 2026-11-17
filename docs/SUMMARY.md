@@ -58,6 +58,11 @@
   - [Marketing](marketing/index.md)
     - [Mailings](marketing/mailings/index.md)
     - [Subscribers](marketing/subscribers/index.md)
+  - [Inventory](inventory/index.md)
+    - [Movements](inventory/movements/index.md)
+    - [Stock balances](inventory/balances/index.md)
+    - [Stock items](inventory/stock-items/index.md)
+    - [Locations](inventory/locations/index.md)
   - Settings
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)

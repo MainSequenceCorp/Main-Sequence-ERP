@@ -102,3 +102,8 @@ Marketing now contributes Mailings and Subscribers to the same navigation/artifa
 Its independently gated transport and three guides retain General/Modules ordering.
 The 63-guide browser run and existing submenu/history/mobile checks pass; backend
 release remains separate and unapproved. See ../marketing/README.md for evidence.
+
+Inventory contributes Movements, Stock balances, Stock items and Locations to the
+same artifact, with independent readiness/transport and five guides. The 68-guide
+General/Modules navigation checks pass; Finance-owned valuation entries are reviewed
+in Inventory detail through the owner read contract. See ../inventory/README.md.

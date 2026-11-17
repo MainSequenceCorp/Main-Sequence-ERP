@@ -36,7 +36,10 @@ guides verified. Step 9 (Marketing) is locally verified with independent subscri
 mailing audiences, resumable local capture, explicitly simulated outcomes and existing
 CRM follow-up links. Its [evidence](../marketing/README.md) records 530 passing ERP
 tests and all 63 guides verified. Real outbound delivery remains outside this bounded
-release. Inventory is next in the authorized local sequence.
+release. Step 10 (Inventory) is locally verified with independent stock policies,
+locations, reservations, movements/returns and selected Sales/Finance handoffs. Its
+[evidence](../inventory/README.md) records 536 passing ERP tests and all 68 built guides
+verified. Purchasing is next in the authorized local sequence.
 
 The [base foundations analysis](openerp-base-foundations-analysis.md) records
 the shared capabilities and ownership boundaries behind the first expansion
@@ -114,7 +117,7 @@ Every documentation page must retain the same left navigation, in this order:
 1. **General**, starting with **Overview**, for application-wide guidance.
 2. **Modules**, with each module's overview and feature guides grouped beneath
    its user-facing name. The current order is **CRM, Business Directory,
-   Catalog, Sales, Finance, Projects and services, People, Collaboration, Marketing, Settings**. Add future modules to this shared group in the agreed
+   Catalog, Sales, Finance, Projects and services, People, Collaboration, Marketing, Inventory, Settings**. Add future modules to this shared group in the agreed
    application navigation order.
 
 Users must be able to reach another module's guide from any documentation page
