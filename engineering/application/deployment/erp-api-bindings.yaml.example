@@ -1,0 +1,28 @@
+# Merge this mapping under crm-site.spec.build_environment for an approved rollout.
+# Add only entries whose API releases exist in the site's Environment.
+VITE_BASE_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: base}
+VITE_CATALOG_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: catalog}
+VITE_SALES_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: sales}
+VITE_FINANCE_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: finance}
+VITE_PROJECTS_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: projects}
+VITE_PEOPLE_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: people}
+VITE_COLLABORATION_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: collaboration}
+VITE_MARKETING_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: marketing}
+VITE_INVENTORY_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: inventory}
+VITE_PURCHASING_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: purchasing}
+VITE_MANUFACTURING_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: manufacturing}
+VITE_COMMERCE_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: commerce}
+VITE_REPORTING_FASTAPI_RELEASE_UID:
+  resource_release: {repository: MainSequenceCRMAPI, key: reporting}

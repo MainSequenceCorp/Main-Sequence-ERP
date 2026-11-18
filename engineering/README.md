@@ -25,8 +25,9 @@ The plan's [required module deployment guideline](architecture/erp-expansion-pla
 sets one backend workflow per module, module-specific API tags and matching
 migration-job policies. The frontend uses one shared ERP static-site workflow,
 artifact and UI tag, with affected-module tests. Shared dependencies and actual
-build boundaries determine which consumers also need a release. This convention
-is agreed; its automation has not yet been implemented.
+build boundaries determine which consumers also need a release. The existing
+workflows now define tag filters locally. Affected-module CI tag selection and
+the approved platform rollout remain pending.
 The [selective deployment analysis](architecture/module-selective-deployment-analysis.md)
 provides the supporting evidence and implementation checks.
 

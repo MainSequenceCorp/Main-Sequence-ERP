@@ -2,9 +2,9 @@
 
 Analysis supporting the agreed deployment convention, 17 November 2026. The
 [required module deployment guideline](erp-expansion-plan.md#required-module-deployment-guideline)
-records the decision in the general expansion plan. This analysis is not a
-module ADR or an applied deployment change. No workflows, tags or live resources
-were changed for this analysis. New Agent and MCP functionality remains deferred.
+records the decision in the general expansion plan. The original configuration
+below is the baseline. The local implementation and platform validation status
+are recorded under [Local implementation](#local-implementation-18-november-2026).
 
 ## Recommendation
 
@@ -24,16 +24,16 @@ or restarted. All three boundaries need to be explicit.
 
 ## Evidence from this checkout and installed platform guidance
 
-The existing frontend has one workflow,
+At the start of the analysis the frontend had one workflow,
 [crm-site.yaml](../../.mainsequence/workflows/crm-site.yaml), whose `crm-site`
-resource uses `automatic_deployment: true` and
+resource used `automatic_deployment: true` and
 `automatic_redeployment: {enabled: true, tag_regex: null}`. Its build starts at
 the repository root. The [package scripts](../../package.json) build the whole
 Vite app and both module guides, and [App.tsx](../../src/app/App.tsx) composes
 CRM and Business Directory in the shared module navigation.
 
 The API repository's `.mainsequence/workflows/crm-api.yaml` declares `crm`,
-`migrate-crm` and the existing `crm-assistant`. All three currently have enabled
+`migrate-crm` and the existing `crm-assistant`. All three had enabled
 redeployment with a null tag regex. Its execution graph is:
 
 ```text
@@ -218,9 +218,34 @@ No module ADR is created by this analysis.
    enforced, the unchanged frontend remains compatible, and frontend tags work
    in their own repository. Finish the general plan's frontend integration gate.
 
-This analysis confirms the documented tag-policy mechanism and the local cause
-of every-push eligibility. It does not claim live backend validation, tag-event
-testing or measured build savings. Those checks belong to implementation.
+## Local implementation, 18 November 2026
+
+The existing CRM API, migration job and assistant use the same CRM tag filter
+in the local declaration. The existing site uses the ERP UI tag filter. File
+names, resource keys, permissions and migration dependencies stay in place.
+Main Sequence's read-only validator accepted both declarations on their
+registered `main` branches. Local checks assert that each module tag matches
+only its release group.
+
+The API repository has an inactive candidate for all 13 expansion backends,
+including Base. Main Sequence reports `source_not_indexed` for their FastAPI
+entrypoints at the current published commit. Those entrypoints exist in the
+local checkout and must be published and indexed through the approved rollout
+before validating the candidates again.
+
+The single site still binds CRM. The
+[expansion binding mapping](../application/deployment/erp-api-bindings.yaml.example)
+was accepted as part of the workflow declaration by the read-only validator.
+During rollout, add the applicable entries to `crm-site` only after those API
+releases exist in the site's Environment. Dynamic resolution happens during
+the site build, so validation alone does not establish hosted readiness.
+
+The deployment issue tracks active workflow rollout, affected-module CI tag
+selection, and real repository-event and hosted integration verification.
+The first publishing action requires approval while the current hosted policy
+can admit branch pushes. Record exact approvals and successful backend revisions
+before releasing the compatible shared site.
+[Deployment issue](https://github.com/MainSequenceCorp/MainSequenceCRMAPI/issues/5)
 
 [workflow-skill]: ../../.agents/skills/mainsequence_platform/pod_manager/code_repository_workflows/SKILL.md
 [release-skill]: ../../.agents/skills/mainsequence_platform/pod_manager/resource_release/SKILL.md

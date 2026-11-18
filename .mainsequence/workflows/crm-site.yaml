@@ -23,7 +23,7 @@ resources:
       automatic_deployment: true
       automatic_redeployment:
         enabled: true
-        tag_regex: null
+        tag_regex: '^v[0-9]+[.][0-9]+[.][0-9]+-erp-ui$'
       revision_retention_count: 3
       # Names the CRM API instead of pinning its UID: Main Sequence resolves it to
       # that API's release UID in this site's Environment at every build and
