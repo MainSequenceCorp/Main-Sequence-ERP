@@ -8,9 +8,8 @@ required foundation; Sales/Finance integrations are optional. No new Agent or MC
 ## Application behavior
 
 The shared ERP rail contains Projects and services → Projects / Delivery tasks.
-Own readiness/transport uses local port 38691, hosted binding
-`VITE_PROJECTS_FASTAPI_RELEASE_UID`, and `VITE_PROJECTS_ENABLED=false` for omission.
-An unbound hosted build omits Projects. One root application/help artifact remains.
+Projects uses its own readiness checks on the shared ERP transport.
+`VITE_PROJECTS_ENABLED=false` omits the module from the site.
 
 SDK list/detail/summary/field/picker/dialog components compose project/task forms,
 source-order creation, state transitions, effort history/reversal and billing.

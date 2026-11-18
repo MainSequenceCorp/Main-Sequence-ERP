@@ -67,6 +67,7 @@ export class CrmApi {
       }
       if (response.status < 500) this.pendingIntentKeys.delete(intent);
       if (response.status === 401) this.onUnauthorized?.();
+      if (code === "module_disabled" && typeof window !== "undefined") window.dispatchEvent(new Event("erp:module-policy-changed"));
       throw new CrmApiError(message, response.status, code);
     }
     if (mutation) this.pendingIntentKeys.delete(intent);

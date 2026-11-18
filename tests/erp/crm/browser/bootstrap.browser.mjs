@@ -20,13 +20,20 @@ const failure = { error: { code: "CRM_NOT_READY", message: "CRM setup is incompl
 const ready = {
   application_version: "isolated-startup-fixture", current_user: { uid: actor, display_name: "Local fixture", selectable: true },
   capabilities: ["crm.read", "crm.create"], settings: { configuration_version: 1, default_currency: "USD", timezone: "UTC", company_sectors: [], contact_statuses: [], deal_categories: [], task_types: [] },
-  default_pipeline_uid: actor, limits: { list_page_max: 100 }, modules: { solution_selling: false, google_workspace: false },
+  default_pipeline_uid: actor, limits: { list_page_max: 100 }, modules: { solution_selling: false },
   readiness: { status: "ready", checks: [] }, assistant: { enabled: false, runtime: null, agent_uid: null, environment_uid: null, display_name: null },
 };
 let mode = "failure";
 let calls = 0;
 const api = createServer((request, response) => {
   assert.equal(request.method, "GET", "Startup verification must not mutate data");
+  if (request.url === "/api/erp/v1/bootstrap/") {
+    response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({
+      modules: [{ key: "crm", title: "CRM", provisioned: true, active: true, can_access: true, prerequisites: ["base"] }],
+      preferences: { hidden_module_keys: [], version: 0 }, policy_version: 1, can_manage: false, organization_environment_uid: actor,
+    }));
+    return;
+  }
   if (request.url !== "/api/crm/v1/bootstrap/") { response.writeHead(404); response.end(); return; }
   calls += 1;
   if (mode === "hang") return;
@@ -42,7 +49,7 @@ await new Promise(resolve => api.listen(0, "127.0.0.1", resolve));
 const apiOrigin = `http://127.0.0.1:${api.address().port}`;
 const origin = "http://127.0.0.1:38944";
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", "38944", "--strictPort"], {
-  env: { ...process.env, CRM_LOCAL_API_ORIGIN: apiOrigin, CRM_LOCAL_TAU_ORIGIN: "http://127.0.0.1:1", CRM_LOCAL_GUIDE_ORIGIN: "http://127.0.0.1:1" }, stdio: ["ignore", "pipe", "pipe"],
+  env: { ...process.env, ERP_LOCAL_API_ORIGIN: apiOrigin, CRM_LOCAL_API_ORIGIN: "http://127.0.0.1:1", CRM_LOCAL_TAU_ORIGIN: "http://127.0.0.1:1", CRM_LOCAL_GUIDE_ORIGIN: "http://127.0.0.1:1" }, stdio: ["ignore", "pipe", "pipe"],
 });
 let output = "";
 server.stdout.on("data", chunk => { output += chunk; });
@@ -84,14 +91,14 @@ try {
       const status = page.locator("[data-cc-application-status-screen]");
       assert.match(await status.textContent(), /HTTP 503 \(CRM_NOT_READY\): CRM setup is incomplete/);
       assert.match(await status.textContent(), /catalog: Main Sequence MetaTable catalog did not respond within 75 seconds/);
-      await assertCommandCenterApplicationShell(page, { phase: "startup", navigationDepth: 1 });
+      await assertCommandCenterApplicationShell(page, { phase: "startup", navigationDepth: 2 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "Startup error must not overflow horizontally");
       await page.screenshot({ path: join(evidence, `error-${width}-${dark ? "dark" : "light"}.png`), fullPage: true });
       mode = "ready";
       await page.getByRole("button", { name: "Retry", exact: true }).focus();
       await page.keyboard.press("Enter");
       await page.getByRole("heading", { name: "New prompt", exact: true }).waitFor();
-      await assertCommandCenterApplicationShell(page, { phase: "ready", navigationDepth: 1 });
+      await assertCommandCenterApplicationShell(page, { phase: "ready", navigationDepth: 2 });
       await assertCommandCenterPageLayout(page, { viewports: [{ width, height: width === 375 ? 812 : 900, pointer: touch ? "coarse" : "fine" }] });
     }
     await context.close();

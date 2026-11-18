@@ -52,12 +52,17 @@ async function fixture(route) {
   const body = request.postDataJSON();
   calls.push({ method, path: url.pathname, query: Object.fromEntries(url.searchParams), body });
   const send = (payload, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(payload) });
+  if (url.pathname === "/api/erp/v1/bootstrap/") return send({
+    modules: [{ key: "crm", title: "CRM", provisioned: true, active: true, can_access: true, prerequisites: ["base"] }],
+    preferences: { hidden_module_keys: [], version: 0 }, policy_version: 1, can_manage: false, organization_environment_uid: actor,
+  });
+  if (url.pathname === "/extensions/google/connections/") return send({ items: [] });
   if (url.pathname === "/api/crm/v1/bootstrap/") return send({
     application_version: "isolated-browser-fixture", current_user: { uid: actor, display_name: "Isolated Fixture User", selectable: true },
-    capabilities: ["crm.read", "crm.create", "crm.edit", "crm.archive"],
+    capabilities: ["crm.read", "crm.create", "crm.edit", "crm.archive", "crm.transfer.import"],
     settings: { configuration_version: 1, default_currency: "USD", timezone: "UTC", company_sectors: [], contact_statuses: [], deal_categories: [], task_types: [{ value: "follow-up", label: "Follow-up" }] },
     default_pipeline_uid: actor, limits: { list_page_max: 100, bulk_explicit_max: 200, upload_bytes_max: 20971520, transfer_rows_max: 20000 },
-    modules: { solution_selling: false, google_workspace: false, campaigns: true }, readiness: { status: "ready", checks: [] },
+    modules: { solution_selling: false, google_workspace: true, campaigns: true }, readiness: { status: "ready", checks: [] },
     assistant: { enabled: false, runtime: null, agent_uid: null, environment_uid: null, display_name: null },
   });
   if (url.pathname === "/api/crm/v1/contacts/") return send(page_([contact], url));
@@ -170,7 +175,7 @@ try {
     await pause(100);
     if (count === 99) throw new Error(`Fixture Vite did not start: ${serverOutput}`);
   }
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, ...(process.env.CRM_TEST_CHROME ? { executablePath: process.env.CRM_TEST_CHROME } : {}) });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const errors = [];
@@ -265,7 +270,11 @@ try {
   await phone.close();
   await page.screenshot({ path: join(evidence, "campaign-participant-1280.png"), fullPage: true });
   assert.equal(errors.length, 0, errors.join("\n"));
-  assert.ok(calls.every(call => call.path.startsWith("/api/crm/v1/") || call.path.startsWith("/extensions/campaigns/")));
+  await page.goto(origin + "/google-workspace/contacts");
+  await page.getByRole("heading", { name: "Google Contacts", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Connect Google Workspace", exact: true }).waitFor();
+  assert.ok(calls.some(call => call.path === "/extensions/google/connections/"));
+  assert.ok(calls.every(call => call.path === "/api/erp/v1/bootstrap/" || call.path === "/extensions/google/connections/" || call.path.startsWith("/api/crm/v1/") || call.path.startsWith("/extensions/campaigns/")));
   console.log(`Campaign browser checks passed; ${calls.length} isolated fixture requests. Screenshots: ${evidence}`);
 } catch (error) {
   console.error(error.report ? JSON.stringify({ violations: error.report.violations }, null, 2) : error);

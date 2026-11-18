@@ -5,7 +5,7 @@ engineering/commerce/. The shared ERP rail adds Websites, Service offers, Portal
 and Checkouts. Own readiness/transport and future approved release UID remain separate.
 No additional Static Site resource, frontend build or module switcher.
 
-Merchant proxy 38761. The customer preview at 38762/shop/<slug> serves the same built
+Merchant screens use the shared ERP API. The customer preview at 38762/shop/<slug> serves the same built
 dist artifact through the separate public local API, with no private API proxy. Root
 composition chooses the customer view only for /shop/; it has no ERP bootstrap/rail.
 The frontend blocks customer preview on other origins until a hosted design is approved.

@@ -8,9 +8,8 @@ staffing is optional. No new Agent or MCP.
 ## Application and guides
 
 People appears in the shared ERP rail with Employees, Departments and Absence requests.
-Independent transport/readiness uses local port 38701, future hosted binding
-`VITE_PEOPLE_FASTAPI_RELEASE_UID`, and `VITE_PEOPLE_ENABLED=false` for omission.
-An unbound hosted build omits People. One application and help artifact remains.
+People uses its own readiness checks on the shared ERP transport.
+`VITE_PEOPLE_ENABLED=false` omits the module from the site.
 
 SDK list/detail/summary/fields/pickers/dialogs compose workforce forms, lifecycle,
 absence submission/decisions and staffing. Backend owns every business rule and

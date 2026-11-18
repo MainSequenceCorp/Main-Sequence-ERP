@@ -13,10 +13,7 @@ retain exact server-formatted money, capture times, source row identity and sour
 Current-source checks do not alter saved results. CSV is produced by the authorized API.
 
 Each module has its own readiness, capabilities and transport. Reporting routes use
-/api/reporting on local Vite 5175, proxied to API 38771 by default.
-Set REPORTING_LOCAL_API_ORIGIN to override that target independently of Commerce.
-Non-local composition requires
-VITE_REPORTING_FASTAPI_RELEASE_UID and the existing delegated transport. The current
+Reporting uses the shared ERP transport for `/api/reporting`. The
 local worker is a separate API-repository process; its recent successful heartbeat is
 shown truthfully. Runs poll progress while queued/running. Schedule detail offers explicit
 refresh and latest-run navigation. Failed/expired work requires explicit recovery.

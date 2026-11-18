@@ -1,4 +1,4 @@
-// Cross-origin SDK host + actual CRM + disposable, read-only HTTP fixture.
+// Cross-origin SDK host + actual ERP frontend + disposable, read-only HTTP fixture.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -13,6 +13,7 @@ const actor = "11111111-1111-4111-8111-111111111111";
 const release = "22222222-2222-4222-8222-222222222222";
 const reads = [];
 const errors = [];
+let directoryStatus = 403;
 const fixture = createServer((request, response) => {
   response.setHeader("access-control-allow-origin", childOrigin);
   response.setHeader("access-control-allow-methods", "GET, OPTIONS");
@@ -28,6 +29,14 @@ const fixture = createServer((request, response) => {
   assert.equal(request.headers["x-resource-release-uid"], release);
   reads.push(url.pathname);
   const send = data => { response.setHeader("content-type", "application/json"); response.end(JSON.stringify(data)); };
+  if (url.pathname === "/api/erp/v1/bootstrap/") return send({
+    modules: [{ key: "crm", title: "CRM", provisioned: true, active: true, can_access: true, prerequisites: ["base"] }],
+    preferences: { hidden_module_keys: [], version: 0 }, policy_version: 1, can_manage: false, organization_environment_uid: actor,
+  });
+  if (url.pathname === "/api/base/v1/ready/") {
+    response.statusCode = directoryStatus;
+    return send({ error: { message: directoryStatus === 403 ? "Fixture Directory route denied" : "Fixture Directory route unavailable" } });
+  }
   if (url.pathname === "/api/crm/v1/bootstrap/") return send({
     application_version: "isolated-language-fixture", current_user: { uid: actor, display_name: "Language fixture", selectable: true },
     capabilities: ["crm.read", "crm.create"],
@@ -52,7 +61,7 @@ const fixture = createServer((request, response) => {
 await new Promise(resolve => fixture.listen(0, "127.0.0.1", resolve));
 const hostOrigin = `http://127.0.0.1:${fixture.address().port}`;
 const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", new URL(childOrigin).port, "--strictPort"], {
-  env: { ...process.env, VITE_COMMAND_CENTER_ORIGIN: hostOrigin, VITE_CRM_FASTAPI_RELEASE_UID: release, CRM_LOCAL_API_ORIGIN: "http://127.0.0.1:1", CRM_LOCAL_GUIDE_ORIGIN: "http://127.0.0.1:1" },
+  env: { ...process.env, VITE_COMMAND_CENTER_ORIGIN: hostOrigin, VITE_ERP_FASTAPI_RELEASE_UID: release, VITE_CRM_FASTAPI_RELEASE_UID: actor, ERP_LOCAL_API_ORIGIN: "http://127.0.0.1:1", CRM_LOCAL_GUIDE_ORIGIN: "http://127.0.0.1:1" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let output = "", browser;
@@ -91,6 +100,7 @@ try {
   await frame.getByRole("button", { name: "Weiter", exact: true }).press("Enter");
   await frame.getByText("Fixture contact 26", { exact: true }).waitFor();
   const initial = await shellCounts(page), initialReads = reads.length, initialBootstrap = bootstrapCount();
+  assert.equal(initial.credentials, 1, "Settings and CRM use the same delegated credential");
   for (const [tag, nextLabel] of [["es", "Siguiente"], ["fr", "Suivant"], ["it", "Successivo"], ["en", "Next"], ["de-AT", "Weiter"], ["sv-SE", "Next"]]) {
     await locale(page, frame, tag);
     await frame.getByRole("button", { name: nextLabel, exact: true }).waitFor();
@@ -104,6 +114,19 @@ try {
   await frame.waitForFunction(() => document.documentElement.lang === "en");
   await frame.getByRole("button", { name: "Next", exact: true }).waitFor();
 
+  for (const [status, message] of [[403, "Fixture Directory route denied"], [404, "Fixture Directory route unavailable"]]) {
+    directoryStatus = status;
+    await frame.getByRole("link", { name: "Business Directory", exact: true }).click();
+    await frame.getByRole("link", { name: "People and organizations", exact: true }).click();
+    await frame.getByText(message, { exact: true }).waitFor();
+    await assertCommandCenterApplicationShell(frame, { phase: "ready", navigationDepth: 2 });
+    await frame.getByRole("link", { name: "CRM", exact: true }).click();
+    await frame.getByRole("link", { name: "Contacts", exact: true }).click();
+    await frame.getByRole("heading", { name: "Contacts", exact: true }).waitFor();
+  }
+  assert.equal(reads.filter(path => path === "/api/base/v1/ready/").length, 2);
+  assert.equal((await shellCounts(page)).credentials, initial.credentials, "Business Directory reuses the ERP release credential");
+
   await frame.locator('a[href="/prompts"]').click();
   await frame.getByRole("button", { name: "New prompt", exact: true }).click();
   const name = frame.getByRole("textbox", { name: "Name", exact: true });
@@ -114,7 +137,7 @@ try {
     assert.equal(await name.inputValue(), "Unsaved language-switch draft");
     assert.equal(await input.evaluate(element => element.isConnected), true, "The input must not remount");
   }
-  await assertCommandCenterApplicationShell(frame, { phase: "ready", navigationDepth: 1 });
+  await assertCommandCenterApplicationShell(frame, { phase: "ready", navigationDepth: 2 });
   assert.deepEqual(await shellCounts(page), beforeDraft);
   assert.equal(bootstrapCount(), beforeDraftBootstrap);
   assert.equal(new URL(frame.url()).pathname, "/prompts/new");
@@ -138,7 +161,7 @@ try {
         probe.remove();
         return settled;
       });
-      await assertCommandCenterApplicationShell(frame, { phase: "ready", navigationDepth: 1 });
+      await assertCommandCenterApplicationShell(frame, { phase: "ready", navigationDepth: 2 });
       await assertCommandCenterPageLayout(adapter, { viewports: [viewport] });
       const colors = await frame.evaluate(() => {
         const probe = document.createElement("span");

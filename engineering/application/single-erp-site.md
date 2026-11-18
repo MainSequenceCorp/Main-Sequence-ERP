@@ -20,29 +20,25 @@ and mobile drawer. Clicking an entry opens its submenu without
 changing the current page. Only a submenu destination changes the route. There
 is no separate module selector or application transition. One host iframe session
 supplies theme, locale and delegated transport. First entry verifies host context
-and the requested backend before mounting navigation. Later destinations load
-inside the shared shell, keeping navigation available. Identity or delegated
-transport failure returns to the full startup gate.
-Business Directory and Catalog must work when the CRM API is offline. Catalog
-also works without the Base API. Identity changes clear all module sessions; page navigation cancels obsolete initialization. Existing
-CRM assistant behavior remains within CRM and is not extended to other modules.
+and ERP module settings before opening the requested backend and mounting navigation.
+Business Directory and the existing Base Settings destinations are permanent.
+The other modules appear according to activation, existing access permissions and
+the person's saved sidebar choices. [Module activation companion](../architecture/module-activation-plan.md)
 
-Base owns its views under src/erp/base, but has no separate HTML entrypoint,
-Vite root, static-site resource or production release. Root npm build produces
-one dist artifact with CRM, Business Directory, Catalog and Settings routes
-and one documentation site. Catalog owns src/erp/catalog and /docs/catalog.
-Base guides live beneath /docs/directory; existing CRM feature URLs remain stable.
-Internal API paths, migration ownership and domain identifiers remain unchanged.
+Later destinations load inside the shared shell, keeping navigation available.
+Identity or delegated transport failure returns to the full startup gate.
+Module readiness is evaluated separately, so a failing optional module leaves
+unrelated routes usable while the shared API responds. Identity changes clear
+all module sessions, and page navigation cancels obsolete initialization.
+The CRM assistant keeps its own runtime.
 
-The existing crm-site workflow/resource identity is retained. A future approved
-release binds the Base API in the same Environment with VITE_BASE_FASTAPI_RELEASE_UID.
-Catalog independently uses VITE_CATALOG_FASTAPI_RELEASE_UID in the same Environment.
-Hosted builds expose only explicitly bound modules; local development verifies
-CRM, Base and Catalog through their separate loopback APIs. VITE_CATALOG_ENABLED=false
-omits Catalog navigation even when a binding exists. No new workflow is activated,
-no push/tag is authorized, and no platform deployment is performed by this change.
-Backend workflows and migrations remain module-specific. The frontend has one
-ERP release and rebuilds its one artifact when included frontend code changes.
+The root build produces one `dist` artifact with module-owned views and user
+guides. Existing route paths, module identifiers and migration ownership are
+preserved. The `crm-site` workflow binds `VITE_ERP_FASTAPI_RELEASE_UID` to the
+existing `crm` resource in the site's Environment. That release serves all
+ERP business routes and Settings. Local requests use `ERP_LOCAL_API_ORIGIN`
+(default `http://127.0.0.1:38641`). Tau uses its own target.
+See the [deployment guideline](../architecture/erp-expansion-plan.md#required-module-deployment-guideline).
 
 Verify one browser origin, all submenu expansions, direct URLs, back/forward,
 startup and failed-readiness gates, mobile navigation, existing CRM routes,

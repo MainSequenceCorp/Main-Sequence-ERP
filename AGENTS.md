@@ -27,4 +27,6 @@ existing public contracts and the repository's deployment resource identities.
 The frontend is one ERP static site and root build. Business Directory is the
 user-facing Base module; CRM and installed modules belong in the main left
 navigation. Keep module-owned views and guides inside this shared artifact,
-with independent backend workflows, models and migration providers.
+with one shared backend deployment and module-owned models and migration providers.
+The [deployment guideline](engineering/architecture/erp-expansion-plan.md#required-module-deployment-guideline)
+supersedes older per-module release instructions.

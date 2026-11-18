@@ -14,7 +14,7 @@ const apiPython = path.join(apiRoot, ".venv/bin/python");
 const mainsequence = path.join(apiRoot, ".venv/bin/mainsequence");
 const tauCaBundle = process.env.CRM_LOCAL_TAU_CA_BUNDLE ?? path.join(homedir(), ".config/deepmachine/ca-bundle.pem");
 const ports = {
-  api: Number(process.env.CRM_LOCAL_API_PORT ?? 38641),
+  api: Number(process.env.ERP_LOCAL_API_PORT ?? process.env.CRM_LOCAL_API_PORT ?? 38641),
   tau: Number(process.env.CRM_LOCAL_TAU_PORT ?? 38642),
   guide: Number(process.env.CRM_LOCAL_GUIDE_PORT ?? 38643),
   site: Number(process.env.CRM_LOCAL_SITE_PORT ?? 38644),
@@ -139,9 +139,23 @@ try {
     ...apiEnv,
   };
   const session = await savedSessionToken(sharedEnv);
-  const apiEnvForProcess = { ...sharedEnv, CRM_LOCAL_TAU_ORIGIN: `http://127.0.0.1:${ports.tau}` };
+  const dataSourceUid = process.env.ERP_USER_PREFERENCES_DATA_SOURCE_UID ?? sharedEnv.ERP_USER_PREFERENCES_DATA_SOURCE_UID;
+  const modules = process.env.ERP_USER_PREFERENCES_PROVISIONED_MODULES ?? sharedEnv.ERP_USER_PREFERENCES_PROVISIONED_MODULES;
+  if (!dataSourceUid?.trim() || !modules?.trim()) {
+    throw new Error("Configure ERP_USER_PREFERENCES_DATA_SOURCE_UID and ERP_USER_PREFERENCES_PROVISIONED_MODULES for the verified local ERP runtime.");
+  }
+  const apiOrigin = `http://127.0.0.1:${ports.api}`;
+  const apiEnvForProcess = {
+    ...sharedEnv,
+    ERP_USER_PREFERENCES_DATA_SOURCE_UID: dataSourceUid,
+    ERP_USER_PREFERENCES_PROVISIONED_MODULES: modules,
+    SALES_LOCAL_CRM_ORIGIN: apiOrigin,
+    MARKETING_LOCAL_CRM_ORIGIN: apiOrigin,
+    CRM_LOCAL_TAU_ORIGIN: `http://127.0.0.1:${ports.tau}`,
+  };
   const tauEnv = {
     ...sharedEnv,
+    CRM_LOCAL_API_ORIGIN: apiOrigin,
     MAINSEQUENCE_AUTH_MODE: "jwt",
     TAU_LOCAL_MODE: "true",
     TAU_LOCAL_PROVIDER: "deemachine-ollama",
@@ -154,52 +168,65 @@ try {
     ...process.env,
     MAINSEQUENCE_ENDPOINT: session.endpoint,
     MAINSEQUENCE_ACCESS_TOKEN: session.access_token,
-    CRM_LOCAL_API_ORIGIN: `http://127.0.0.1:${ports.api}`,
+    ERP_LOCAL_API_ORIGIN: apiOrigin,
     CRM_LOCAL_TAU_ORIGIN: `http://127.0.0.1:${ports.tau}`,
-    CRM_LOCAL_GUIDE_ORIGIN: `http://127.0.0.1:${ports.guide}`,
+    ERP_LOCAL_GUIDE_ORIGIN: `http://127.0.0.1:${ports.guide}`,
   };
-  await runOnce("CRM user guide navigation", process.execPath,
-    ["scripts/erp/crm/docs/sync-docs-navigation.mjs"], siteRoot);
+  await runOnce("ERP user guide navigation", process.execPath,
+    ["scripts/application/docs/sync-navigation.mjs"], siteRoot);
 
-  const api = start("CRM API", apiPython,
-    ["-m", "uvicorn", "api.erp.crm.local:app", "--host", "127.0.0.1", "--port", String(ports.api)], apiRoot, apiEnvForProcess);
-  await waitFor("CRM API", `http://127.0.0.1:${ports.api}/healthz`, api);
+  const api = start("ERP API", apiPython,
+    ["-m", "uvicorn", "api.erp.local:create_app", "--factory", "--host", "127.0.0.1", "--port", String(ports.api)], apiRoot, apiEnvForProcess);
+  await waitFor("ERP API", `${apiOrigin}/healthz`, api);
 
   const tau = start("Tau local", apiPython,
     ["-m", "uvicorn", "api.agents.crm.main:app", "--host", "127.0.0.1", "--port", String(ports.tau)], apiRoot, tauEnv);
   await waitFor("Tau local", `http://127.0.0.1:${ports.tau}/health`, tau);
   await waitFor("Tau provider and authentication", `http://127.0.0.1:${ports.tau}/ready`, tau);
 
-  const guide = start("CRM user guide", process.execPath,
-    ["node_modules/@docusaurus/core/bin/docusaurus.mjs", "start", "documentation/crm", "--host", "127.0.0.1", "--port", String(ports.guide), "--no-open"], siteRoot, sharedEnv);
-  await waitFor("CRM user guide", `http://127.0.0.1:${ports.guide}/docs/`, guide);
+  const guide = start("ERP user guide", process.execPath,
+    ["node_modules/@docusaurus/core/bin/docusaurus.mjs", "start", "documentation/erp", "--host", "127.0.0.1", "--port", String(ports.guide), "--no-open"], siteRoot, sharedEnv);
+  await waitFor("ERP user guide", `http://127.0.0.1:${ports.guide}/docs/`, guide);
 
-  const site = start("CRM Vite", process.execPath,
+  const site = start("ERP Vite", process.execPath,
     ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(ports.site), "--strictPort"], siteRoot, siteEnv);
-  await waitFor("CRM Vite", `http://127.0.0.1:${ports.site}/contacts`, site);
-  console.log(`CRM local services are running: http://127.0.0.1:${ports.site}/contacts`);
-  console.log("CRM bootstrap: checking Main Sequence catalog, settings, and local sign-in");
-  const bootstrap = await probeBootstrap(`http://127.0.0.1:${ports.site}/api/crm/v1/bootstrap/`);
-  if (bootstrap.ready) console.log(bootstrap.message);
-  else {
-    console.warn(bootstrap.message);
-    console.warn("CRM services remain running. Open the frontend for backend error details and use Retry after resolving the problem.");
+  const siteUrl = `http://127.0.0.1:${ports.site}`;
+  await waitFor("ERP Vite", siteUrl, site);
+  console.log(`ERP local services are running: ${siteUrl}`);
+  let ready = false;
+  try {
+    const response = await fetch(`${siteUrl}/api/erp/v1/bootstrap/`, { signal: AbortSignal.timeout(30_000) });
+    if (!response.ok) throw new Error(`ERP bootstrap returned HTTP ${response.status}.`);
+    const { modules, preferences } = await response.json();
+    const crm = modules.find(module => module.key === "crm");
+    if (crm?.provisioned && crm.active && crm.can_access && !preferences.hidden_module_keys.includes("crm")) {
+      const bootstrap = await probeBootstrap(`${siteUrl}/api/crm/v1/bootstrap/`);
+      if (!bootstrap.ready) throw new Error(bootstrap.message);
+      console.log(bootstrap.message);
+    } else {
+      const directory = await fetch(`${siteUrl}/api/base/v1/ready/`, { signal: AbortSignal.timeout(30_000) });
+      if (!directory.ok) throw new Error(`Business Directory readiness returned HTTP ${directory.status}.`);
+    }
+    ready = true;
+  } catch (error) {
+    console.warn(error instanceof Error ? error.message : String(error));
+    console.warn("ERP services remain running. Open the frontend for backend error details and use Retry after resolving the problem.");
   }
   await waitFor("Vite to Tau", `http://127.0.0.1:${ports.site}/tau/health`, site);
   await waitFor("Vite to user guide", `http://127.0.0.1:${ports.site}/docs/`, site);
   // The platform proxy is used on demand. A slow backend must not tear down
-  // the already-ready CRM API, Tau, guide, and Vite processes.
+  // the already-ready ERP API, Tau, guide, and Vite processes.
   try {
     const response = await fetch(`http://127.0.0.1:${ports.site}/__mainsequence__/api/v1/users/me/`,
       { signal: AbortSignal.timeout(10000) });
     if (response.ok) console.log("Vite to Main Sequence: connected");
-    else console.warn(`Vite to Main Sequence: HTTP ${response.status}; local CRM remains available`);
+    else console.warn(`Vite to Main Sequence: HTTP ${response.status}; local ERP remains available`);
   } catch {
-    console.warn("Vite to Main Sequence: not responding yet; local CRM remains available");
+    console.warn("Vite to Main Sequence: not responding yet; local ERP remains available");
   }
-  console.log(bootstrap.ready
-    ? `CRM local stack is ready: http://127.0.0.1:${ports.site}/contacts`
-    : `CRM frontend remains available: http://127.0.0.1:${ports.site}/contacts (backend not ready)`);
+  console.log(ready
+    ? `ERP local stack is ready: ${siteUrl}`
+    : `ERP frontend remains available: ${siteUrl} (backend not ready)`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   stop(1);

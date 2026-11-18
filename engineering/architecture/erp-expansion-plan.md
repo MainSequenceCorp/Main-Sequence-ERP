@@ -43,8 +43,10 @@ repositories. They develop against agreed public contracts, with their own
 implementation tasks and verification, and integrate continuously.
 
 The frontend is **one Main Sequence ERP static site**, using the existing CRM
-site resource. Each installed module appears in the main left navigation with
-its own submenu. Clicking a module opens that submenu without changing the
+site resource. Business Directory and Settings are permanent entries. Optional
+modules appear according to Environment activation, existing permissions and
+personal menu preferences. [Module activation companion](module-activation-plan.md)
+Clicking a module opens its submenu without changing the
 page; choosing a destination opens it within this same application. There is no
 module selector or separate application transition. ERP Base is the backend architectural name;
 its people and relationships appear under **Business Directory**, while shared
@@ -52,8 +54,8 @@ configuration (including currencies and numbering) appears under **Settings**.
 These are navigation groups within the same frontend, with Base retaining data
 and migration ownership. Module-owned UI folders do not create
 separate websites, entrypoints or frontend deployment resources. One root build
-produces the ERP artifact and its guides. Backend APIs, models and migrations
-remain independently owned and released. See the [shared-site decision](../application/single-erp-site.md).
+produces the ERP artifact and its guides. Backend contracts, models and migrations remain
+module-owned within the shared ERP API release. See the [shared-site decision](../application/single-erp-site.md).
 
 Every module follows the same required workflow: **module functionality review → ADR and design documentation
 → development and implementation documentation → testing and evidence
@@ -214,8 +216,8 @@ their verification record is maintained in the API repository's
   transport, identity and other technical concerns; shared business records
   belong to named modules with one owner.
 - Keep build inclusion, server enablement and user authorization separate.
-  Disabling a module must remove its routes, navigation and jobs without
-  erasing its data. This is distinct from uninstalling it.
+  Deactivating a module closes business admission, hides its navigation, and
+  pauses affected work while retaining its data. This is distinct from uninstalling it.
 - Deterministic application operations are available through the backend API
   independently of the frontend.
 
@@ -357,69 +359,30 @@ ADRs when that work enters scope.
 
 ## Required module deployment guideline
 
-Agreed on 17 November 2026. Apply this convention to every module as it is
-introduced. The guideline is adopted; workflow changes and release automation
-still require implementation and verification.
+The first hosted release uses the existing main-branch push trigger.
+Apply the tag-based convention below only after configuring a later release workflow.
 
-1. **One backend workflow per module; one frontend workflow for ERP.** Keep
-   independent backend declarations in the API repository. Preserve existing CRM
-   workflow filenames and resource identities; add backend workflows for Base
-   and subsequent modules. The frontend retains the existing single static-site
-   workflow and resource and includes every installed module in its one artifact.
-   Do not add a Static Site or frontend deployment workflow for each module.
-2. **Release each backend module through its own immutable Git tag.** Use
-   `v<major>.<minor>.<patch>-<module>`, such as `v1.2.3-crm` or `v1.0.0-sales`.
-   Configure `spec.automatic_redeployment.tag_regex` on every represented
-   resource in the module's connected execution group, including migration
-   Jobs. For CRM, the matching pattern is
-   `^v[0-9]+[.][0-9]+[.][0-9]+-crm$`. Align the current CRM API, migration Job
-   and existing assistant policies; this adds no new Agent functionality.
-   Ordinary branch pushes must not trigger normal redeployment of tag-gated
-   modules. Tags are repository release events, not container labels.
-3. **Keep migrations within their owning module.** Each workflow runs its own
-   migration provider before activating its dependent API. Preserve separate
-   model ownership, revision histories and version tables. A shared global
-   migration step must not force unrelated modules into one deployment group.
-4. **Backend CI selects, tests and tags only affected modules.** Maintain an explicit
-   mapping of module paths, shared build inputs and dependencies. Compare with
-   each module's last successfully deployed revision, including all intervening
-   changes. Classify changed and deleted paths before tagging; unresolved
-   ownership stops release selection. Test affected modules and consumers,
-   serialize releases per module and Environment, require explicit user approval
-   for platform deployment, and only then push each tag separately.
-   Record the resulting deployment outcome; creating a tag does not complete
-   the release.
-5. **Coordinate shared dependencies explicitly.** Shared libraries, lockfiles,
-   build settings and frontend shell changes include their affected consumers.
-   A compatible Base service change can release Base alone after consumer
-   compatibility checks; changed Base code embedded in another module's artifact
-   requires releasing that consumer. Verify prerequisite schema/API versions
-   before releasing dependents. Workflow `needs` is local to its file, so use
-   release coordination for cross-file and cross-repository dependencies.
-6. **Release the single ERP frontend independently of backend modules.** Use
-   its own tested commit, version and shared frontend tag, such as
-   `v1.0.0-erp-ui`. Verify all required backend contracts first, then release and
-   verify the one compatible frontend artifact. Record backend and frontend
-   versions together. Backend-only changes do not require a frontend release
-   when its contracts remain compatible.
-7. **Respect the actual build boundary.** Each module's API ADR identifies its
-   independently deployed backend unit and prerequisites. All module UI is
-   compiled by the one root frontend build. A change to included frontend code
-   rebuilds that shared artifact; a module tag cannot isolate part of it. CI
-   selects affected module tests plus shared-shell/integration checks, then
-   promotes the ERP artifact once. Keep API image-build scope separate from
-   resource selection; verify actual build behavior before claiming savings.
-8. **Verify selection and deployment before completing the module.** Validate
-   complete workflow declarations through the platform. Prove that a module
-   tag selects only its intended group, unrelated active revisions remain
-   unchanged, migration failure blocks its dependent API, and prerequisite and
-   frontend compatibility checks succeed. Observe build activity separately
-   from deployment activity.
+The companion API repository owns ADR 0005,
+`engineering/architecture/adr/0005-single-erp-api-deployment.md`. It supersedes
+the previous per-module deployment decision.
+
+1. Release the ERP API through the existing `crm-api.yaml` workflow and
+   `crm` resource. One `v<major>.<minor>.<patch>-erp-api` tag selects
+   the release group. Run the affected-module, dependency and shared API
+   tests before proposing promotion.
+2. Run the coordinated migration Job before API promotion. Module providers,
+   version tables and histories remain independent. Use server-owned
+   provisioning and the expected governed DataSource to choose the ordered
+   providers. Environment activation uses the existing audited model.
+3. Keep one static-site workflow and one `-erp-ui` tag. The site binds the ERP
+   API in its Environment. Release and verify the compatible site after API
+   readiness and record both revisions.
+4. Verify the complete workflow declarations, migration failure handling,
+   existing CRM consumers, grants, and compatible rollback. Obtain explicit
+   approval after local verification before triggering deployment.
 
 The [selective deployment analysis](module-selective-deployment-analysis.md)
-contains the supporting platform evidence, examples and implementation checks.
-Detailed deployment design belongs to each module's API ADR and companion
-frontend workstream; the five-stage delivery workflow below remains mandatory.
+records the previous design and the inactive expansion candidates.
 
 ## Required workflow for every module
 
@@ -433,7 +396,7 @@ belong in that module's engineering documentation.
 | 1. ADR — Architecture Decision Record | Use the documented module functionality review to create the module's own API-extension ADR before development: scope, decisions and rationale, dependencies, model/migration ownership, object-management operations, HTTP contracts, validation/permissions, selected business integrations, compatibility and acceptance criteria. | The module is accompanied by a written ADR defining backend implementation direction and the API contract consumed by the frontend. Agent and MCP design remain deferred. |
 | 2. Development | Implement backend models, migrations, deterministic object management and HTTP API contracts. Develop the companion frontend alongside it against those contracts. Include selected business integrations, maintained concepts/business rules, API examples/errors and model/migration documentation. | Backend and frontend implementations are ready for verification, with each module retaining its own records and migrations. |
 | 3. Testing | Verify fresh installation and upgrades, business rules, permissions, contracts, backend-only use, frontend behavior and selected integrations in confirmed MetaTables local mode. Exercise migration reconciliation, concurrency and recovery where relevant; check existing behavior is preserved. | Local checks and end-to-end scenarios pass, with a reproducible test report, actual runtime/source identity, fixture scope, limitations and separate backend, frontend and migration evidence. |
-| 4. Deployment | Perform the first deployment locally against MetaTables local SQLite. Prepare release evidence and obtain explicit user approval before any platform deployment or triggering push/tag. After approval, run the module's migration Jobs and deploy through its own workflow and release tag; verify exact revisions, active schema and live operations. | Local deployment passes first. Platform deployment is either explicitly awaiting approval or approved and verified; maintain setup/launch/recovery instructions and record approval, tags, revisions and migration results. |
+| 4. Deployment | Perform the first deployment locally against MetaTables local SQLite. Prepare release evidence and obtain explicit user approval before any platform deployment or triggering push/tag. After approval, run the coordinated migration Job and deploy through the shared ERP API workflow and release tag; verify exact revisions, active schema and live operations. | Local deployment passes first. Platform deployment is either explicitly awaiting approval or approved and verified; maintain setup/launch/recovery instructions and record approval, tags, revisions and migration results. |
 | 5. Frontend integration and verification | Verify the companion frontend against the locally running API first. Integrate the module's current user guide into the shared General/Modules documentation structure and verify its built navigation on desktop and mobile. After platform approval and backend readiness, release the compatible shared ERP build through the one frontend workflow and tag, and verify real user workflows, permissions, loading/error states and selected handoffs. | Ship the module-owned guide in the one documentation site and ERP artifact; pass the shared documentation requirements, navigation/link/build checks, and record local integration evidence separately. Module completion requires approved platform deployment and verified hosted frontend/backend integration. |
 
 Frontend design and development use the API ADR's contracts and continue alongside

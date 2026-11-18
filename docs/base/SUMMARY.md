@@ -3,6 +3,8 @@
 This map and the Docusaurus sidebar are generated from `documentation/base/navigation.json`.
 
 - [Business Directory](index.md)
+- [User Preferences](user-preferences/index.md)
+- [Modules](modules/index.md)
 - [Countries](countries/index.md)
 - [Subdivisions](subdivisions/index.md)
 - [Languages](languages/index.md)

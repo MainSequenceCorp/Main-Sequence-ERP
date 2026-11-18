@@ -23,14 +23,13 @@ resources:
       automatic_deployment: true
       automatic_redeployment:
         enabled: true
-        tag_regex: '^v[0-9]+[.][0-9]+[.][0-9]+-erp-ui$'
+        tag_regex: null
       revision_retention_count: 3
-      # Names the CRM API instead of pinning its UID: Main Sequence resolves it to
-      # that API's release UID in this site's Environment at every build and
-      # rebuilds the site when the API is re-created. The platform sets the
-      # Command Center origin (VITE_COMMAND_CENTER_ORIGIN) in every build.
+      # Main Sequence resolves the existing CRM resource key to the shared ERP
+      # API release in this site's Environment at build time. The platform sets
+      # VITE_COMMAND_CENTER_ORIGIN in every build.
       build_environment:
-        VITE_CRM_FASTAPI_RELEASE_UID:
+        VITE_ERP_FASTAPI_RELEASE_UID:
           resource_release:
             repository: MainSequenceCRMAPI
             key: crm

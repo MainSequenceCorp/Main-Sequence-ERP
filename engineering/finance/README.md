@@ -9,10 +9,8 @@ No new Agents or MCP are included. Platform release remains unapproved.
 ## Behavior and ownership
 
 Finance appears in the single ERP rail with Invoices and bills and Payments.
-The shared app uses independent Finance readiness and transport, local API 38681,
-`VITE_FINANCE_FASTAPI_RELEASE_UID` for an approved hosted binding and
-`VITE_FINANCE_ENABLED=false` for omission. An unbound hosted build omits the module.
-The root produces one application/help artifact; this is not a separate site.
+Finance uses its own readiness checks on the shared ERP transport.
+`VITE_FINANCE_ENABLED=false` omits the module from the site.
 
 Backend owns exact amounts, reference validation, immutable posted terms,
 allocation/reversal, balanced postings, permission checks and guarded writes.

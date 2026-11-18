@@ -4,9 +4,9 @@ The independent API's ADR and source review live in the sibling API repository u
 engineering/manufacturing/. This companion adds Bills of materials and Production
 orders beneath Manufacturing in the shared ERP rail; no site or module switcher.
 
-API /api/manufacturing/v1 uses its own readiness, capability grants and delegated
-transport. Local proxy 38751; VITE_MANUFACTURING_ENABLED and future approved
-VITE_MANUFACTURING_FASTAPI_RELEASE_UID. SDK resource list/detail, controls and pickers;
+API `/api/manufacturing/v1` uses its own readiness and capability grants through
+the shared ERP transport. `VITE_MANUFACTURING_ENABLED=false` omits the module.
+SDK resource list/detail, controls and pickers;
 no custom layout CSS. Frozen records display snapshots. Ordered work fields remain
 on the page. Pending writes, dirty navigation, stale reload and original UUID lookup
 protect uncertain mutations; no automatic retry of writes.

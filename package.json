@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run build:app && npm run build:docs",
-    "test": "node --test tests/erp/crm/unit/*.test.ts",
+    "test": "node --test tests/application/*.test.ts tests/erp/crm/unit/*.test.ts",
     "preview": "vite preview",
     "build:app": "tsc -b && vite build",
     "docs:sync": "node scripts/application/docs/sync-navigation.mjs",

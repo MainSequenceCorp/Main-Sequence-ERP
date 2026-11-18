@@ -115,6 +115,8 @@
         "source": "base",
         "overview": false,
         "pages": [
+          "user-preferences",
+          "modules",
           "operating-companies",
           "number-sequences",
           "settings",

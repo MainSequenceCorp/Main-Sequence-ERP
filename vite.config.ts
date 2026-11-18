@@ -6,11 +6,9 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { localAgentProxy, platformRequestProxy } from "@dev-mainsequence/command-center-sdk/vite";
 
-const localCrmApiOrigin = process.env.CRM_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38641";
+const localErpApiOrigin = process.env.ERP_LOCAL_API_ORIGIN ?? process.env.CRM_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38641";
 const localTauOrigin = process.env.CRM_LOCAL_TAU_ORIGIN ?? "http://127.0.0.1:38642";
 const localGuideOrigin = process.env.ERP_LOCAL_GUIDE_ORIGIN ?? process.env.CRM_LOCAL_GUIDE_ORIGIN ?? "http://127.0.0.1:3015";
-const localCatalogApiOrigin = process.env.CATALOG_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38661";
-const localBaseApiOrigin = process.env.BASE_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38651";
 const apiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../mainsequencecrmapi-b825d486-6f2f-42da-a79b-08e53f2fb2d5");
 const execFileAsync = promisify(execFile);
 
@@ -67,27 +65,8 @@ export default defineConfig({
   server: {
     host: "127.0.0.1", port: 5175, strictPort: true,
     proxy: {
-      "/api/marketing": { target: process.env.MARKETING_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38721", changeOrigin: true },
-      "/api/commerce": { target: process.env.COMMERCE_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38761", changeOrigin: true },
-      "/api/reporting": { target: process.env.REPORTING_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38771", changeOrigin: true },
-      "/api/manufacturing": { target: process.env.MANUFACTURING_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38751", changeOrigin: true },
-      "/api/purchasing": { target: process.env.PURCHASING_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38741", changeOrigin: true },
-      "/api/inventory": { target: process.env.INVENTORY_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38731", changeOrigin: true },
-      "/api/collaboration": { target: process.env.COLLABORATION_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38711", changeOrigin: true },
-      "/api/people": { target: process.env.PEOPLE_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38701", changeOrigin: true },
-      "/api/projects": { target: process.env.PROJECTS_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38691", changeOrigin: true },
-      "/api/finance": { target: process.env.FINANCE_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38681", changeOrigin: true },
-      "/api/sales": { target: process.env.SALES_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38671", changeOrigin: true },
-      "/api/catalog": { target: localCatalogApiOrigin, changeOrigin: true },
-      "/api/base": { target: localBaseApiOrigin, changeOrigin: true },
-      "/api": {
-        target: localCrmApiOrigin,
-        changeOrigin: true,
-      },
-      "/extensions": {
-        target: localCrmApiOrigin,
-        changeOrigin: true,
-      },
+      "/api": { target: localErpApiOrigin, changeOrigin: true },
+      "/extensions": { target: localErpApiOrigin, changeOrigin: true },
       "/docs": localGuideOrigin,
     },
   },

@@ -122,7 +122,8 @@ The combined build must contain `dist/index.html` and `dist/docs/index.html`.
 Shell, layout, accessibility and runtime changes also need the relevant browser
 checks from the project verification skill. A build or mocked transport test
 does not establish deployed API authorization, persistence or agent behavior.
-Run the API repository's local-agent pre-push gate before pushing API changes.
+Run the API repository's local contract tests and strict documentation checks
+before pushing API changes.
 
 Bootstrap failure is a diagnostic result, not a launcher lifecycle exception.
 `scripts/erp/crm/bootstrap-probe.mjs` returns a non-ready result for HTTP errors,
