@@ -59,3 +59,23 @@ test("settings conflicts preserve server error codes and never retry a mutation"
   await assert.rejects(api.request("/api/crm/v1/contacts/"), /outside/);
   assert.equal(requests, 1);
 });
+
+test("catalog checks have a longer deadline and retain caller cancellation", async (t) => {
+  const timeout = t.mock.method(AbortSignal, "timeout");
+  const controller = new AbortController();
+  let signal: AbortSignal | null | undefined;
+  const api = new ErpSettingsApi(async (_path, init) => {
+    signal = init.signal;
+    return Response.json({});
+  });
+
+  await api.getPreferences();
+  await api.modules();
+  await api.preflight(["crm"], 1);
+  await api.saveModules(["crm"], 1, "request-uid");
+  await api.bootstrap(controller.signal);
+  controller.abort();
+
+  assert.deepEqual(timeout.mock.calls.map(call => call.arguments[0]), [30_000, 120_000, 120_000, 120_000, 120_000]);
+  assert.equal(signal?.aborted, true);
+});
