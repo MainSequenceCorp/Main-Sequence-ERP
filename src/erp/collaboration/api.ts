@@ -1,4 +1,5 @@
 import { createHttpResourceAdapter,defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { createStaticCollectionAdapter } from "../collections";
 import type { ResourceHttpRequest } from "@dev-mainsequence/command-center-sdk/resource";
 export const ROOT="/api/collaboration/v1";
 export interface Discussion {uid:string;name:string;description:string;scope:'shared'|'project';project_uid:string|null;project_name:string;state:'open'|'closed'|'archived';version:number;message_count:number;can_post:boolean;can_edit:boolean;can_manage:boolean;}
@@ -23,7 +24,7 @@ export class CollaborationApi {
   }
   definition(info: ResourceInfo,projectUid?:string) {
     const path=`${ROOT}/${info.key}/`;
-    const adapter=createHttpResourceAdapter<Discussion,string,ResourceListResult<Discussion>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters,project_uid:projectUid }) });
+    const adapter=createStaticCollectionAdapter<Discussion,string,ResourceListResult<Discussion>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters,project_uid:projectUid }) });
     return defineResourceApplication({ id: info.key,label: info.label,itemLabel: "record",getId: (item: Discussion) => item.uid,adapter,columns: [{ id: "name",header: "Name",importance: "primary",getValue: (item: Discussion) => item.name }],activation: { resolve: (item: Discussion) => ({ resource: info.key,uid: item.uid }) } });
   }
 }

@@ -1,4 +1,5 @@
 import { createHttpResourceAdapter,defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { createStaticCollectionAdapter } from "../collections";
 import type { ResourceHttpRequest } from "@dev-mainsequence/command-center-sdk/resource";
 export const ROOT="/api/finance/v1";
 export interface FinanceLine {description:string;quantity:string;unit_price:string;discount:string;tax_rate:string;net_total?:string;tax_total?:string;total?:string;source?:Record<string,unknown>;}
@@ -24,7 +25,7 @@ export class FinanceApi {
   }
   definition(info: ResourceInfo) {
     const path=`${ROOT}/${info.key}/`;
-    const adapter=createHttpResourceAdapter<FinanceRecord,string,ResourceListResult<FinanceRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
+    const adapter=createStaticCollectionAdapter<FinanceRecord,string,ResourceListResult<FinanceRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
     return defineResourceApplication({ id: info.key,label: info.label,itemLabel: "record",getId: (item: FinanceRecord) => item.uid,adapter,columns: [{ id: "name",header: "Name",importance: "primary",getValue: (item: FinanceRecord) => item.name }],activation: { resolve: (item: FinanceRecord) => ({ resource: info.key,uid: item.uid }) } });
   }
 }

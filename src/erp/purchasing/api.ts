@@ -1,4 +1,5 @@
 import { createHttpResourceAdapter,defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { createStaticCollectionAdapter } from "../collections";
 import type { ResourceHttpRequest } from "@dev-mainsequence/command-center-sdk/resource";
 export const ROOT="/api/purchasing/v1";
 export interface PurchasingRecord { uid: string; name: string; version: number; state: string; bill_uid:string|null; receipts:Receipt[]; operating_company_uid:string; supplier_name: string; company_name: string; currency_code: string; net_total: string; lines: PurchasingLine[]; [key: string]: unknown; }
@@ -22,7 +23,7 @@ export class PurchasingApi {
   }
   definition(info: ResourceInfo) {
     const path=`${ROOT}/${info.key}/`;
-    const adapter=createHttpResourceAdapter<PurchasingRecord,string,ResourceListResult<PurchasingRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
+    const adapter=createStaticCollectionAdapter<PurchasingRecord,string,ResourceListResult<PurchasingRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
     return defineResourceApplication({ id: info.key,label: info.label,itemLabel: "record",getId: (item: PurchasingRecord) => item.uid,adapter,columns: [{ id: "name",header: "Name",importance: "primary",getValue: (item: PurchasingRecord) => item.name }],activation: { resolve: (item: PurchasingRecord) => ({ resource: info.key,uid: item.uid }) } });
   }
 }

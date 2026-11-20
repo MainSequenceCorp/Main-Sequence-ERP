@@ -1,4 +1,5 @@
 import { createHttpResourceAdapter,defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { createStaticCollectionAdapter } from "../collections";
 import type { ResourceHttpRequest } from "@dev-mainsequence/command-center-sdk/resource";
 export const ROOT="/api/marketing/v1";
 export interface MarketingRecord {uid:string;name:string;version:number;state:string;party_uid:string;email:string;evidence:string;subject:string;body:string;sender_email:string;source_label:string;mode:string;results:Record<string,number>;simulated_engagement:Record<string,number>;recipient_count:number;mailing_uid:string;mailing_name:string;mailing_version:number;mailing_state:string;reason:string;payload:Record<string,string>;captured_at:string|null;crm_task_uid:string|null;events:DeliveryEvent[];}
@@ -22,7 +23,7 @@ export class MarketingApi {
   }
   definition(info: ResourceInfo) {
     const path=`${ROOT}/${info.key}/`;
-    const adapter=createHttpResourceAdapter<MarketingRecord,string,ResourceListResult<MarketingRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
+    const adapter=createStaticCollectionAdapter<MarketingRecord,string,ResourceListResult<MarketingRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
     return defineResourceApplication({ id: info.key,label: info.label,itemLabel: "record",getId: (item: MarketingRecord) => item.uid,adapter,columns: [{ id: "name",header: "Name",importance: "primary",getValue: (item: MarketingRecord) => item.name }],activation: { resolve: (item: MarketingRecord) => ({ resource: info.key,uid: item.uid }) } });
   }
   recipients(uid:string) {

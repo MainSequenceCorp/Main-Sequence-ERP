@@ -1,4 +1,5 @@
 import { createHttpResourceAdapter,defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { createStaticCollectionAdapter } from "../collections";
 import type { ResourceHttpRequest } from "@dev-mainsequence/command-center-sdk/resource";
 export const ROOT="/api/commerce/v1";
 export interface CommerceRecord {uid:string;name:string;state:string;version:number;site_uid:string;site_name:string;site_slug:string;slug:string;customer_uid:string;expires_at:string;invoice_uid:string|null;sales_order_uid:string;net_total:string;snapshot:{item_name?:string;unit_name?:string;company_name?:string;currency_code?:string;customer_name?:string;site_name?:string;lines?:{name:string;quantity:string;unit_price:string;unit_name:string}[]};[key:string]:unknown;}
@@ -21,7 +22,7 @@ export class CommerceApi {
   }
   definition(info: ResourceInfo) {
     const path=`${ROOT}/${info.key}/`;
-    const adapter=createHttpResourceAdapter<CommerceRecord,string,ResourceListResult<CommerceRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
+    const adapter=createStaticCollectionAdapter<CommerceRecord,string,ResourceListResult<CommerceRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
     return defineResourceApplication({ id: info.key,label: info.label,itemLabel: "record",getId: (item: CommerceRecord) => item.uid,adapter,columns: [{ id: "name",header: "Name",importance: "primary",getValue: (item: CommerceRecord) => item.name }],activation: { resolve: (item: CommerceRecord) => ({ resource: info.key,uid: item.uid }) } });
   }
 }
