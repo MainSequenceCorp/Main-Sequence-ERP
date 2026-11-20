@@ -1,3 +1,4 @@
+import type { AssistantMetadata, AssistantViewer } from "./assistant/contracts";
 export const ERP_ROOT = "/api/erp/v1";
 const moduleCatalogTimeoutMs = 120_000;
 
@@ -18,6 +19,8 @@ export interface ErpBootstrap {
   policy_version: number;
   can_manage: boolean;
   organization_environment_uid: string;
+  current_user?: AssistantViewer;
+  assistant?: AssistantMetadata;
 }
 export interface ModuleSettings { active_module_keys: string[]; policy_version: number; modules: ErpModule[] }
 export interface ModulePreflight {
@@ -75,6 +78,6 @@ export function visibleModule(bootstrap: ErpBootstrap | null, key: string): bool
 /** Existing CRM URLs stay owned by CRM; Base and ERP settings are permanent destinations. */
 export function routeModule(path: string): OptionalModuleKey | null {
   const root = path.split("/")[1];
-  if (["directory", "user-preferences", "module-settings", "docs"].includes(root)) return null;
+  if (["directory", "user-preferences", "module-settings", "assistant", "docs"].includes(root)) return null;
   return isOptionalModule(root) ? root : "crm";
 }

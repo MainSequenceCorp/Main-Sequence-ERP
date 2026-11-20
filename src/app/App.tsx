@@ -53,14 +53,14 @@ import { InteractionRoute, SolutionSellingRoute } from "../erp/crm/records/Pages
 import { GoogleWorkspaceRoute } from "../erp/crm/google-workspace/GoogleWorkspaceRoute";
 import { buildCampaignsApplication, buildCrmApplication, buildGoogleWorkspaceApplication, buildSolutionSellingApplication, destinationHref } from "../erp/crm/navigation";
 import { resolveApplicationRoute } from "../erp/crm/routes";
-import { assistantConfiguration } from "../erp/crm/assistant/assistant-config";
+import { assistantConfiguration } from "./assistant/assistant-config";
 import { crmErrorDetail } from "../erp/crm/api-error";
 import { hostedBridgeReplyTimeoutMs, isUnmatchedIframeReply } from "../platform/command-center/iframe-session";
 import { applyCrmLocale } from "../platform/localization/localization";
 import { ErpSettingsApi, moduleAccess, routeModule, visibleModule, type ErpBootstrap } from "./erp-settings-api";
 import { ModuleSettingsPage, UserPreferencesPage } from "./ErpSettingsPages";
 
-const AssistantExperience = lazy(() => import("../erp/crm/assistant/Assistant").then(module => ({ default: module.AssistantExperience })));
+const AssistantExperience = lazy(() => import("./assistant/Assistant").then(module => ({ default: module.AssistantExperience })));
 const EmailsRoute = lazy(() => import("../erp/crm/emails/EmailsRoute"));
 const PromptsRoute = lazy(() => import("../erp/crm/prompts/PromptsRoute"));
 const CampaignsRoute = lazy(() => import("../erp/crm/campaigns/CampaignsRoute"));
@@ -141,7 +141,8 @@ export default function App() {
   const { path, location, navigate } = usePath();
   const inUserPreferences = path === "/user-preferences";
   const inModuleSettings = path === "/module-settings";
-  const inErpSettings = inUserPreferences || inModuleSettings;
+  const inAssistant = path === "/assistant" || path.startsWith("/assistant/");
+  const inErpSettings = inUserPreferences || inModuleSettings || inAssistant;
   const inDirectory = path === "/directory" || path.startsWith("/directory/");
   const inReporting = path === "/reporting" || path.startsWith("/reporting/");
   const [reporting,setReporting] = useState<{api:ReportingApi;capabilities:string[]}|null>(null);
@@ -534,7 +535,6 @@ export default function App() {
 
   useEffect(() => {
     if (ready && path.startsWith("/solution-selling") && !ready.bootstrap.modules?.solution_selling) navigate("/contacts");
-    if (ready && path.startsWith("/assistant") && !assistantConfiguration(ready.bootstrap)) navigate("/contacts");
     if (ready && path.startsWith("/campaigns") && !ready.bootstrap.modules?.campaigns) navigate("/contacts");
     if (ready && path.startsWith("/google-workspace")) {
       if (!ready.bootstrap.modules?.google_workspace || !ready.bootstrap.capabilities.includes("crm.transfer.import")) navigate("/contacts");
@@ -571,9 +571,9 @@ export default function App() {
     onOpenApplicationChange={id => { if (id === documentationApplication.id) navigate(documentationDestination.href); else setOpenApplicationId(id); }} openApplicationId={applications.some(item => item.id === openApplicationId) ? openApplicationId : "administration"}
     overlayTrigger="floating" presentation="auto"
   >{page}</ApplicationNavigationShell>;
-  const resolvedAssistant = ready ? assistantConfiguration(ready.bootstrap) : null;
+  const resolvedAssistant = erp?.current_user ? assistantConfiguration(erp) : null;
   const assistantConfig = resolvedAssistant?.mode === "local" && !localDevelopment ? null : resolvedAssistant;
-  const crmApplication = buildCrmApplication(ready?.bootstrap.capabilities ?? [], !!assistantConfig);
+  const crmApplication = buildCrmApplication(ready?.bootstrap.capabilities ?? [], false);
   const solutionSellingEnabled = ready?.bootstrap.modules?.solution_selling === true;
   const googleWorkspaceEnabled = ready?.bootstrap.modules?.google_workspace === true && ready.bootstrap.capabilities.includes("crm.transfer.import");
   const campaignsEnabled = ready?.bootstrap.modules?.campaigns === true;
@@ -605,24 +605,51 @@ export default function App() {
   const catalogResource = catalog?.resources.find(item => item.key === path.split("/")[2])?.key ?? "items";
   const selectedDestination = inReporting ? `reporting.${["runs","schedules"].includes(path.split("/")[2]) ? path.split("/")[2] : "definitions"}` : inCommerce ? `commerce.${["offers","grants","checkouts"].includes(path.split("/")[2]) ? path.split("/")[2] : "sites"}` : inManufacturing ? `manufacturing.${path.split("/")[2] === "orders" ? "orders" : "boms"}` : inPurchasing ? "purchasing.orders" : inInventory ? `inventory.${["balances","stock-items","locations"].includes(path.split("/")[2])?path.split("/")[2]:"movements"}` : inMarketing ? `marketing.${path.split("/")[2] === "subscribers" ? "subscribers" : "mailings"}` : inCollaboration ? `collaboration.${path.split("/")[2] === "projects" ? "projects" : "shared"}` : inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
   if (!erpReady || !applicationReady) return status;
-  if (inUserPreferences && erp) return shell(applications, "erp.user-preferences", <UserPreferencesPage api={erpApi} bootstrap={erp} refresh={refreshErp} />);
-  if (inModuleSettings && erp) return shell(applications, "erp.modules", <ModuleSettingsPage api={erpApi} bootstrap={erp} refresh={refreshErp} />);
-  if (routeAccess !== "allowed") return shell(applications, selectedDestination, <ApplicationStatusScreen variant="contained" state="error" title={routeAccess === "disabled" ? `${moduleName} is inactive` : `${moduleName} is unavailable`} message={routeAccess === "disabled" ? "An administrator has deactivated this module for the environment." : routeAccess === "denied" ? "You do not have permission to access this module." : "This module has not been approved and provisioned for this environment."} action={{ label: "Open Business Directory", onSelect: () => navigate("/directory/parties") }} />);
-  if (inReporting ? !reporting : inCommerce ? !commerce : inManufacturing ? !manufacturing : inPurchasing ? !purchasing : inInventory ? !inventory : inMarketing ? !marketing : inCollaboration ? !collaboration : inPeople ? !people : inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return shell(applications, selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
-  if (inReporting && reporting) return shell(applications, selectedDestination, <ReportingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={reporting.api} capabilities={reporting.capabilities} path={path} navigate={navigate} />);
-  if (inCommerce && commerce) return shell(applications, selectedDestination, <CommerceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={commerce.api} capabilities={commerce.capabilities} financeEnabled={commerce.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
-  if (inManufacturing && manufacturing) return shell(applications, selectedDestination, <ManufacturingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={manufacturing.api} capabilities={manufacturing.capabilities} financeEnabled={manufacturing.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
-  if (inPurchasing && purchasing) return shell(applications, selectedDestination, <PurchasingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={purchasing.api} capabilities={purchasing.capabilities} inventoryEnabled={purchasing.inventoryEnabled && moduleAccess(erp, "inventory") === "allowed"} financeEnabled={purchasing.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
-  if (inInventory && inventory) return shell(applications, selectedDestination, <InventoryWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={inventory.api} capabilities={inventory.capabilities} salesEnabled={inventory.salesEnabled && moduleAccess(erp, "sales") === "allowed"} financeEnabled={inventory.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
-  if (inMarketing && marketing) return shell(applications, selectedDestination, <MarketingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={marketing.api} capabilities={marketing.capabilities} crmEnabled={marketing.crmEnabled && moduleAccess(erp, "crm") === "allowed"} captureAvailable={marketing.captureAvailable} path={path} navigate={navigate} />);
-  if (inCollaboration && collaboration) return shell(applications, selectedDestination, <CollaborationWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={collaboration.api} capabilities={collaboration.capabilities} projectsEnabled={collaboration.projectsEnabled && moduleAccess(erp, "projects") === "allowed"} path={path} navigate={navigate} />);
-  if (inPeople && people) return shell(applications, selectedDestination, <PeopleWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={people.api} capabilities={people.capabilities} projectsEnabled={people.projectsEnabled && moduleAccess(erp, "projects") === "allowed"} actorUid={people.actorUid} path={path} navigate={navigate} />);
-  if (inProjects && projects) return shell(applications, selectedDestination, <ProjectsWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={projects.api} capabilities={projects.capabilities} salesEnabled={projects.salesEnabled && moduleAccess(erp, "sales") === "allowed"} financeEnabled={projects.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
-  if (inFinance && finance) return shell(applications, selectedDestination, <FinanceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={finance.api} capabilities={finance.capabilities} salesEnabled={finance.salesEnabled && moduleAccess(erp, "sales") === "allowed"} path={path} navigate={navigate} />);
-  if (inSales && sales) return shell(applications, selectedDestination, <SalesWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={sales.api} capabilities={sales.capabilities} path={path} navigate={navigate} />);
-  if (inCatalog && catalog) return shell(applications, selectedDestination,
+  const renderPage = (destination: string, page: ReactNode) => {
+    const renderShell = (content: ReactNode) => shell(applications, destination, content);
+    const viewer = erp?.current_user;
+    if (!assistantConfig || !viewer) return renderShell(page);
+
+    return <Suspense fallback={renderShell(inAssistant ? <ApplicationPage><p role="status">Preparing assistant…</p></ApplicationPage> : page)}>
+      <AssistantExperience
+        key={JSON.stringify([viewer.uid, erp.organization_environment_uid, assistantConfig])}
+        viewer={viewer}
+        config={assistantConfig}
+        hostUserUid={context?.userUid ?? null}
+        iframeClient={iframeRef.current}
+        localDevelopment={localDevelopment}
+        location={location}
+        path={path}
+        navigate={navigate}
+        normalContent={page}
+        renderShell={renderShell}
+      />
+    </Suspense>;
+  };
+
+  if (inAssistant) return renderPage(selectedDestination, <ApplicationStatusScreen
+    variant="contained" state="error" title="ERP assistant unavailable"
+    message="The assistant is unavailable for this session."
+    action={{ label: "Open Business Directory", onSelect: () => navigate("/directory/parties") }}
+  />);
+  if (inUserPreferences && erp) return renderPage("erp.user-preferences", <UserPreferencesPage api={erpApi} bootstrap={erp} refresh={refreshErp} />);
+  if (inModuleSettings && erp) return renderPage("erp.modules", <ModuleSettingsPage api={erpApi} bootstrap={erp} refresh={refreshErp} />);
+  if (routeAccess !== "allowed") return renderPage(selectedDestination, <ApplicationStatusScreen variant="contained" state="error" title={routeAccess === "disabled" ? `${moduleName} is inactive` : `${moduleName} is unavailable`} message={routeAccess === "disabled" ? "An administrator has deactivated this module for the environment." : routeAccess === "denied" ? "You do not have permission to access this module." : "This module has not been approved and provisioned for this environment."} action={{ label: "Open Business Directory", onSelect: () => navigate("/directory/parties") }} />);
+  if (inReporting ? !reporting : inCommerce ? !commerce : inManufacturing ? !manufacturing : inPurchasing ? !purchasing : inInventory ? !inventory : inMarketing ? !marketing : inCollaboration ? !collaboration : inPeople ? !people : inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return renderPage(selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
+  if (inReporting && reporting) return renderPage(selectedDestination, <ReportingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={reporting.api} capabilities={reporting.capabilities} path={path} navigate={navigate} />);
+  if (inCommerce && commerce) return renderPage(selectedDestination, <CommerceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={commerce.api} capabilities={commerce.capabilities} financeEnabled={commerce.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
+  if (inManufacturing && manufacturing) return renderPage(selectedDestination, <ManufacturingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={manufacturing.api} capabilities={manufacturing.capabilities} financeEnabled={manufacturing.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
+  if (inPurchasing && purchasing) return renderPage(selectedDestination, <PurchasingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={purchasing.api} capabilities={purchasing.capabilities} inventoryEnabled={purchasing.inventoryEnabled && moduleAccess(erp, "inventory") === "allowed"} financeEnabled={purchasing.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
+  if (inInventory && inventory) return renderPage(selectedDestination, <InventoryWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={inventory.api} capabilities={inventory.capabilities} salesEnabled={inventory.salesEnabled && moduleAccess(erp, "sales") === "allowed"} financeEnabled={inventory.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
+  if (inMarketing && marketing) return renderPage(selectedDestination, <MarketingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={marketing.api} capabilities={marketing.capabilities} crmEnabled={marketing.crmEnabled && moduleAccess(erp, "crm") === "allowed"} captureAvailable={marketing.captureAvailable} path={path} navigate={navigate} />);
+  if (inCollaboration && collaboration) return renderPage(selectedDestination, <CollaborationWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={collaboration.api} capabilities={collaboration.capabilities} projectsEnabled={collaboration.projectsEnabled && moduleAccess(erp, "projects") === "allowed"} path={path} navigate={navigate} />);
+  if (inPeople && people) return renderPage(selectedDestination, <PeopleWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={people.api} capabilities={people.capabilities} projectsEnabled={people.projectsEnabled && moduleAccess(erp, "projects") === "allowed"} actorUid={people.actorUid} path={path} navigate={navigate} />);
+  if (inProjects && projects) return renderPage(selectedDestination, <ProjectsWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={projects.api} capabilities={projects.capabilities} salesEnabled={projects.salesEnabled && moduleAccess(erp, "sales") === "allowed"} financeEnabled={projects.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
+  if (inFinance && finance) return renderPage(selectedDestination, <FinanceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={finance.api} capabilities={finance.capabilities} salesEnabled={finance.salesEnabled && moduleAccess(erp, "sales") === "allowed"} path={path} navigate={navigate} />);
+  if (inSales && sales) return renderPage(selectedDestination, <SalesWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={sales.api} capabilities={sales.capabilities} path={path} navigate={navigate} />);
+  if (inCatalog && catalog) return renderPage(selectedDestination,
     <CatalogWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={catalog.api} resources={catalog.resources} path={path} navigate={navigate} />);
-  if (inDirectory && directory) return shell(applications, selectedDestination,
+  if (inDirectory && directory) return renderPage(selectedDestination,
     <DirectoryWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={directory.api} crmApi={directory.crmApi} resources={directory.resources} path={path} navigate={navigate} />);
   if (!ready) return null;
   const routeKey = `${epoch}:${ready.bootstrap.current_user.uid}:${routeParts.join(":")}`;
@@ -646,21 +673,8 @@ export default function App() {
         ? <SettingsPage api={ready.api} bootstrap={ready.bootstrap} navigate={navigate} key={routeKey} />
         : <ResourceRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts.length ? routeParts : ["contacts"]} navigate={navigate} key={routeKey} />;
 
-  const renderShell = (page: ReactNode) => shell(applications, activeDestinationId,
-    <><CurrentUserIndicator name={ready.bootstrap.current_user.display_name} />{page}</>);
-
-  if (assistantConfig) return <Suspense fallback={renderShell(<main className="crm-assistant-unavailable" role="status">Preparing assistant…</main>)}><AssistantExperience
-    key={`${ready.bootstrap.current_user.uid}:${assistantConfig.mode}:${assistantConfig.mode === "platform" ? assistantConfig.agentUid : assistantConfig.basePath}`}
-    bootstrap={ready.bootstrap}
-    config={assistantConfig}
-    hostUserUid={context?.userUid ?? null}
-    iframeClient={iframeRef.current}
-    localDevelopment={localDevelopment}
-    location={location}
-    path={path}
-    navigate={navigate}
-    normalContent={content}
-    renderShell={renderShell}
-  /></Suspense>;
-  return renderShell(content);
+  return renderPage(activeDestinationId, <>
+    <CurrentUserIndicator name={ready.bootstrap.current_user.display_name} />
+    {content}
+  </>);
 }

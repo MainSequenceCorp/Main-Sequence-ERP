@@ -33,7 +33,8 @@ test("Directory and Settings cannot be selected as optional modules", () => {
 });
 
 test("legacy CRM entry points remain owned by CRM and other module prefixes resolve", () => {
-  for (const path of ["/", "/contacts/uid", "/companies", "/deals", "/settings", "/notes/uid", "/solution-selling/leads", "/campaigns", "/google-workspace/contacts", "/assistant/providers", "/data-transfer", "/emails", "/prompts"]) assert.equal(routeModule(path), "crm");
+  for (const path of ["/", "/contacts/uid", "/companies", "/deals", "/settings", "/notes/uid", "/solution-selling/leads", "/campaigns", "/google-workspace/contacts", "/data-transfer", "/emails", "/prompts"]) assert.equal(routeModule(path), "crm");
+  for (const path of ["/assistant", "/assistant/providers"]) assert.equal(routeModule(path), null);
   for (const key of ["catalog", "sales", "finance", "projects", "people", "collaboration", "marketing", "inventory", "purchasing", "manufacturing", "commerce", "reporting"]) assert.equal(routeModule(`/${key}/records/uid`), key);
 });
 
