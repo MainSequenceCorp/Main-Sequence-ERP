@@ -168,3 +168,39 @@ test("local launcher publishes fixture deployments and seeds missing workflow bi
   assert.deepEqual(writes[1].body, { site_release_uid: "fresh-site", site_revision_uid: "fresh-revision" });
   assert.deepEqual(writes[2].body, { expected_revision: 5, release_uid: "fresh-api", workflows: [] });
 });
+
+test("catalog checks have a longer deadline and retain caller cancellation", async (t) => {
+  const timeout = t.mock.method(AbortSignal, "timeout");
+  const controller = new AbortController();
+  let signal: AbortSignal | null | undefined;
+  const api = new ErpSettingsApi(async (_path, init) => {
+    signal = init.signal;
+    return Response.json({});
+  });
+
+  await api.getPreferences();
+  await api.modules();
+  await api.preflight(["crm"], 1);
+  await api.saveModules(["crm"], 1, "request-uid");
+  await api.bootstrap(controller.signal);
+  controller.abort();
+
+  assert.deepEqual(timeout.mock.calls.map(call => call.arguments[0]), [30_000, 120_000, 120_000, 120_000, 120_000]);
+  assert.equal(signal?.aborted, true);
+});
+
+test("connector catalog approvals address one resource without changing workflow policy", async () => {
+  const calls: {path: string; init: RequestInit}[] = [];
+  const api = new ErpSettingsApi(async (path, init) => {
+    calls.push({ path, init });
+    return Response.json({ can_manage: true, connectors: [] });
+  });
+  await api.connectors();
+  await api.saveConnectorApproval("google-workspace", "agent", "agent-uid", 3);
+  await api.saveConnectorApproval("google-workspace", "mcp", null, 4);
+  assert.deepEqual(calls.map(({ path, init }) => [path, init.method, init.body ? JSON.parse(String(init.body)) : null]), [
+    ["/api/erp/v1/connector-catalog/", "GET", null],
+    ["/api/erp/v1/connector-catalog/google-workspace/approval/", "PUT", { surface: "agent", resource_uid: "agent-uid", expected_version: 3 }],
+    ["/api/erp/v1/connector-catalog/google-workspace/approval/", "PUT", { surface: "mcp", resource_uid: null, expected_version: 4 }],
+  ]);
+});

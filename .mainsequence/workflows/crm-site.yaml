@@ -1,5 +1,5 @@
 api_version: "3.0.0"
-name: erp-static-site
+name: crm-static-site
 resources:
   - key: crm-site
     kind: static_site
