@@ -1,0 +1,14 @@
+version = 1
+name = "Main Sequence ERP"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "Launch ERP locally"
+icon = "run"
+command = '''
+ERP_NODE="${ERP_LOCAL_NODE:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node}"
+if [ ! -x "$ERP_NODE" ]; then ERP_NODE=node; fi
+exec "$ERP_NODE" scripts/erp/crm/dev-stack.mjs
+'''

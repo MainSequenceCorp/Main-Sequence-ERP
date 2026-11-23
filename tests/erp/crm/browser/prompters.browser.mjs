@@ -49,7 +49,7 @@ async function fixture(route) {
     capabilities: ["crm.read", "crm.create", "crm.edit", "crm.archive"],
     settings: { configuration_version: 1, default_currency: "USD", timezone: "UTC", company_sectors: [], contact_statuses: [], deal_categories: [], task_types: [] },
     default_pipeline_uid: actor, limits: { list_page_max: 100, bulk_explicit_max: 200, upload_bytes_max: 20971520, transfer_rows_max: 20000 },
-    modules: { solution_selling: true, google_workspace: false }, readiness: { status: "ready", checks: [] },
+    modules: { solution_selling: true }, readiness: { status: "ready", checks: [] },
     assistant: { enabled: false, runtime: null, agent_uid: null, environment_uid: null, display_name: null },
   });
   if (url.pathname === base + "discovery/") return send({ contract: "command-center.resource_discovery@v1", resource: { id: "prompters", label: "Prompters", item_label: "Prompter", identity: { fields: ["uid"] } }, list: { controls: { search: { placeholder: "Search prompters", fields: ["name", "kind", "description"] }, filters: [], ordering: [] }, columns: [{ id: "identity", header: "Prompter", value_path: "name", data_type: "text", default_visible: true, hideable: false, importance: "primary" }] }, bulk_actions: [] });

@@ -45,7 +45,7 @@ try {
   await page.unroute('**/api/crm/v1/bootstrap/');
   await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'ready'});
   // The established CRM work areas stay inside the CRM module with their URLs.
-  for(const label of ['Solution Selling','Campaigns','Google Workspace']) {
+  for(const label of ['Solution Selling','Outreach Sequences','Google Workspace']) {
     assert.ok(await page.locator('nav').filter({hasText:'Contacts'}).getByText(label,{exact:true}).count());
   }
   await page.getByRole('link',{name:'Companies',exact:true}).click();

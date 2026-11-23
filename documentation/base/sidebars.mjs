@@ -8,6 +8,21 @@ const sidebars = {
     },
     {
       "type": "doc",
+      "id": "user-preferences/index",
+      "label": "User Preferences"
+    },
+    {
+      "type": "doc",
+      "id": "modules/index",
+      "label": "Modules"
+    },
+    {
+      "type": "doc",
+      "id": "connectors/index",
+      "label": "Connectors"
+    },
+    {
+      "type": "doc",
       "id": "countries/index",
       "label": "Countries"
     },

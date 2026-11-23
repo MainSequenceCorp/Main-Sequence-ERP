@@ -6,6 +6,10 @@ records the decision in the general expansion plan. The original configuration
 below is the baseline. The local implementation and platform validation status
 are recorded under [Local implementation](#local-implementation-18-november-2026).
 
+This analysis records the earlier per-module deployment decision. The [current
+ERP deployment guideline](erp-expansion-plan.md#required-module-deployment-guideline)
+adopts one backend release.
+
 ## Recommendation
 
 Use **one backend deployment workflow per module in the API repository and one

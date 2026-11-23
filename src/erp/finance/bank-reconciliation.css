@@ -1,0 +1,23 @@
+.finance-bank-reconciliation {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.finance-bank-reconciliation input[type="file"] {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.finance-bank-reconciliation__rows {
+  display: grid;
+  gap: .5rem;
+  padding-inline-start: 1.25rem;
+}
+
+.finance-bank-reconciliation__rows li > button,
+.finance-bank-reconciliation__rows li > a {
+  display: block;
+  max-inline-size: 100%;
+  margin-block-start: .25rem;
+  white-space: normal;
+}

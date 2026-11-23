@@ -88,25 +88,25 @@ const sidebars = {
     },
     {
       "type": "category",
-      "label": "Campaigns",
+      "label": "Outreach Sequences",
       "link": {
         "type": "doc",
-        "id": "campaigns/index"
+        "id": "outreach-sequences/index"
       },
       "items": [
         {
           "type": "doc",
-          "id": "campaigns/designer/index",
-          "label": "Design a campaign"
+          "id": "outreach-sequences/designer/index",
+          "label": "Design an outreach sequence"
         },
         {
           "type": "doc",
-          "id": "campaigns/step-prompts/index",
+          "id": "outreach-sequences/step-prompts/index",
           "label": "Step prompts"
         },
         {
           "type": "doc",
-          "id": "campaigns/participants/index",
+          "id": "outreach-sequences/participants/index",
           "label": "Participants and tasks"
         }
       ]

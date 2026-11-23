@@ -16,7 +16,8 @@ import {
 } from "@dev-mainsequence/command-center-ai";
 import { Button } from "@dev-mainsequence/command-center-sdk/controls";
 import type { StaticSiteIframeClient } from "@dev-mainsequence/command-center-sdk/embed";
-import type { Bootstrap } from "../models";
+import type { AssistantViewer } from "./contracts";
+import "./styles.css";
 import type {
   AssistantConfiguration,
   LocalAssistantConfiguration,
@@ -26,7 +27,7 @@ import type {
 type Navigate = (href: string) => void;
 
 interface AssistantExperienceProps {
-  bootstrap: Bootstrap;
+  viewer: AssistantViewer;
   config: AssistantConfiguration;
   hostUserUid: string | null;
   iframeClient: StaticSiteIframeClient | null;
@@ -36,16 +37,17 @@ interface AssistantExperienceProps {
   navigate: Navigate;
   renderShell: (content: ReactNode) => ReactNode;
   normalContent: ReactNode;
+  route?: { basePath: string; returnPath: string; handleUniqueId: string };
 }
 
 const copy = {
-  emptyTitle: "Ask the CRM assistant",
-  emptyDescription: "Discuss CRM work and verify important answers before acting on them.",
-  composerPlaceholder: "Ask about your CRM work…",
+  emptyTitle: "Ask the ERP assistant",
+  emptyDescription: "Look up ERP records and work with the modules you can access.",
+  composerPlaceholder: "Ask about your ERP work…",
   disclaimer: "The assistant can make mistakes. Verify important outputs before acting.",
 };
 
-// The rail docks beside the CRM from this width and floats over it below.
+// The rail docks beside the ERP from this width and floats over it below.
 const DOCKED_RAIL_QUERY = "(min-width: 1400px)";
 
 function currentLocation() {
@@ -67,19 +69,22 @@ function useDockedRail() {
   return docked;
 }
 
-/** Where the assistant is on screen: the rail beside the CRM, or the expanded rail at `/assistant`. */
-function useAssistantRoutes({ location, navigate, path }: Pick<AssistantExperienceProps, "location" | "navigate" | "path">) {
-  const expanded = path === "/assistant" || path === "/assistant/providers";
-  const providers = path === "/assistant/providers";
+/** Where the assistant is on screen: the rail beside the ERP or an expanded agent route. */
+function useAssistantRoutes({ location, navigate, path, route }: Pick<AssistantExperienceProps, "location" | "navigate" | "path" | "route">) {
+  const basePath = route?.basePath ?? "/assistant";
+  const returnPath = route?.returnPath ?? "/directory/parties";
+  const expanded = path === basePath || path.startsWith(`${basePath}/`);
+  const providers = path === `${basePath}/providers`;
   const [railOpen, setRailOpen] = useState(false);
-  const [returnLocation, setReturnLocation] = useState("/contacts");
+  const [returnLocation, setReturnLocation] = useState(returnPath);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(() => requestedSession(currentLocation()));
+  const sessionPath = (sessionId: string | null) => sessionId ? `${basePath}?session=${encodeURIComponent(sessionId)}` : basePath;
 
   useEffect(() => {
     if (expanded) setRailOpen(false);
     else setReturnLocation(location);
-    if (path === "/assistant") setSelectedSessionId(requestedSession(location));
-  }, [expanded, location, path]);
+    if (path === basePath) setSelectedSessionId(requestedSession(location));
+  }, [basePath, expanded, location, path]);
 
   return {
     expanded,
@@ -88,6 +93,7 @@ function useAssistantRoutes({ location, navigate, path }: Pick<AssistantExperien
     returnLocation,
     selectedSessionId,
     setSelectedSessionId,
+    sessionPath,
     openRail: () => {
       if (expanded) navigate(returnLocation);
       setRailOpen(true);
@@ -97,25 +103,25 @@ function useAssistantRoutes({ location, navigate, path }: Pick<AssistantExperien
       if (!expanded) setReturnLocation(currentLocation());
       setSelectedSessionId(sessionId);
       setRailOpen(false);
-      navigate(sessionId ? `/assistant?session=${encodeURIComponent(sessionId)}` : "/assistant");
+      navigate(sessionPath(sessionId));
     },
     minimize: () => {
-      navigate(returnLocation.startsWith("/assistant") ? "/contacts" : returnLocation);
+      navigate(returnLocation.startsWith(basePath) ? returnPath : returnLocation);
       setRailOpen(true);
     },
     openSession: (sessionId: string) => {
       setSelectedSessionId(sessionId);
-      navigate(`/assistant?session=${encodeURIComponent(sessionId)}`);
+      navigate(sessionPath(sessionId));
     },
     // The engine has selected the new session; the URL drops the old one.
     afterCreateSession: () => {
       setSelectedSessionId(null);
-      navigate("/assistant");
+      navigate(basePath);
     },
     openProviders: () => {
       if (!expanded) setReturnLocation(currentLocation());
       setRailOpen(false);
-      navigate("/assistant/providers");
+      navigate(`${basePath}/providers`);
     },
   };
 }
@@ -124,7 +130,7 @@ type AssistantRoutes = ReturnType<typeof useAssistantRoutes>;
 
 function AssistantNotice({ notice }: { notice: ChatNotice | null }) {
   if (!notice) return null;
-  return <div className="crm-assistant-notice" role="status"><strong>{notice.title}</strong>{notice.description && <span>{notice.description}</span>}</div>;
+  return <div className="erp-assistant-notice" role="status"><strong>{notice.title}</strong>{notice.description && <span>{notice.description}</span>}</div>;
 }
 
 function useNotice() {
@@ -138,7 +144,7 @@ function useNotice() {
 }
 
 function AssistantUnavailable({ message, retry }: { message: string; retry: () => void }) {
-  return <main className="crm-assistant-unavailable">
+  return <main className="erp-assistant-unavailable">
     <h1>Assistant unavailable</h1>
     <p>{message}</p>
     <Button onClick={retry}>Retry connection</Button>
@@ -174,7 +180,7 @@ function AssistantSurfaces({ agents, displayName, normalContent, notice, onOpenP
   const railShown = routes.railOpen && !routes.expanded;
   const page = routes.providers && providersPage
     ? providersPage
-    : <div className="crm-assistant-page">
+    : <div className="erp-assistant-page">
         <ChatPageLayout
           explorer={{ agents, onOpenSession: routes.openSession }}
           onCreateSession={routes.afterCreateSession}
@@ -185,11 +191,10 @@ function AssistantSurfaces({ agents, displayName, normalContent, notice, onOpenP
       </div>;
 
   return <>
-    <div className={`crm-assistant-layout${railShown && docked ? " crm-assistant-layout--rail" : ""}`}>
-      <div className="crm-assistant-layout__app">{renderShell(routes.expanded ? page : normalContent)}</div>
+    <div className={`erp-assistant-layout${railShown && docked ? " erp-assistant-layout--rail" : ""}`}>
+      <div className="erp-assistant-layout__app">{renderShell(routes.expanded ? page : normalContent)}</div>
       {railShown && <ChatRail
         title={displayName}
-        subtitle="CRM assistant"
         mode={docked ? "docked" : "overlay"}
         onExpand={() => routes.expand(engine.isDefaultSession ? null : engine.currentSessionId)}
         onClose={routes.closeRail}
@@ -208,14 +213,14 @@ function AssistantSurfaces({ agents, displayName, normalContent, notice, onOpenP
  * session, and the Agent acts as the developer who started it.
  */
 function LocalAssistantExperience(props: AssistantExperienceProps & { config: LocalAssistantConfiguration }) {
-  const { bootstrap, config, location, navigate, normalContent, path, renderShell } = props;
+  const { viewer, config, location, navigate, normalContent, path, renderShell } = props;
   const routes = useAssistantRoutes({ location, navigate, path });
   const [notice, setNotice] = useNotice();
   const source = useMemo(() => createLocalAgentSource({
     baseUrl: config.basePath,
     displayName: config.displayName,
-    userUid: bootstrap.current_user.uid,
-  }), [bootstrap.current_user.uid, config.basePath, config.displayName]);
+    userUid: viewer.uid,
+  }), [viewer.uid, config.basePath, config.displayName]);
 
   // A local Agent has no provider settings: the runtime uses the developer's platform account.
   useEffect(() => { if (routes.providers) navigate("/assistant"); }, [navigate, routes.providers]);
@@ -226,7 +231,7 @@ function LocalAssistantExperience(props: AssistantExperienceProps & { config: Lo
     notify={setNotice}
     onRequestVisible={routes.openRail}
     requestedSessionId={routes.selectedSessionId}
-    viewContext={{ application: "crm", path: routes.expanded ? routes.returnLocation : path }}
+    viewContext={{ application: "erp", path: routes.expanded ? routes.returnLocation : path }}
   >
     <AssistantSurfaces
       displayName={config.displayName}
@@ -234,18 +239,18 @@ function LocalAssistantExperience(props: AssistantExperienceProps & { config: Lo
       notice={notice}
       renderShell={renderShell}
       routes={routes}
-      viewer={{ uid: bootstrap.current_user.uid, name: bootstrap.current_user.display_name }}
+      viewer={{ uid: viewer.uid, name: viewer.display_name ?? "Signed-in user" }}
     />
   </ChatEngineProvider>;
 }
 
 function PlatformAssistantExperience(props: AssistantExperienceProps & { config: PlatformAssistantConfiguration }) {
-  const { bootstrap, config, hostUserUid, iframeClient, localDevelopment, location, path, navigate, normalContent, renderShell } = props;
-  const routes = useAssistantRoutes({ location, navigate, path });
+  const { viewer, config, hostUserUid, iframeClient, localDevelopment, location, path, navigate, normalContent, renderShell, route } = props;
+  const routes = useAssistantRoutes({ location, navigate, path, route });
   const [notice, setNotice] = useNotice();
   const [identity, setIdentity] = useState<{ uid: string | null; error: string | null }>({ uid: null, error: null });
   const [identityAttempt, setIdentityAttempt] = useState(0);
-  const auth = useMemo<ChatAuth>(() => ({ userUid: bootstrap.current_user.uid }), [bootstrap.current_user.uid]);
+  const auth = useMemo<ChatAuth>(() => ({ userUid: viewer.uid }), [viewer.uid]);
   const agents = useMemo<AgentSessionExplorerAgent[]>(() => [{ uid: config.agentUid, name: config.displayName }], [config.agentUid, config.displayName]);
   const connection = useMemo(() => createChatBackendConnection({
     // The sender uses only the URL path; no browser credential is included in this base URL.
@@ -272,9 +277,9 @@ function PlatformAssistantExperience(props: AssistantExperienceProps & { config:
 
   useEffect(() => {
     if (!localDevelopment) {
-      setIdentity(hostUserUid === bootstrap.current_user.uid
-        ? { uid: bootstrap.current_user.uid, error: null }
-        : { uid: null, error: "The CRM and Command Center users do not match. Reopen the CRM from Command Center." });
+      setIdentity(hostUserUid === viewer.uid
+        ? { uid: viewer.uid, error: null }
+        : { uid: null, error: "The CRM and Command Center users do not match. Reopen the ERP from Command Center." });
       return;
     }
     const controller = new AbortController();
@@ -286,50 +291,50 @@ function PlatformAssistantExperience(props: AssistantExperienceProps & { config:
           : `Platform sign-in is unavailable (${response.status}).`);
         const payload: unknown = await response.json();
         const uid = typeof payload === "object" && payload !== null && "uid" in payload ? (payload as { uid: unknown }).uid : null;
-        if (uid !== bootstrap.current_user.uid) throw new Error("The local platform and CRM API are signed in as different users.");
+        if (uid !== viewer.uid) throw new Error("The local platform and ERP API are signed in as different users.");
         if (!controller.signal.aborted) setIdentity({ uid: String(uid), error: null });
       })
       .catch(error => {
         if (!controller.signal.aborted) setIdentity({ uid: null, error: error instanceof Error ? error.message : "Platform sign-in is unavailable." });
       });
     return () => controller.abort();
-  }, [bootstrap.current_user.uid, hostUserUid, localDevelopment, identityAttempt]);
+  }, [viewer.uid, hostUserUid, localDevelopment, identityAttempt]);
 
-  const enabled = identity.uid === bootstrap.current_user.uid && !identity.error;
+  const enabled = identity.uid === viewer.uid && !identity.error;
 
   if (!enabled) {
     const blocked = identity.error
       ? <AssistantUnavailable message={identity.error} retry={() => setIdentityAttempt(value => value + 1)} />
-      : <main className="crm-assistant-unavailable" role="status">Connecting to the assistant…</main>;
+      : <main className="erp-assistant-unavailable" role="status">Connecting to the assistant…</main>;
     return <>
       {renderShell(routes.expanded ? blocked : normalContent)}
       <AssistantNotice notice={notice} />
     </>;
   }
 
-  const providersPage = <main className="crm-assistant-providers">
-    <header className="crm-assistant-page__header">
-      <div className="crm-assistant-page__title"><div><h1>Model providers</h1><p>Manage the models available to your assistant.</p></div></div>
-      <div className="crm-assistant-page__actions">
-        <Button onClick={() => navigate(routes.selectedSessionId ? `/assistant?session=${encodeURIComponent(routes.selectedSessionId)}` : "/assistant")}>Back to chat</Button>
+  const providersPage = <main className="erp-assistant-providers">
+    <header className="erp-assistant-page__header">
+      <div className="erp-assistant-page__title"><div><h1>Model providers</h1><p>Manage the models available to your assistant.</p></div></div>
+      <div className="erp-assistant-page__actions">
+        <Button onClick={() => navigate(routes.sessionPath(routes.selectedSessionId))}>Back to chat</Button>
         <Button onClick={routes.minimize}>Minimize</Button>
       </div>
     </header>
-    <div className="crm-assistant-providers__body"><ModelProviderSettings auth={auth} connection={connection} notify={setNotice} /></div>
+    <div className="erp-assistant-providers__body"><ModelProviderSettings auth={auth} connection={connection} notify={setNotice} /></div>
   </main>;
 
   return <ChatEngineProvider
     auth={auth}
     connection={connection}
-    defaultSession={{ agentUid: config.agentUid, handleUniqueId: "main_sequence_crm_assistant", name: "CRM assistant", status: "ready" }}
+    defaultSession={{ agentUid: config.agentUid, handleUniqueId: route?.handleUniqueId ?? "main_sequence_crm_assistant", name: config.displayName, status: "ready" }}
     environmentUid={config.environmentUid}
     isVisible={routes.expanded || routes.railOpen}
     notify={setNotice}
     onRequestVisible={routes.openRail}
-    onRequestedSessionRemoved={() => { routes.setSelectedSessionId(null); if (routes.expanded) navigate("/assistant"); }}
+    onRequestedSessionRemoved={() => { routes.setSelectedSessionId(null); if (routes.expanded) navigate(routes.sessionPath(null)); }}
     requestedSessionId={routes.selectedSessionId}
     showsDefaultSession
-    viewContext={{ application: "crm", path: routes.expanded ? routes.returnLocation : path }}
+    viewContext={{ application: "erp", path: routes.expanded ? routes.returnLocation : path }}
   >
     <AssistantSurfaces
       agents={agents}
@@ -340,7 +345,7 @@ function PlatformAssistantExperience(props: AssistantExperienceProps & { config:
       providersPage={providersPage}
       renderShell={renderShell}
       routes={routes}
-      viewer={{ uid: auth.userUid, name: bootstrap.current_user.display_name }}
+      viewer={{ uid: auth.userUid, name: viewer.display_name ?? "Signed-in user" }}
     />
   </ChatEngineProvider>;
 }

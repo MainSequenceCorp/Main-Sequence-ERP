@@ -10,28 +10,22 @@ slug: /google-workspace/gmail/
 
 ## Open this page
 
-Select **Google Workspace → Gmail correspondents**. You need import access and a Google account that has granted Gmail read access to the CRM.
+Open **CRM → Submitted records** with CRM import access after submitting a Gmail correspondent from Google Workspace.
 
 ## What you can do
 
-Search a chosen part of your mailbox and preview sender and recipient addresses. The CRM reads names and addresses in matching messages’ From, To, and Cc headers. It does not import message bodies or attachments, and it does not create Contacts until you review and save one.
+Review the submitted person, link them to a matching CRM Contact, or create a Contact when you have creation access.
 
 ## Common tasks
 
-1. Select **Connect Google Workspace** if needed. Google requests Contacts, Gmail, and Calendar read permissions together. Complete consent in the new tab and return to CRM. If Gmail permission was declined, select **Complete Google permissions** when you want to request it again.
-2. Enter a query in **Search Gmail messages**. The **Inbox**, **Sent**, and **Everywhere** buttons fill in useful starting queries; you can edit them. Use operators such as `from:person@example.com`, `to:person@example.com`, or `subject:proposal` to narrow the search. The default `in:anywhere` includes Spam and Trash. These operators come from [Gmail search help](https://support.google.com/mail/answer/7190?hl=en); the Gmail API supports most of the same syntax.
-3. Choose **From** and **Until** dates no more than 90 days apart, then select **Preview selected source**. A spinner appears while the CRM reads matching Gmail messages and checks CRM matches. The CRM adds the selected date range to the Gmail query.
-4. Use **Search previewed people** to filter names and email addresses on the current results page. This filter does not request more Gmail messages. To search the mailbox again, change the Gmail query or dates and preview again.
-5. Select a person or **Review and create Contact** to inspect the prefilled form, then save it if the details are correct. If a possible CRM Contact match appears, choose it and select **Link selected Contact** instead. Nothing is created merely by previewing.
+1. Select **Refresh** to load new submissions and find the person.
+2. Select **Review contact**. Check the identity before choosing a suggested match or saving the new Contact form.
+3. Open **CRM → Contacts** to work with the saved record.
 
 ## Understand what you see
 
-The preview groups correspondents by email address and excludes the connected account's own address. It shows one page of bounded results at a time; **Next source page** retrieves more matching Gmail messages when available. The results search filters only the page already shown. A possible CRM match is a review aid, not an automatic merge. Imported Contacts become visible under CRM access rules and remain after Google is disconnected.
+**Already recorded** indicates that the source already has a CRM record. Email matches are suggestions for review. A submitted person and a saved CRM Contact have different visibility until the record is created or linked.
 
 ## If something goes wrong
 
-Narrow the query or date range if the results are too broad. If Google denies the Gmail scope, ask your CRM operator to check the Google app audience, Workspace controls, and Gmail scope approval. If a preview expires, run it again. A linked Contact must be edited in the CRM Contact editor.
-
-To save an actual message and optionally sync its selected conversation, use
-[CRM → Emails](../../emails/index.md). This correspondent finder continues to
-propose Contacts only. Neither page imports a mailbox automatically.
+If the selection has expired, select the source again in the connector. If the expected item is missing, check that you submitted it under the same account and have CRM import access. See the **Setup guide** in the Google Workspace configuration dialog for source selection.

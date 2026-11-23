@@ -36,11 +36,10 @@ the one Docusaurus site configuration lives under `documentation/erp`.
 
 ## Local development
 
-Use Node 24 and start both existing API launchers with verified local MetaTables
-SQLite. Business Directory's API listens on loopback 38651 and CRM's on 38641.
-The shared Vite proxies `/api/base/` and `/api/crm/` to the appropriate service.
-Run `npm run dev`; the one local site is `http://127.0.0.1:5175/`.
-`BASE_LOCAL_API_ORIGIN` and `CRM_LOCAL_API_ORIGIN` override those loopback targets.
+Use Node 24 and the shared ERP API on verified local MetaTables SQLite. Vite
+sends Base and CRM requests to the same loopback listener, port 38641 by default.
+Run `npm run dev` for the site at `http://127.0.0.1:5175/`. Override the API
+origin with `ERP_LOCAL_API_ORIGIN`.
 Use `CHOKIDAR_USEPOLLING=1` if the machine's watcher limit is exhausted.
 
 The selected module initializes only its own API. Direct navigation to
@@ -80,11 +79,10 @@ archived. No platform writes or deployment are authorized.
 ## Hosted release boundary
 
 The existing `.mainsequence/workflows/crm-site.yaml` retains the one site identity.
-A future approved release supplies `VITE_CRM_FASTAPI_RELEASE_UID` and
-`VITE_BASE_FASTAPI_RELEASE_UID` for the intended Environment, alongside the
-platform's trusted parent origin. Without a Base binding, hosted builds expose
-CRM only. All modules share one frontend artifact/tag, such as `v1.0.0-erp-ui`;
-backends retain module-specific workflows, models and migration histories.
+The site uses `VITE_ERP_FASTAPI_RELEASE_UID` for the shared API in the intended
+Environment. Modules retain their models and migration histories and ship
+through the common ERP API release. The frontend artifact uses its existing
+`-erp-ui` tag.
 
 Prepare the backend binding and validate the shared site declaration before
 requesting platform approval. Local checks do not authorize a triggering push,

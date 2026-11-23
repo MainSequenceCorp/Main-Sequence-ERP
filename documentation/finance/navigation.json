@@ -17,6 +17,12 @@
       "label": "Payments",
       "kind": "feature",
       "applicationRoute": "/finance/payments"
+    },
+    {
+      "id": "bank-reconciliation",
+      "label": "Banking connector",
+      "kind": "feature",
+      "applicationRoute": "/connectors/banking"
     }
   ]
 }

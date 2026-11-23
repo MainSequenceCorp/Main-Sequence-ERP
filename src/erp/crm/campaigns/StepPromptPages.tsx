@@ -92,7 +92,7 @@ export function StepPromptForm({ api, record, onSaved, onCancel }: { api: CrmApi
       {(mode === "new" || record) && <Field description="Fixed Markdown instructions for the person or agent working the step. Nothing is executed or sent." disabled={pending} label="Markdown content" required><Textarea onChange={event => setContent(event.target.value)} required rows={12} value={content} /></Field>}
     </ApplicationCard>
     <ApplicationCard header={<h2>Contract</h2>}>
-      <p className="campaign-muted">Inputs are the named values the step binds from campaign, Contact, participant or previous results. Result fields are the business outputs a completion must supply. Variants of one step must declare the same contract.</p>
+      <p className="campaign-muted">Inputs are the named values the step binds from the sequence, Contact, participant or previous results. Result fields are the business outputs a completion must supply. Variants of one step must declare the same contract.</p>
       <ValueFieldsEditor disabled={pending} fields={inputs} label="Inputs" onChange={setInputs} />
       <ValueFieldsEditor disabled={pending} fields={results} label="Result fields" onChange={setResults} />
     </ApplicationCard>
@@ -112,7 +112,7 @@ export function StepPromptsRoute({ api, bootstrap, navigate, parts }: Props & { 
     { id: "results", header: "Result fields", importance: "secondary", renderCell: item => item.result_fields.map(field => field.key).join(", ") || "—" },
     { id: "updated", header: "Updated", importance: "tertiary", renderCell: item => formatDate(item.updated_at) },
   ]), [api]);
-  if (parts[2] === "new") return <ApplicationPage maxWidth="wide"><ApplicationPageHeader eyebrow="Campaigns" title="New step prompt" description="An Agent Prompt with declared inputs and result fields, reusable across campaign steps." /><ApplicationPageStack>
+  if (parts[2] === "new") return <ApplicationPage maxWidth="wide"><ApplicationPageHeader eyebrow="Outreach Sequences" title="New step prompt" description="An Agent Prompt with declared inputs and result fields, reusable across outreach sequence steps." /><ApplicationPageStack>
     {canCreate ? <StepPromptForm api={api} onCancel={() => navigate(pagePath.prompts)} onSaved={item => navigate(`${pagePath.prompts}/${item.uid}`)} record={null} /> : <p role="alert">You do not have permission to create step prompts.</p>}
   </ApplicationPageStack></ApplicationPage>;
   if (parts[2]) return <StepPromptDetail api={api} bootstrap={bootstrap} navigate={navigate} uid={parts[2]} />;
@@ -133,7 +133,7 @@ function StepPromptDetail({ api, bootstrap, navigate, uid }: Props & { uid: stri
     return () => controller.abort();
   }, [api, uid, refresh]);
   const canEdit = bootstrap.capabilities.includes("crm.edit") && item && !item.archived_at;
-  const summary = item ? <EntitySummary summary={{ entity: { id: item.uid, type: "campaign-prompt", title: item.name }, badges: item.archived_at ? [{ key: "archived", label: "Archived", tone: "warning" }] : [], inline_fields: [{ key: "description", label: "Description", value: item.description ?? "—" }, { key: "version", label: "Version", value: item.version }, { key: "updated", label: "Updated", value: formatDate(item.updated_at) }], highlight_fields: [], stats: [] }} /> : null;
+  const summary = item ? <EntitySummary summary={{ entity: { id: item.uid, type: "outreach-sequence-prompt", title: item.name }, badges: item.archived_at ? [{ key: "archived", label: "Archived", tone: "warning" }] : [], inline_fields: [{ key: "description", label: "Description", value: item.description ?? "—" }, { key: "version", label: "Version", value: item.version }, { key: "updated", label: "Updated", value: formatDate(item.updated_at) }], highlight_fields: [], stats: [] }} /> : null;
   return <ApplicationPage maxWidth="wide"><ApplicationPageStack><ResourceDetailShell activeTabId={tab} breadcrumbs={[{ id: "prompts", label: "Step prompts", onSelect: () => navigate(pagePath.prompts) }, ...(item ? [{ id: uid, label: item.name }] : [])]} error={error} loading={loading} onTabChange={setTab} summary={summary}
     tabs={[{ id: "prompt", label: "Prompt" }, { id: "contract", label: "Contract" }, ...(canEdit ? [{ id: "edit", label: "Edit" }] : [])]}
     headerActions={<div className="campaign-actions"><Button onClick={() => setRefresh(value => value + 1)}>Read saved version</Button>{canEdit && tab !== "edit" ? <Button onClick={() => setTab("edit")} variant="primary">Edit step prompt</Button> : null}</div>}>

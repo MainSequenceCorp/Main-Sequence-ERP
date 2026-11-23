@@ -5,33 +5,62 @@ For source ownership, implementation skills and validation commands, see
 under `docs/crm/`; backend contracts and delivery evidence live in the sibling CRM
 API repository's MkDocs documentation.
 
-## Run locally from VS Code
+## Run locally
 
-Open this folder in VS Code, select the sole **CRM local: Vite + API + Tau**
-launch entry, and press F5. It starts the sibling FastAPI project on
+In the Codex project toolbar, choose **Launch ERP locally**. In VS Code, select
+**ERP local: Vite + API + Tau** and press F5. Both use the same launcher. It starts the shared ERP API on
 `127.0.0.1:38641`, Tau local mode on `127.0.0.1:38642`, the user guide on
 `127.0.0.1:38643`, and Vite on `127.0.0.1:38644`. Vite forwards `/api/` and
 `/extensions/` to FastAPI, `/tau/` to Tau, and `/docs/` to the guide server.
+The launcher reuses the configured MetaTables local runtime or starts it on
+`127.0.0.1:38645`. It requires ready SQLite and the configured DataSource UID
+before starting the ERP API.
+
+The launcher reads `config/erp/local-checkouts.json` for synthetic deployment
+identities and the sibling connector checkouts. It starts BankingConnectors on
+`127.0.0.1:38793` and GoogleConnector on `127.0.0.1:38801`. Once their local
+sites and ERP are ready, it registers each site through ERP's scoped catalog
+endpoints. Use **Settings → Connectors → Review** to approve a new local site.
+Set
+`ERP_LOCAL_BANKING_PORT` or `ERP_LOCAL_GOOGLE_CONNECTOR_PORT` to move a
+connector listener. The launcher stores local peer keys under `.local/erp/`
+and keeps the previous keys for the same scope on restart.
+
+Choose the company for each new bank account in **Settings → Connectors →
+Banking → Configure**. Banking lists active operating companies from Business
+Directory. For Google provider access, provision the
+approved local OAuth client for the generated installation and its registered
+loopback callback, then restart. Without a client, GoogleConnector serves its
+manifest and reports setup required for provider access. Enable the desired
+bindings in **Settings → Connectors**.
 The launcher checks that these ports are free, refreshes the saved Main Sequence
 sign-in with the API repository's SDK, and gives the API, Tau, and Vite platform
 proxy the same user session. A failed or slow bootstrap and platform-proxy probes
 report warnings without stopping the local CRM services. The frontend URL is
 printed before the bootstrap probe completes. A bootstrap failure is not reported
-as a ready stack. Stopping the launch stops all four processes; failed startup
-prerequisites and actual child-process crashes still stop the launch.
+as a ready stack. Stop the launch with Ctrl+C in the Codex terminal or the VS
+Code debugger's Stop control. The launcher stops the processes it started.
 
 Open `http://127.0.0.1:38644/contacts` directly for local development. This
 top-level Vite page calls `/api/crm/v1/` through the same-origin proxy. It does
 not need a FastAPI release UID or a browser token. The launcher runs
-`api.erp.crm.local:app`, which checks the local Main Sequence sign-in and supplies
-the server-verified identity. Sign in through the SDK CLI in the sibling API
-repository before launching the CRM. Tau uses Sentinel's local provider/model
+`api.erp.local:create_app`, which checks the pinned SQLite DataSource and
+supplies the server-verified identity. Configure the local policy as described
+in the API repository's `engineering/architecture/user-preferences-operations.md`
+and sign in through its SDK CLI. Set `ERP_USER_PREFERENCES_DATA_SOURCE_UID`
+and `ERP_USER_PREFERENCES_PROVISIONED_MODULES` in the launch environment or in
+the ignored `.local/erp/dev-stack.env`. For a dedicated ERP test database, set
+`METATABLES_LOCAL_STORAGE_DIR` and `ERP_LOCAL_METATABLES_CONFIGURATION` to the
+absolute paths to its directory and MetaTables configuration file. Initialize
+and provision that runtime before launching.
+
+Set `TAU_LOCAL_PROVIDER` and `TAU_LOCAL_MODEL` in the same launch settings to
+use a different signed-in model provider. Tau defaults to Sentinel's provider/model
 selection, `deemachine-ollama` and `qwen3.8:27b`, with its CRM tool exclusions.
-Like Sentinel, the launcher sets Tau's `SSL_CERT_FILE` to the trusted
+For that provider, the launcher sets Tau's `SSL_CERT_FILE` to the trusted
 `~/.config/deepmachine/ca-bundle.pem` so model requests verify the provider's
 certificate. It fails at startup if that file is missing or unreadable. Set
-`CRM_LOCAL_TAU_CA_BUNDLE` to another trusted PEM bundle path if your local
-certificate is stored elsewhere; restart the full stack after changing it.
+`CRM_LOCAL_TAU_CA_BUNDLE` to use another trusted PEM bundle path for your provider.
 The API loads optional module activation from its persisted `config/crm.yaml`;
 both Solution Selling and Google Workspace are active there.
 `/tau/health` and `/tau/ready` on Vite expose its local health checks. The
@@ -52,12 +81,11 @@ terminal for failures that cannot return a response.
 To start the same stack from a terminal, run:
 
 ```bash
-cd /Users/jose/mainsequence-dev/main-sequence-workbench/projects/main-sequence-crm-5f1b0619-9997-449c-b986-36990ae49e14
 ~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node scripts/erp/crm/dev-stack.mjs
 ```
 
-Set `CRM_LOCAL_API_PORT`, `CRM_LOCAL_TAU_PORT`, `CRM_LOCAL_GUIDE_PORT`, or
-`CRM_LOCAL_SITE_PORT` only if you also need to move a dedicated port. The
+Set `ERP_LOCAL_API_PORT`, `CRM_LOCAL_TAU_PORT`, `CRM_LOCAL_GUIDE_PORT`,
+`CRM_LOCAL_SITE_PORT`, or `ERP_LOCAL_METATABLES_PORT` to move a dedicated port. The
 launcher passes the matching origins to Vite. The browser never receives the
 Main Sequence token. The launcher obtains a fresh SDK access token before
 starting, and the local Vite proxy renews it when it nears expiry. This uses
@@ -83,7 +111,7 @@ automatic redeployment policy currently deploys every branch push.
 The production frontend is embedded in Command Center and uses its delegated
 FastAPI transport. For a local iframe protocol test, set
 `VITE_COMMAND_CENTER_PARENT_ORIGIN=http://127.0.0.1:38644` and a local test
-value for `VITE_CRM_FASTAPI_RELEASE_UID` in `.env.local`, then open
+value for `VITE_ERP_FASTAPI_RELEASE_UID` in `.env.local`, then open
 `http://127.0.0.1:38644/test-harness.html`. That harness only tests the embed
 protocol; normal local development uses the direct Vite page above.
 
@@ -97,8 +125,9 @@ its own `crm-api.yaml`, with both runtimes gated on the migration step.
 
 ## CRM application icon
 
-The approved people-and-relationships icon is used by the application navigation,
-browser favicon, Apple touch icon, web manifest, and user guide. The source is
+The ERP sidebar uses a themed contact-card outline for CRM. The approved
+people-and-relationships icon is used by the browser favicon, Apple touch icon,
+web manifest, and user guide. The source is
 `assets/erp/crm/public/crm-people-icon-512.png`: a transparent, single-frame 512×512 PNG under
 512 KiB.
 
@@ -108,13 +137,13 @@ Center renders it in the current theme color. The fallback is `app-window`.
 The workflow-managed entry is enabled for the explicitly listed user; it is not
 organization-wide. Its deployed icon comes from the exact workflow commit.
 
-## CRM API binding
+## Shared ERP API binding
 
-The workflow names the CRM API instead of pinning its release UID:
+The workflow resolves the shared ERP API through the existing `crm` resource:
 
 ```yaml
 build_environment:
-  VITE_CRM_FASTAPI_RELEASE_UID:
+  VITE_ERP_FASTAPI_RELEASE_UID:
     resource_release:
       repository: MainSequenceCRMAPI
       key: crm
@@ -124,8 +153,8 @@ Main Sequence resolves that name to the API's release UID in this site's
 Environment at every build, and rebuilds the site when the API is re-created, so
 no UID has to be copied here after an API recreation; the sibling API's
 `scripts.bind_crm_frontend` would pin one again and is not needed for this file.
-A recreated API still has a new public URL, so re-register its Google callback
-URI. If the name matches no `crm` FastAPI release, or more than one, in the
+GoogleConnector owns the registered Google callback. If the name matches no
+`crm` FastAPI release, or more than one, in the
 Environment, the site build fails with `invalid_configuration` and the active
 version keeps serving. A valid binding does not prove browser startup, assistant
 authorization or a saved CRM write; verify those separately.

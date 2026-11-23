@@ -12,7 +12,7 @@ documentation. Start local development with the instructions in
 | Startup, transport and navigation | `src/app/App.tsx`, `src/erp/crm/api.ts`, `src/erp/crm/api-error.ts`, `src/erp/crm/navigation.tsx`, `src/erp/crm/routes.ts` |
 | Resource views and forms | `src/erp/crm/Resources.tsx`, `src/erp/crm/records/`, `src/erp/crm/models.ts` |
 | Fixed Markdown Prompts | `src/erp/crm/prompts/` (lazy-loaded Markdown-only editor) |
-| Campaigns designer, step prompts, participants | `src/erp/crm/campaigns/` (lazy-loaded; SVG canvas plus keyboard outline, no graph dependency) |
+| Outreach Sequences designer, step prompts, participants | `src/erp/crm/campaigns/` (lazy-loaded; SVG canvas plus keyboard outline, no graph dependency) |
 | Pipeline, merge and transfers | `src/erp/crm/Pages.tsx`, `src/erp/crm/TransferPages.tsx` |
 | Assistant | `src/erp/crm/assistant/Assistant.tsx`, `src/erp/crm/assistant/assistant-config.ts` |
 | End-user guide | `docs/crm/`, `documentation/crm/navigation.json` |
@@ -122,7 +122,8 @@ The combined build must contain `dist/index.html` and `dist/docs/index.html`.
 Shell, layout, accessibility and runtime changes also need the relevant browser
 checks from the project verification skill. A build or mocked transport test
 does not establish deployed API authorization, persistence or agent behavior.
-Run the API repository's local-agent pre-push gate before pushing API changes.
+Run the API repository's local contract tests and strict documentation checks
+before pushing API changes.
 
 Bootstrap failure is a diagnostic result, not a launcher lifecycle exception.
 `scripts/erp/crm/bootstrap-probe.mjs` returns a non-ready result for HTTP errors,
@@ -180,8 +181,8 @@ Command Center session. External browser requests are blocked.
 Keep maintainer material here and task-focused help in the served `docs/crm/` tree.
 Retained Atomic licensing material is under `engineering/legal/`.
 
-The Campaigns browser suite is `node tests/erp/crm/browser/campaigns.browser.mjs`, using the same
-isolated loopback fixture approach. It creates a campaign, adds two steps with
+The Outreach Sequences browser suite is `node tests/erp/crm/browser/campaigns.browser.mjs`, using the same
+isolated loopback fixture approach. It creates a sequence, adds two steps with
 the keyboard outline, connects outcomes, validates, saves against the expected
 version, enrolls a contact, creates the next task, prepares the briefing,
 submits an outcome and checks the SDK layout matrix. The designer's canvas is

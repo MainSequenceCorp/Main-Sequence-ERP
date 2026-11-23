@@ -1,4 +1,4 @@
-import type { Bootstrap } from "../models";
+import type { AssistantMetadata } from "./contracts";
 
 export interface PlatformAssistantConfiguration {
   mode: "platform";
@@ -16,7 +16,7 @@ export type AssistantConfiguration = PlatformAssistantConfiguration | LocalAssis
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Bootstrap is the only source of assistant availability and its platform identifiers. */
-export function assistantConfiguration(bootstrap: Bootstrap): AssistantConfiguration | null {
+export function assistantConfiguration(bootstrap: { assistant?: AssistantMetadata }): AssistantConfiguration | null {
   const value = bootstrap.assistant;
   if (!value?.enabled || !value.display_name?.trim()) return null;
   if (value.runtime?.mode === "local" && value.runtime.base_path === "/tau" && value.agent_uid === null && value.environment_uid === null) {

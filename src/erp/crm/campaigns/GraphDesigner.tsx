@@ -142,7 +142,7 @@ export function GraphDesigner({ api, bootstrap, campaign, onSaved, onReload }: {
       setNewUids(new Set()); setPreview(null); setBaseVersion(saved.version); setGraph(withLayout(graphOf(saved)));
       onSaved(saved);
     } catch (cause) {
-      if (cause instanceof CrmApiError && cause.status === 409) { setConflict(true); setError("The campaign changed since you loaded it. Read the saved version, then keep or discard your draft."); }
+      if (cause instanceof CrmApiError && cause.status === 409) { setConflict(true); setError("The outreach sequence changed since you loaded it. Read the saved version, then keep or discard your draft."); }
       else setError(cause instanceof Error ? cause.message : "The graph could not be saved. Read the saved version before trying again; your draft is kept.");
     } finally { setPending(null); }
   }
@@ -205,7 +205,7 @@ export function GraphDesigner({ api, bootstrap, campaign, onSaved, onReload }: {
 
     <div className="campaign-designer__layout">
       <div className="campaign-stack">
-        <div className="campaign-canvas" aria-label="Campaign graph canvas">
+        <div className="campaign-canvas" aria-label="Outreach sequence graph canvas">
           <svg height={height} onPointerMove={onPointerMove} onPointerUp={() => setDragging(null)} ref={svgRef} role="img" aria-label={`${active.length} steps`} width={width}>
             <defs><marker id="campaign-arrow" markerHeight="7" markerWidth="8" orient="auto" refX="8" refY="3.5"><path d="M0,0 L8,3.5 L0,7 Z" fill="var(--muted-foreground)" /></marker></defs>
             {graph.transitions.filter(transition => positions.has(transition.from_step_uid) && (transition.to_step_uid === null || positions.has(transition.to_step_uid))).map(transition => {

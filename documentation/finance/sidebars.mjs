@@ -15,6 +15,11 @@ const sidebars = {
       "type": "doc",
       "id": "payments/index",
       "label": "Payments"
+    },
+    {
+      "type": "doc",
+      "id": "bank-reconciliation/index",
+      "label": "Banking connector"
     }
   ]
 };

@@ -8,7 +8,7 @@ slug: /marketing/
 
 # Marketing
 
-Marketing separates mailing preparation and results from CRM Campaign workflows.
+Marketing handles mailing preparation and results. CRM manages Outreach Sequences.
 This release uses **local capture mode**: messages stay inside the application.
 No email is sent, and engagement events are explicitly simulated.
 
@@ -19,8 +19,8 @@ an explicit audience and capture the resulting messages in bounded batches. Revi
 suppressed recipients and simulated engagement. A simulated reply can link to an
 existing CRM follow-up for the same person.
 
-CRM continues to own Contacts, Tasks and Campaign graphs. Marketing does not run
-those graphs, create duplicate task records or import CRM email conversations.
+CRM owns Contacts, Tasks and Outreach Sequences. Marketing links to existing
+follow-up work for the same person.
 
 ## Choose a feature
 

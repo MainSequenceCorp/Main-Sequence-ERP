@@ -25,7 +25,7 @@ Gmail link still requires access to that mailbox.
 1. Open the Lead and choose **Email conversations → Add email conversation**.
 2. Check the Lead and Contact. Choose optional Company, Deal or an existing email
    Interaction with matching context.
-3. Connect your Gmail account in **Google Workspace → Gmail** if needed. Search
+3. Open the Google Workspace configuration from **Settings → Connectors** if you need to connect your account. Search
    with a narrow query and a date range of at most 90 days.
 4. Choose a conversation to review. Search dates apply to finding the message;
    the reviewed conversation may contain older history. Inspect the dated messages

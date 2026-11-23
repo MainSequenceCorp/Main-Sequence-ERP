@@ -1,0 +1,50 @@
+.erp-site-dialog {
+  box-sizing: border-box;
+  width: min(66rem, 96vw);
+  max-height: 94dvh;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: .75rem;
+  background: var(--background);
+  color: var(--foreground);
+}
+.erp-site-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.erp-site-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.erp-connector-frame {
+  display: block;
+  width: 100%;
+  min-height: 65vh;
+  border: 0;
+}
+
+.erp-connector-frame[hidden] { display: none; }
+
+.erp-connector-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.erp-connector-switch-track {
+  display: inline-flex;
+  align-items: center;
+  width: 1.75rem;
+  height: 1rem;
+  padding: .125rem;
+  border-radius: 1rem;
+  background: var(--muted-foreground);
+}
+
+.erp-connector-switch-track::before {
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  background: var(--background);
+  content: "";
+}
+
+[role="switch"][aria-checked="true"] .erp-connector-switch-track {
+  justify-content: flex-end;
+  background: var(--primary);
+}

@@ -18,9 +18,8 @@ viewports and both themes, stale reload, original-UUID uncertain-creation recove
 retain shared navigation on desktop/mobile/light/dark. Shared submenu/history/mobile,
 nine unit files, TypeScript, docs checks, theme audit and combined build pass.
 
-Local port 38741 through /api/purchasing; PURCHASING_LOCAL_API_ORIGIN controls the
-local proxy. VITE_PURCHASING_ENABLED and future approved VITE_PURCHASING_FASTAPI_RELEASE_UID
-control inclusion/transport. No platform deployment or tag/push is approved.
+Purchasing uses the shared ERP API. `VITE_PURCHASING_ENABLED=false` omits the
+module from the site. Hosted rollout remains pending approval and verification.
 The bounded release excludes partial receipts/bills, backorders and automatic credits.
 
 Reproduce with npm test, npm run docs:check, npm run build, SDK theme audit, the

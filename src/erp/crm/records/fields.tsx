@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, Field, useFieldControlProps } from "@dev-mainsequence/command-center-sdk/controls";
 import { ResourcePicker, type ResourcePickerOption } from "@dev-mainsequence/command-center-sdk/views";
-import { API_ROOT, EXTENSIONS_API_ROOT, type CrmApi } from "../api";
+import { API_ROOT, type CrmApi } from "../api";
+import { collectionPath as outreachSequenceCollectionPath } from "../campaigns/api";
 import { modulePath } from "./api";
 
-type ReferenceResource = "contacts" | "companies" | "deals" | "tasks" | "interactions" | "leads" | "prospecting-profiles" | "assessments" | "prompts" | "campaign-prompts";
+type ReferenceResource = "contacts" | "companies" | "deals" | "tasks" | "interactions" | "leads" | "prospecting-profiles" | "assessments" | "prompts" | "outreach-sequence-prompts";
 
 function referencePath(resource: ReferenceResource): string {
-  if (resource === "campaign-prompts") return `${EXTENSIONS_API_ROOT}/campaigns/prompts/`;
+  if (resource === "outreach-sequence-prompts") return outreachSequenceCollectionPath("prompts");
   return resource === "prospecting-profiles" || resource === "assessments" || resource === "interactions" || resource === "leads"
     ? modulePath(resource)
     : `${API_ROOT}/${resource}/`;

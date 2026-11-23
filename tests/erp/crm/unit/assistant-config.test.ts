@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assistantConfiguration } from "../../../../src/erp/crm/assistant/assistant-config.ts";
+import { assistantConfiguration } from "../../../../src/app/assistant/assistant-config.ts";
 import type { Bootstrap } from "../../../../src/erp/crm/models.ts";
 
 const agent_uid = "11111111-1111-4111-8111-111111111111";

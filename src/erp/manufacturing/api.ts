@@ -1,4 +1,5 @@
-import { createHttpResourceAdapter,defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { createStaticCollectionAdapter } from "../collections";
 import type { ResourceHttpRequest } from "@dev-mainsequence/command-center-sdk/resource";
 export const ROOT="/api/manufacturing/v1";
 export interface ProductSnapshot {item_uid:string;item_name:string;unit_name:string;quantity?:string;stock_item_uid?:string;}
@@ -24,7 +25,7 @@ export class ManufacturingApi {
   }
   definition(info: ResourceInfo) {
     const path=`${ROOT}/${info.key}/`;
-    const adapter=createHttpResourceAdapter<ManufacturingRecord,string,ResourceListResult<ManufacturingRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
+    const adapter=createStaticCollectionAdapter<ManufacturingRecord,string,ResourceListResult<ManufacturingRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
     return defineResourceApplication({ id: info.key,label: info.label,itemLabel: "record",getId: (item: ManufacturingRecord) => item.uid,adapter,columns: [{ id: "name",header: "Name",importance: "primary",getValue: (item: ManufacturingRecord) => item.name }],activation: { resolve: (item: ManufacturingRecord) => ({ resource: info.key,uid: item.uid }) } });
   }
 }

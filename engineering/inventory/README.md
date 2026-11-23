@@ -15,9 +15,8 @@ Existing submenu/history/mobile checks, nine frontend unit files, TypeScript, do
 validation, theme audit and combined Vite/Docusaurus build pass.
 
 Backend acceptance: six tests pass on actual Local SQLite; full ERP regression
-536 tests passed. No platform migration, push, tag or deployment. Purchasing is next in the authorized local sequence. Runtime is loopback 38731; frontend config uses
-VITE_INVENTORY_ENABLED, future VITE_INVENTORY_FASTAPI_RELEASE_UID and local proxy
-INVENTORY_LOCAL_API_ORIGIN. Hosted integration remains unapproved/unverified.
+536 tests passed. No platform migration, push, tag or deployment. Purchasing is next in the authorized local sequence. Inventory uses the shared ERP API. `VITE_INVENTORY_ENABLED=false` omits the
+module from the site. Hosted rollout remains pending approval and verification.
 
 Reproduce with npm run docs:check, npm test, npm run build and the SDK theme audit.
 Run tests/erp/inventory/browser/startup.browser.mjs and both tests/application suites

@@ -16,7 +16,7 @@ try {
   const readinessGate=new Promise(resolve=>{releaseReadiness=resolve;});
   await page.route('**/api/base/v1/ready/',async route=>{await readinessGate;await route.continue();});
   await page.goto(`${origin}/directory/parties`);
-  await page.getByText('Opening Business Directory',{exact:true}).waitFor();
+  await page.getByText('Opening ERP',{exact:true}).waitFor();
   await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'startup'});
   releaseReadiness();
   await page.getByRole('button',{name:'New record',exact:true}).waitFor();

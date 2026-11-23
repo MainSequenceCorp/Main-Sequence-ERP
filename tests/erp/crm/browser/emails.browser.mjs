@@ -30,8 +30,20 @@ async function fixture(route) {
  if(!url.pathname.startsWith('/api/')&&!url.pathname.startsWith('/extensions/')) return route.continue();
  calls.push({path:url.pathname,method,body,query:Object.fromEntries(url.searchParams)});
  const send=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
+ if(url.pathname==='/api/erp/v1/bootstrap/') return send({
+  organization_environment_uid:'fixture',can_manage:true,policy_version:1,
+  preferences:{hidden_module_keys:[],version:0},
+  modules:[
+   {key:'base',title:'Business Directory',provisioned:true,active:true,can_access:true,prerequisites:[]},
+   {key:'crm',title:'CRM',provisioned:true,active:true,can_access:true,prerequisites:['base']},
+  ],
+ });
+ if(url.pathname==='/api/erp/v1/integrations/') return send({can_manage:true,policy_version:1,integrations:[{
+  key:'crm.google-gmail',title:'Gmail',module_key:'crm',capability:'gmail.mail',
+  provisioned:true,active:true,can_access:true,connector_release_uid:null,
+ }]});
  if(url.pathname.endsWith('/readiness/')) return send({status:'ready',checks:[]});
- if(url.pathname.endsWith('/bootstrap/')) return send({application_version:'fixture',current_user:{uid:actor,display_name:'Fixture owner',selectable:true},capabilities:['crm.read','crm.create','crm.edit','crm.transfer.import'],settings:{configuration_version:1,default_currency:'EUR',timezone:'UTC',company_sectors:[],contact_statuses:[],deal_categories:[],task_types:[]},default_pipeline_uid:actor,limits:{list_page_max:100},modules:{solution_selling:true,google_workspace:true,campaigns:false},readiness:{status:'ready',checks:[]},assistant:{enabled:false,runtime:null,agent_uid:null,environment_uid:null,display_name:null}});
+ if(url.pathname.endsWith('/bootstrap/')) return send({application_version:'fixture',current_user:{uid:actor,display_name:'Fixture owner',selectable:true},capabilities:['crm.read','crm.create','crm.edit','crm.transfer.import'],settings:{configuration_version:1,default_currency:'EUR',timezone:'UTC',company_sectors:[],contact_statuses:[],deal_categories:[],task_types:[]},default_pipeline_uid:actor,limits:{list_page_max:100},modules:{solution_selling:true,outreach_sequences:false},readiness:{status:'ready',checks:[]},assistant:{enabled:false,runtime:null,agent_uid:null,environment_uid:null,display_name:null}});
  const base='/api/crm/v1/email-messages/';
  if(url.pathname===base+'discovery/') return send({contract:'command-center.resource_discovery@v1',resource:{id:'email-messages',label:'Emails',item_label:'Email',identity:{fields:['uid']}},list:{controls:{search:{placeholder:'Search email subject, people and body',fields:['subject','body_text']},filters:[],ordering:['sent_at','subject']},columns:[['subject','Email','text','primary'],['sender','From','json','secondary'],['sent_at','Sent','datetime','secondary'],['source','Source','text','tertiary']].map(([id,header,data_type,importance])=>({id:id.replaceAll("_","-"),header,data_type,importance,value_path:id,default_visible:true,hideable:id!=='subject'}))},bulk_actions:[]});
  if(url.pathname===base&&method==='GET') {

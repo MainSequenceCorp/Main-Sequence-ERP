@@ -17,11 +17,8 @@ No new Agent/MCP capability is part of this module.
 
 Sales has its own submenu in the existing ERP left navigation. Quotations and
 orders share one resource destination, with search/status filtering and a
-commercial editor. The root uses separate Sales readiness/transport, local proxy
-`/api/sales` → 38671, and approved hosted binding
-`VITE_SALES_FASTAPI_RELEASE_UID`. An unbound hosted build omits Sales navigation;
-`VITE_SALES_ENABLED=false` hides it. Hosted access uses the existing trusted-host
-iframe transport with mutation retries disabled. There is one ERP artifact.
+commercial editor. Sales uses its own readiness and capability checks through
+the shared ERP API. `VITE_SALES_ENABLED=false` omits the module from the site.
 
 The editor uses Command Center resource list/detail/summary, field controls,
 reference pickers and confirmation dialogs. Dirty navigation asks for discard.

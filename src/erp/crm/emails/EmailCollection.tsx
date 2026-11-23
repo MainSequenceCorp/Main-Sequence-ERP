@@ -12,7 +12,7 @@ export function EmailCollection({ api, navigate, filters, embedded = false, acti
     { id: "subject", header: "Email", importance: "primary", sortableKey: "subject", getValue: item => item.subject || "(No subject)" },
     { id: "sender", header: "From", importance: "secondary", renderCell: item => addressLabel(item.sender) },
     { id: "sent-at", header: "Sent", importance: "secondary", sortableKey: "sent_at", renderCell: item => stamp(item.sent_at) },
-    { id: "source", header: "Source", importance: "tertiary", getValue: item => item.source === "gmail" ? "Gmail" : "Manually recorded" },
+    { id: "source", header: "Source", importance: "tertiary", getValue: item => item.source === "manual" ? "Manually recorded" : item.source },
   ], "Email"), [api]);
   return <ResourceListPage definition={definition} embedded={embedded} filters={filters} searchable refreshable
     pageSize={25} tablePresentation="auto" primaryActions={actions} emptyContent="No saved emails match this selection."

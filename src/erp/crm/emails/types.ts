@@ -2,7 +2,7 @@ import type { CrmRecord } from "../api";
 export interface Address { email: string; name?: string | null }
 export interface EmailSummary extends CrmRecord {
   uid: string; version: number; thread_uid: string; sender: Address; subject: string;
-  sent_at: string | null; source: "manual" | "gmail"; body_state: string;
+  sent_at: string | null; source: string; body_state: string;
   original_url: string | null; contact_uid: string; interaction_uid: string;
 }
 export interface EmailMessage extends EmailSummary {

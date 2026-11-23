@@ -1,4 +1,5 @@
-import { createHttpResourceAdapter,defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { createStaticCollectionAdapter } from "../collections";
 import type { ResourceHttpRequest } from "@dev-mainsequence/command-center-sdk/resource";
 export const ROOT="/api/catalog/v1";
 export interface CatalogRecord { uid: string; name: string; version: number; archived_at: string|null;[key: string]: unknown; }
@@ -21,7 +22,7 @@ export class CatalogApi {
   }
   definition(info: ResourceInfo) {
     const path=`${ROOT}/${info.key}/`;
-    const adapter=createHttpResourceAdapter<CatalogRecord,string,ResourceListResult<CatalogRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
+    const adapter=createStaticCollectionAdapter<CatalogRecord,string,ResourceListResult<CatalogRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
     return defineResourceApplication({ id: info.key,label: info.label,itemLabel: "record",getId: (item: CatalogRecord) => item.uid,adapter,columns: [{ id: "name",header: "Name",importance: "primary",getValue: (item: CatalogRecord) => item.name }],activation: { resolve: (item: CatalogRecord) => ({ resource: info.key,uid: item.uid }) } });
   }
 }

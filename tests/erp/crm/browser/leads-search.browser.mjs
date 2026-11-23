@@ -34,7 +34,7 @@ try {
     if (url.pathname === '/api/crm/v1/bootstrap/') return send({
       application_version: 'fixture', current_user: { uid: actor, display_name: 'Fixture owner', selectable: true }, capabilities: ['crm.read'],
       settings: { configuration_version: 1, default_currency: 'EUR', timezone: 'UTC', company_sectors: [], contact_statuses: [], deal_categories: [], task_types: [] },
-      default_pipeline_uid: actor, limits: { list_page_max: 100 }, modules: { solution_selling: true, google_workspace: false, campaigns: false },
+      default_pipeline_uid: actor, limits: { list_page_max: 100 }, modules: { solution_selling: true, outreach_sequences: false },
       readiness: { status: 'ready', checks: [] }, assistant: { enabled: false, runtime: null, agent_uid: null, environment_uid: null, display_name: null },
     });
     if (url.pathname === '/extensions/solution-selling/leads/') {

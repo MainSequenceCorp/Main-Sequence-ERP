@@ -1,16 +1,16 @@
 ---
 title: Step prompts
-description: Create Agent Prompts with declared inputs and result fields, or specialize an existing Agent Prompt for campaign steps.
+description: Create Agent Prompts with declared inputs and result fields, or specialize an existing Agent Prompt for sequence steps.
 audience: end-user
 pageType: feature
-slug: /campaigns/step-prompts/
+slug: /outreach-sequences/step-prompts/
 ---
 
 # Step prompts
 
 ## Open this page
 
-Select **Campaigns → Step prompts**. You need permission to create records to add one and to edit records to change one.
+Select **Outreach Sequences → Step prompts**. You need permission to create records to add one and to edit records to change one.
 
 ## What you can do
 
@@ -22,7 +22,7 @@ Select **New step prompt** and either write a new Markdown prompt or **specializ
 
 ## Understand what you see
 
-Editing the Markdown or the contract advances the shared prompt version, blocks open campaign tasks that were assigned this prompt until they are reconciled, and marks their A/B assignments as changed exposure. Archiving the prompt from the Prompts section has the same effect on open work; a participant's stored assignment is never switched to another variant.
+Editing the Markdown or the contract advances the shared prompt version, blocks open sequence tasks that were assigned this prompt until they are reconciled, and marks their A/B assignments as changed exposure. Archiving the prompt from the Prompts section has the same effect on open work; a participant's stored assignment is never switched to another variant.
 
 ## If something goes wrong
 

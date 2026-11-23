@@ -1,20 +1,20 @@
 ---
 title: Participants and tasks
-description: "Enroll contacts and work their campaign tasks: briefing, outcome, wait, block, report and reconcile."
+description: "Enroll contacts and work their sequence tasks: briefing, outcome, wait, block, report and reconcile."
 audience: end-user
 pageType: feature
-slug: /campaigns/participants/
+slug: /outreach-sequences/participants/
 ---
 
 # Participants and tasks
 
 ## Open this page
 
-Open a campaign and select **Participants**, then a participant row. You need permission to create records to enroll and to edit records to work tasks.
+Open an outreach sequence and select **Participants**, then a participant row. You need permission to create records to enroll and to edit records to work tasks.
 
 ## What you can do
 
-Enroll an existing Contact once per campaign; enrolling schedules the entry step and sends nothing. The participant page shows the current step, when it becomes eligible and every task created so far with its state: **open**, **waiting**, **blocked**, **completed** or **cancelled**.
+Enroll an existing Contact once per sequence; enrolling schedules the entry step and sends nothing. The participant page shows the current step, when it becomes eligible and every task created so far with its state: **open**, **waiting**, **blocked**, **completed** or **cancelled**.
 
 ## Common tasks
 
@@ -24,7 +24,7 @@ Enroll an existing Contact once per campaign; enrolling schedules the entry step
 
 ## Understand what you see
 
-If the step, prompt or campaign changed after you prepared the briefing, submitting an outcome saves the facts and marks the task **blocked** as a stale briefing instead of routing. Completing a campaign task from the Tasks page blocks it as *outcome required*; reopening a completed one blocks it as *task reopened*. **Reconcile** resolves blocked work: **reopen** refreshes the briefing, **resume** accepts the stored result against the current graph, and **cancel** archives the task and reroutes or finishes the participant.
+If the step, prompt or sequence changed after you prepared the briefing, submitting an outcome saves the facts and marks the task **blocked** as a stale briefing instead of routing. Completing an outreach sequence task from the Tasks page blocks it as *outcome required*; reopening a completed one blocks it as *task reopened*. **Reconcile** resolves blocked work: **reopen** refreshes the briefing, **resume** accepts the stored result against the current graph, and **cancel** archives the task and reroutes or finishes the participant.
 
 ## If something goes wrong
 

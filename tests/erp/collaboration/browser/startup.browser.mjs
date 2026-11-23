@@ -9,7 +9,7 @@ try {
   const held=new Promise(resolve=>{finish=resolve;});
   await page.route('**/api/collaboration/v1/ready/',async route=>{await held;await route.continue();});
   await page.goto('http://127.0.0.1:5175/collaboration/shared');
-  await page.getByText('Opening Collaboration',{exact:true}).waitFor();
+  await page.getByText('Opening ERP',{exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'CRM',exact:true}).count(),0,'First startup must not expose shell prematurely');
   finish();
   await page.getByRole('heading',{name:'Shared discussions',exact:true}).waitFor();

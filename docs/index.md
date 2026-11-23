@@ -21,7 +21,7 @@ guide, so you can move between modules without returning here first.
 
 | Module | Use it for |
 | --- | --- |
-| [CRM](crm/index.md) | Contacts, companies, opportunities, follow-ups, conversations and campaigns. |
+| [CRM](crm/index.md) | Contacts, companies, opportunities, follow-ups, conversations and Outreach Sequences. |
 | [Business Directory](base/index.md) | Shared people, organizations, affiliations, addresses and your personal preferences. |
 | [Catalog](catalog/index.md) | Products, services, product categories, measurement units and quantity conversion. |
 | [Sales](sales/index.md) | Customer quotations, commercial terms, order confirmation and cancellation. |

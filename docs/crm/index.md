@@ -44,7 +44,7 @@ Choose a feature from the guide navigation. The labels and order follow the CRM 
 | [Prompts](prompts/index.md) | Save, edit, read, and copy fixed Markdown instructions. |
 | [Assistant](assistant/index.md) | Ask questions in a right rail or full conversation page when your deployment enables the assistant. |
 | [Solution Selling](solution-selling/index.md) | Pursue selected Contacts, prepare outreach, and maintain opportunity assessments when the optional section is enabled. |
-| [Campaigns](campaigns/index.md) | Organize campaign steps, participants and tasks when available. |
+| [Outreach Sequences](outreach-sequences/index.md) | Plan follow-up steps, enroll Contacts and complete their sequence Tasks. |
 | [Google Workspace](google-workspace/index.md) | Connect your Google account and review Contacts, Gmail correspondents, and Calendar events before importing. |
 | [Data transfer](data-transfer/index.md) | Bring in a supported CSV or JSON export and track its progress. This appears only where imports or exports are allowed. |
 | [Settings](settings/index.md) | Set CRM currency and timezone defaults. This appears only for people allowed to configure the CRM. |
@@ -81,10 +81,8 @@ allows them. If a record is missing, clear the current search and refresh the li
 administrator for help with access; an unsaved record cannot be recovered from the CRM.
 **Solution Selling** appears only when your deployment includes it. Its records remain separate
 from core CRM Contacts, Companies, Deals, Tasks, and Interactions.
-**Google Workspace** appears only when the extension is enabled and you have import access. The
-[setup guide](google-workspace/set-up-google-access.md) explains the Google Cloud app and CRM
-configuration needed before anyone can connect an account.
-**Assistant** appears only when the CRM API supplies an enabled assistant. Local development
+Open **Settings → Connectors → Google Workspace → Configure** to submit selected records. Review them in **CRM → Submitted records**. The [access guide](google-workspace/set-up-google-access.md) explains how to open the connector.
+The shared **Assistant** launcher appears when ERP bootstrap supplies an available assistant. Local development
 uses the local Tau runtime; a deployed Agent uses its Organization Environment. Its answers may
 be inaccurate; verify important information before acting.
 

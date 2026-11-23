@@ -1,3 +1,4 @@
+import type { AssistantMetadata } from "../../app/assistant/contracts";
 import type { CrmRecord } from "./api";
 
 export type Capability = "crm.read" | "crm.create" | "crm.edit" | "crm.archive" | "crm.merge" | "crm.transfer.import" | "crm.transfer.export" | "crm.configure";
@@ -18,12 +19,9 @@ export interface Bootstrap {
   settings: Settings;
   default_pipeline_uid: string;
   limits: { list_page_max: number; bulk_explicit_max: number; upload_bytes_max: number; transfer_rows_max: number };
-  modules?: { solution_selling: boolean; google_workspace?: boolean; campaigns?: boolean };
+  modules?: { solution_selling: boolean; outreach_sequences?: boolean };
   readiness: Readiness;
-  assistant:
-    | { enabled: false; runtime: null; agent_uid: null; environment_uid: null; display_name: string | null }
-    | { enabled: true; runtime: { mode: "local"; base_path: "/tau" }; agent_uid: null; environment_uid: null; display_name: string }
-    | { enabled: true; runtime: { mode: "platform" }; agent_uid: string; environment_uid: string; display_name: string };
+  assistant: AssistantMetadata;
 }
 export interface Readiness { status: "ready" | "not_ready"; schema_version: string; application_version: string; checks: { id: string; status: "ready" | "failed" | "pending"; message: string }[] }
 export interface Contact extends CrmRecord {

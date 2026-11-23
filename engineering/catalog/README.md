@@ -22,13 +22,9 @@ Reference/configuration operations require the Catalog configuration capability;
 ordinary item editing requires write capability. API metadata controls the
 available UI actions; backend authorization remains authoritative.
 
-The root composes Catalog's independent transport/readiness. Local Vite on 5175
-proxies `/api/catalog` to 38661. Catalog needs no CRM/Base API call to initialize.
-Hosted inclusion requires the exact same-Environment
-`VITE_CATALOG_FASTAPI_RELEASE_UID`; `VITE_CATALOG_ENABLED=false` hides it. There is
-no invented release binding or hosted fallback. Identity failure clears all
-module sessions. First startup is gated; subsequent module loading stays inside
-the established shell. The existing ERP static-site identity remains unchanged.
+Catalog has module-specific readiness and capability checks on the shared ERP
+transport. `VITE_CATALOG_ENABLED=false` can omit Catalog from the site. The ERP
+bootstrap supplies authoritative module availability and actor access.
 
 The editor uses SDK resource detail/summary, field controls, pickers and action
 confirmation dialogs. Unit definitions and item kind/units become immutable after

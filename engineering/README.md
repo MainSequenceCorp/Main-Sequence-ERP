@@ -15,21 +15,18 @@ explicit user approval after local evidence is ready. See the plan's
 
 The plan requires a separate ADR for each module, to be written before its
 development starts. Each ADR will focus on backend API extensions and contracts
-for the companion frontend. New Agent and MCP work is deferred.
+for the companion frontend. The [ERP MCP implementation plan](architecture/erp-mcp-plan.md)
+tracks the separate assistant expansion, with phased delivery and module-owned
+tools and skills.
 
 The [OpenERP base foundations analysis](architecture/openerp-base-foundations-analysis.md)
 maps shared business data and runtime capabilities to their proposed owners and
 future introduction points, starting with ERP Base, which includes Parties.
 
-The plan's [required module deployment guideline](architecture/erp-expansion-plan.md#required-module-deployment-guideline)
-sets one backend workflow per module, module-specific API tags and matching
-migration-job policies. The frontend uses one shared ERP static-site workflow,
-artifact and UI tag, with affected-module tests. Shared dependencies and actual
-build boundaries determine which consumers also need a release. The existing
-workflows now define tag filters locally. Affected-module CI tag selection and
-the approved platform rollout remain pending.
-The [selective deployment analysis](architecture/module-selective-deployment-analysis.md)
-provides the supporting evidence and implementation checks.
+The [deployment guideline](architecture/erp-expansion-plan.md#required-module-deployment-guideline)
+uses one ERP API workflow with an ordered migration Job and one ERP static-site
+workflow. Test affected modules and their consumers before promoting the shared
+API.
 
 See the [CRM maintainer guide](crm/README.md) and
 [CRM restructuring plan](crm/architecture/restructuring-plan.md).
@@ -42,6 +39,12 @@ platform approval gate.
 The [single ERP site decision](application/single-erp-site.md) places CRM and
 Business Directory in the shared main left navigation. ERP Base remains an
 architectural name, not a frontend product name.
+
+The [User Preferences and module activation companion](architecture/module-activation-plan.md)
+summarizes the ERP Settings and sidebar behavior and points to the API ADR.
+
+The [connector subapplications ADR](architecture/connector-subapplications-adr.md)
+describes the catalog and the host side of the configuration modal.
 
 Step 3 has a [Catalog frontend guide](catalog/README.md) and verification record.
 

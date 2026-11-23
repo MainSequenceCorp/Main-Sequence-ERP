@@ -7,6 +7,24 @@
   },
   "navigation": [
     {
+      "id": "user-preferences",
+      "label": "User Preferences",
+      "kind": "feature",
+      "applicationRoute": "/user-preferences"
+    },
+    {
+      "id": "modules",
+      "label": "Modules",
+      "kind": "feature",
+      "applicationRoute": "/module-settings"
+    },
+    {
+      "id": "connectors",
+      "label": "Connectors",
+      "kind": "feature",
+      "applicationRoute": "/connectors"
+    },
+    {
       "id": "countries",
       "label": "Countries",
       "kind": "feature",

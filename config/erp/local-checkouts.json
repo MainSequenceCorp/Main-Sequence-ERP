@@ -1,0 +1,17 @@
+{
+  "banking": {
+    "checkout": "bankingconnectors-392e9d19-500a-425d-9459-9fbd13b7407e",
+    "apiReleaseUid": "00000000-0000-4000-8000-000000000002",
+    "siteReleaseUid": "00000000-0000-4000-8000-000000000012",
+    "siteRevisionUid": "00000000-0000-4000-8000-000000000022",
+    "workflows": ["finance.bank-reconciliation"],
+    "workflowSettings": { "finance.bank-reconciliation": { "placement": "module_menu" } }
+  },
+  "google-workspace": {
+    "checkout": "googleconnector-5d9fa735-92a5-4c94-88b5-2ca6574d4f2d",
+    "apiReleaseUid": "00000000-0000-4000-8000-000000000003",
+    "siteReleaseUid": "00000000-0000-4000-8000-000000000013",
+    "siteRevisionUid": "00000000-0000-4000-8000-000000000023",
+    "workflows": ["crm.contacts-import", "crm.calendar-import", "crm.gmail-review-and-sync"]
+  }
+}

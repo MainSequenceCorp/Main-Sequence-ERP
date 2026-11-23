@@ -1,4 +1,5 @@
-import { createHttpResourceAdapter,defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { createStaticCollectionAdapter } from "../collections";
 import type { ResourceHttpRequest } from "@dev-mainsequence/command-center-sdk/resource";
 export const ROOT="/api/reporting/v1";
 export interface ReportingRecord {uid:string;name:string;state:string;version:number;kind:string;search:string;definition_uid:string;definition_name:string;interval_minutes:number;next_run_at:string|null;last_run_uid:string|null;last_error:string;progress:number;step_count:number;error:string;lease_until:string|null;recoverable:boolean;created_at:string;finished_at:string|null;config:{kind:string;search:string;version:number};steps:{uid:string;position:number;source:string;state:string;attempts:number;captured_at:string|null;error:string}[];[key:string]:unknown;}
@@ -24,7 +25,7 @@ export class ReportingApi {
   }
   definition(info: ResourceInfo) {
     const path=`${ROOT}/${info.key}/`;
-    const adapter=createHttpResourceAdapter<ReportingRecord,string,ResourceListResult<ReportingRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
+    const adapter=createStaticCollectionAdapter<ReportingRecord,string,ResourceListResult<ReportingRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
     return defineResourceApplication({ id: info.key,label: info.label,itemLabel: "record",getId: (item: ReportingRecord) => item.uid,adapter,columns: [{ id: "name",header: "Name",importance: "primary",getValue: (item: ReportingRecord) => item.name }],activation: { resolve: (item: ReportingRecord) => ({ resource: info.key,uid: item.uid }) } });
   }
 }

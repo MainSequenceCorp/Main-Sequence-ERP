@@ -1,4 +1,5 @@
-import { createHttpResourceAdapter, defineResourceApplication, type ResourceApplicationDefinition, type ResourceListRequest, type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { defineResourceApplication, type ResourceApplicationDefinition, type ResourceListRequest, type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
+import { createStaticCollectionAdapter } from "../collections";
 import type { StaticSiteIframeClient } from "@dev-mainsequence/command-center-sdk/embed";
 import { crmErrorDetail } from "./api-error";
 
@@ -67,6 +68,7 @@ export class CrmApi {
       }
       if (response.status < 500) this.pendingIntentKeys.delete(intent);
       if (response.status === 401) this.onUnauthorized?.();
+      if (code === "module_disabled" && typeof window !== "undefined") window.dispatchEvent(new Event("erp:module-policy-changed"));
       throw new CrmApiError(message, response.status, code);
     }
     if (mutation) this.pendingIntentKeys.delete(intent);
@@ -92,7 +94,7 @@ export function createResourceDefinition<T extends CrmRecord>(
     resource === "prompts" && (filters.archived === "active" || filters.archived === "archived")
       ? { ...filters, archived: filters.archived === "archived" }
       : filters;
-  const adapter = createHttpResourceAdapter<T, string, ResourceListResult<T>>({
+  const adapter = createStaticCollectionAdapter<T, string, ResourceListResult<T>>({
     client: { request: <R,>(request: { method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string; query?: Readonly<Record<string, unknown>>; body?: unknown; signal?: AbortSignal }) => {
       const query = request.path.endsWith("/discovery/") && request.query
         ? { ...(request.query.search ? { search: request.query.search } : {}), filters: serializeFilters(Object.fromEntries(Object.entries(request.query).filter(([key]) => key !== "search"))) }

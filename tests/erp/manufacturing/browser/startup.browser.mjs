@@ -9,7 +9,7 @@ try {
   const held=new Promise(resolve=>{finish=resolve;});
   await page.route('**/api/manufacturing/v1/ready/',async route=>{await held;await route.continue();});
   await page.goto('http://127.0.0.1:5175/manufacturing/boms');
-  await page.getByText('Opening Manufacturing',{exact:true}).waitFor();
+  await page.getByText('Opening ERP',{exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'CRM',exact:true}).count(),0,'First startup must not expose shell prematurely');
   finish();
   await page.getByRole('heading',{name:'Bills of materials',exact:true}).waitFor();

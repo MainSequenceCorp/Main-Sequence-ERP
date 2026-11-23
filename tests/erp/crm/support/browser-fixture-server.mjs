@@ -34,7 +34,7 @@ const bootstrap = {
   settings: { configuration_version: 1, default_currency: "USD", timezone: "UTC", company_sectors: [], contact_statuses: [], deal_categories: [], task_types: [] },
   default_pipeline_uid: uid,
   limits: { list_page_max: 100, bulk_explicit_max: 200, upload_bytes_max: 20_971_520, transfer_rows_max: 20_000 },
-  modules: { solution_selling: enabled, google_workspace: false },
+  modules: { solution_selling: enabled },
   readiness: { status: "ready", schema_version: "fixture", application_version: "fixture", checks: [] },
   assistant: assistantEnabled
     ? assistantMode === "local"
@@ -87,6 +87,13 @@ createServer(async (request, response) => {
   }
   if (request.method !== "GET") {
     response.writeHead(405).end(JSON.stringify({ detail: "Fixture is read-only." }));
+    return;
+  }
+  if (url.pathname === "/api/erp/v1/bootstrap/") {
+    response.writeHead(200).end(JSON.stringify({
+      modules: [{ key: "crm", title: "CRM", provisioned: true, active: true, can_access: true, prerequisites: ["base"] }],
+      preferences: { hidden_module_keys: [], version: 0 }, policy_version: 1, can_manage: false, organization_environment_uid: uid,
+    }));
     return;
   }
   if (localTau && (url.pathname === "/ready" || url.pathname === "/health")) {

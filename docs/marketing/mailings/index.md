@@ -46,8 +46,9 @@ positive engagement; an event cannot be recorded twice.
 After a simulated reply, select **Existing CRM task** and choose **Link follow-up**.
 The selected task must be active and belong to the same person's CRM Contact.
 Create the task through CRM first if needed; adopt the person into CRM if necessary.
-**Open CRM follow-up** opens that existing task. Linking does not create or run a
-Campaign graph. CRM connection and permissions must be available.
+**Open CRM follow-up** opens that existing task. Linking leaves the person's
+Outreach Sequence enrollment and progress as they are. CRM connection and
+permissions must be available.
 
 ## Understand what you see
 

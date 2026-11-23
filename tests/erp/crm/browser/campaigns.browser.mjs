@@ -1,4 +1,4 @@
-// Real browser UI checks for Campaigns with an in-memory HTTP fixture, never the developer API.
+// Real browser UI checks for Outreach Sequences with an in-memory HTTP fixture, never the developer API.
 // NODE_PATH may point to a bundled playwright installation.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -12,7 +12,7 @@ import { assertCommandCenterPageLayout } from "@dev-mainsequence/command-center-
 import { assertCommandCenterApplicationShell } from "@dev-mainsequence/command-center-sdk/navigation/testing";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-const port = Number(process.env.CRM_CAMPAIGN_TEST_PORT ?? 38946);
+const port = Number(process.env.CRM_OUTREACH_SEQUENCES_TEST_PORT ?? 38946);
 const origin = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
   env: { ...process.env, CRM_LOCAL_API_ORIGIN: "http://127.0.0.1:1", CRM_LOCAL_GUIDE_ORIGIN: "http://127.0.0.1:1" }, stdio: ["ignore", "pipe", "pipe"],
@@ -20,7 +20,7 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host
 let serverOutput = "";
 server.stdout.on("data", chunk => { serverOutput += chunk; });
 server.stderr.on("data", chunk => { serverOutput += chunk; });
-const evidence = await mkdtemp(join(tmpdir(), "crm-campaigns-browser-"));
+const evidence = await mkdtemp(join(tmpdir(), "crm-outreach-sequences-browser-"));
 const stamp = "2026-10-24T12:00:00Z";
 const actor = "11111111-1111-4111-8111-111111111111";
 const contactUid = "22222222-2222-4222-8222-222222222222";
@@ -29,6 +29,7 @@ const audit = () => ({ created_at: stamp, updated_at: stamp, created_by_uid: act
 const campaigns = new Map();
 const participants = new Map();
 const calls = [];
+let outreachEnabled = true;
 const page_ = (items, url) => { const pageIndex = Number(url.searchParams.get("page_index") ?? 0), pageSize = Number(url.searchParams.get("page_size") ?? 25); return { items: items.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize), pageInfo: { pageIndex, pageSize, totalItems: items.length, hasNextPage: false, hasPreviousPage: pageIndex > 0 } }; };
 const prompt = { uid: promptUid, version: 1, name: "GPU first", description: "Lead with GPU hours", inputs: [{ key: "first_name", type: "string", required: false }], result_fields: [{ key: "message", type: "string", required: true }], content_markdown: "# Lead with GPU hours\n\nMention 100 free GPU hours.", ...audit() };
 const contact = { uid: contactUid, version: 1, display_name: "Sarah Prospect", first_name: "Sarah", last_name: "Prospect", emails: [], phones: [], tag_uids: [], company_uid: null, company_name: null, owner_uid: null, status_key: null, last_seen: null, open_task_count: 0, socials: {}, ...audit() };
@@ -47,26 +48,32 @@ async function fixture(route) {
   const request = route.request();
   const url = new URL(request.url());
   if (url.origin !== origin) return route.abort();
+  if (url.pathname === "/docs/outreach-sequences/") return route.fulfill({ contentType: "text/html", body: "<h1>Outreach Sequences Help</h1>" });
   if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/extensions/")) return route.continue();
   const method = request.method();
   const body = request.postDataJSON();
   calls.push({ method, path: url.pathname, query: Object.fromEntries(url.searchParams), body });
   const send = (payload, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(payload) });
+  if (url.pathname === "/api/erp/v1/bootstrap/") return send({
+    modules: [{ key: "crm", title: "CRM", provisioned: true, active: true, can_access: true, prerequisites: ["base"] }],
+    preferences: { hidden_module_keys: [], version: 1 }, policy_version: 1,
+    can_manage: false, organization_environment_uid: actor,
+  });
   if (url.pathname === "/api/crm/v1/bootstrap/") return send({
     application_version: "isolated-browser-fixture", current_user: { uid: actor, display_name: "Isolated Fixture User", selectable: true },
     capabilities: ["crm.read", "crm.create", "crm.edit", "crm.archive"],
     settings: { configuration_version: 1, default_currency: "USD", timezone: "UTC", company_sectors: [], contact_statuses: [], deal_categories: [], task_types: [{ value: "follow-up", label: "Follow-up" }] },
     default_pipeline_uid: actor, limits: { list_page_max: 100, bulk_explicit_max: 200, upload_bytes_max: 20971520, transfer_rows_max: 20000 },
-    modules: { solution_selling: false, google_workspace: false, campaigns: true }, readiness: { status: "ready", checks: [] },
+    modules: { solution_selling: false, outreach_sequences: outreachEnabled }, readiness: { status: "ready", checks: [] },
     assistant: { enabled: false, runtime: null, agent_uid: null, environment_uid: null, display_name: null },
   });
   if (url.pathname === "/api/crm/v1/contacts/") return send(page_([contact], url));
   if (url.pathname === `/api/crm/v1/contacts/${contactUid}/`) return send(contact);
-  const base = "/extensions/campaigns/";
+  const base = "/extensions/outreach-sequences/";
   // Mirror the API's strict list contract: unknown filters or picker sentinels are 422.
-  if (method === "GET" && /^\/extensions\/campaigns\/(campaigns|prompts|participants)\/$/.test(url.pathname)) {
+  if (method === "GET" && /^\/extensions\/outreach-sequences\/(sequences|prompts|participants)\/$/.test(url.pathname)) {
     const resource = url.pathname.split("/")[3];
-    const allowed = { campaigns: { status: ["draft", "active", "paused", "completed"], owner_uid: null, archived: ["true", "false", "all"] }, prompts: { archived: ["true", "false", "all"] }, participants: { campaign_uid: null, contact_uid: null, status: ["active", "paused", "completed", "withdrawn"], attention: ["true", "false"] } }[resource];
+    const allowed = { sequences: { status: ["draft", "active", "paused", "completed"], owner_uid: null, archived: ["true", "false", "all"] }, prompts: { archived: ["true", "false", "all"] }, participants: { campaign_uid: null, contact_uid: null, status: ["active", "paused", "completed", "withdrawn"], attention: ["true", "false"] } }[resource];
     for (const [key, value] of url.searchParams) {
       if (["page_index", "page_size", "search"].includes(key)) continue;
       if (!(key in allowed) || (allowed[key] && !allowed[key].includes(value))) return send({ error: { message: `Invalid ${key}` } }, 422);
@@ -74,23 +81,23 @@ async function fixture(route) {
   }
   if (url.pathname === `${base}prompts/`) return send(page_([prompt].map(({ content_markdown: _, ...summary }) => summary), url));
   if (url.pathname === `${base}prompts/${promptUid}/`) return send(prompt);
-  if (url.pathname === `${base}campaigns/`) {
+  if (url.pathname === `${base}sequences/`) {
     if (method === "POST") {
       const item = { uid: randomUUID(), version: 1, status: "draft", entry_step_uid: null, steps: [], transitions: [], ...body, ...audit() };
       campaigns.set(item.uid, item); return send(detail(item), 201);
     }
     return send(page_([...campaigns.values()].map(detail), url));
   }
-  const campaignMatch = url.pathname.match(new RegExp(`^${base}campaigns/([^/]+)/(graph/validate/|graph/|archive/|restore/)?$`));
+  const campaignMatch = url.pathname.match(new RegExp(`^${base}sequences/([^/]+)/(graph/validate/|graph/|archive/|restore/)?$`));
   if (campaignMatch) {
     const item = campaigns.get(campaignMatch[1]);
-    if (!item) return send({ error: { message: "Campaign not found" } }, 404);
+    if (!item) return send({ error: { message: "Outreach sequence not found" } }, 404);
     if (method === "GET") return send(detail(item));
     if (campaignMatch[2] === "graph/validate/") {
       const candidate = { ...item, entry_step_uid: body.graph.entry_step_uid, steps: body.graph.steps.map(s => ({ ...s, archived_at: s.archived ? stamp : null })), transitions: body.graph.transitions };
       return send({ campaign_uid: item.uid, campaign_version: item.version, validation: validation(candidate), changes: { steps: body.graph.steps.length, layout_steps: 0, transitions: body.graph.transitions.length, changed_step_uids: [], retired_step_uids: [], comparison_changed_step_uids: [] }, impact: { open_work_count: 0, open_work: [], scheduled_to_retired_count: 0, scheduled_to_retired: [] } });
     }
-    if (body.expected_version !== item.version) return send({ error: { message: "Campaign version precondition failed" } }, 409);
+    if (body.expected_version !== item.version) return send({ error: { message: "Outreach sequence version precondition failed" } }, 409);
     if (campaignMatch[2] === "graph/") {
       item.entry_step_uid = body.graph.entry_step_uid;
       item.steps = body.graph.steps.map(step => ({ ...step, campaign_uid: item.uid, version: 1, archived_at: step.archived ? stamp : null, ...audit() }));
@@ -170,26 +177,31 @@ try {
     await pause(100);
     if (count === 99) throw new Error(`Fixture Vite did not start: ${serverOutput}`);
   }
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.BASE_TEST_CHROME });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
   await context.route("**/*", fixture);
-  await page.goto(origin + "/campaigns");
-  await page.getByText("No campaigns yet. Create one to design its task graph.", { exact: true }).waitFor();
+  await page.goto(origin + "/outreach-sequences");
+  await page.getByText("No outreach sequences yet. Create one to design its task graph.", { exact: true }).waitFor();
   await assertCommandCenterApplicationShell(page, { phase: "ready", navigationDepth: 2 });
+  const helpPage = context.waitForEvent("page");
+  await page.getByRole("button", { name: "Outreach Sequences help", exact: true }).click();
+  const help = await helpPage;
+  await help.waitForURL(`${origin}/docs/outreach-sequences/`);
+  await help.close();
   // The Status picker's "All active" sentinel must not reach the API as a filter.
   await page.getByRole("button", { name: "Status", exact: true }).click();
   await page.getByRole("option", { name: "Draft", exact: true }).click();
-  await page.getByText("No campaigns yet. Create one to design its task graph.", { exact: true }).waitFor();
-  assert.ok(calls.some(call => call.path === "/extensions/campaigns/campaigns/" && call.query?.status === "draft"));
+  await page.getByText("No outreach sequences yet. Create one to design its task graph.", { exact: true }).waitFor();
+  assert.ok(calls.some(call => call.path === "/extensions/outreach-sequences/sequences/" && call.query?.status === "draft"));
   assert.ok(calls.every(call => call.query?.status !== "all"), "status=all must never be sent");
-  await page.getByRole("button", { name: "New campaign", exact: true }).click();
+  await page.getByRole("button", { name: "New outreach sequence", exact: true }).click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Dubai LinkedIn outreach");
   await page.getByRole("textbox", { name: "Objective", exact: true }).fill("# Pilots with preferred pricing");
   await page.getByRole("textbox", { name: "Shared context", exact: true }).fill('{"offer": {"gpu_hours": 100}}');
-  await page.getByRole("button", { name: "Create campaign", exact: true }).click();
+  await page.getByRole("button", { name: "Create outreach sequence", exact: true }).click();
   await page.getByRole("button", { name: "Add step", exact: true }).waitFor();
   const [campaign] = campaigns.values();
   assert.equal(campaign.context.offer.gpu_hours, 100);
@@ -255,7 +267,7 @@ try {
   const phone = await browser.newContext({ viewport: { width: 375, height: 900 }, hasTouch: true, isMobile: true });
   const small = await phone.newPage();
   await small.route("**/*", fixture);
-  await small.goto(`${origin}/campaigns/${campaign.uid}`);
+  await small.goto(`${origin}/outreach-sequences/${campaign.uid}`);
   await small.getByRole("button", { name: "Add step", exact: true }).waitFor();
   await small.getByRole("button", { name: "Send request", exact: true }).click();
   await small.getByRole("textbox", { name: "Title", exact: true }).waitFor();
@@ -264,9 +276,23 @@ try {
   await small.screenshot({ path: join(evidence, "campaign-designer-375.png"), fullPage: true });
   await phone.close();
   await page.screenshot({ path: join(evidence, "campaign-participant-1280.png"), fullPage: true });
+  const extensionCalls = calls.filter(call => call.path.startsWith("/extensions/")).length;
+  await page.goto(`${origin}/campaigns/${campaign.uid}`);
+  await page.getByText("Page not found", { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).pathname, `/campaigns/${campaign.uid}`);
+  assert.equal(calls.filter(call => call.path.startsWith("/extensions/")).length, extensionCalls);
+  await page.getByRole("button", { name: "Open Outreach Sequences", exact: true }).click();
+  await page.waitForURL(`${origin}/outreach-sequences`);
+  await page.getByRole("button", { name: "New outreach sequence", exact: true }).waitFor();
+  outreachEnabled = false;
+  const enabledCalls = calls.filter(call => call.path.startsWith("/extensions/")).length;
+  await page.goto(`${origin}/outreach-sequences/${campaign.uid}`);
+  await page.getByText("Outreach Sequences is unavailable", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Outreach Sequences", exact: true }).count(), 0);
+  assert.equal(calls.filter(call => call.path.startsWith("/extensions/")).length, enabledCalls);
   assert.equal(errors.length, 0, errors.join("\n"));
-  assert.ok(calls.every(call => call.path.startsWith("/api/crm/v1/") || call.path.startsWith("/extensions/campaigns/")));
-  console.log(`Campaign browser checks passed; ${calls.length} isolated fixture requests. Screenshots: ${evidence}`);
+  assert.ok(calls.every(call => call.path === "/api/erp/v1/bootstrap/" || call.path.startsWith("/api/crm/v1/") || call.path.startsWith("/extensions/outreach-sequences/")));
+  console.log(`Outreach Sequences browser checks passed; ${calls.length} isolated fixture requests. Screenshots: ${evidence}`);
 } catch (error) {
   console.error(error.report ? JSON.stringify({ violations: error.report.violations }, null, 2) : error);
   console.error(`Screenshots directory: ${evidence}`);

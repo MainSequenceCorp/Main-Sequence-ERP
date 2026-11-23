@@ -99,28 +99,28 @@
       ]
     },
     {
-      "id": "campaigns",
-      "label": "Campaigns",
+      "id": "outreach-sequences",
+      "label": "Outreach Sequences",
       "kind": "section",
-      "applicationRoute": "/campaigns",
+      "applicationRoute": "/outreach-sequences",
       "items": [
         {
           "id": "designer",
-          "label": "Design a campaign",
+          "label": "Design an outreach sequence",
           "kind": "feature",
-          "applicationRoute": "/campaigns"
+          "applicationRoute": "/outreach-sequences"
         },
         {
           "id": "step-prompts",
           "label": "Step prompts",
           "kind": "feature",
-          "applicationRoute": "/campaigns/prompts"
+          "applicationRoute": "/outreach-sequences/prompts"
         },
         {
           "id": "participants",
           "label": "Participants and tasks",
           "kind": "feature",
-          "applicationRoute": "/campaigns"
+          "applicationRoute": "/outreach-sequences"
         }
       ]
     },

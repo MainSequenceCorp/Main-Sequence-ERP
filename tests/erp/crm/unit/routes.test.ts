@@ -55,21 +55,12 @@ test("Solution Selling routes resolve to the selected subsection when enabled", 
   });
 });
 
-test("Google Workspace route follows the backend extension flag", () => {
-  assert.deepEqual(resolveApplicationRoute("/google-workspace", visible, false, false), {
-    activeDestinationId: "contacts", routeParts: ["contacts"],
-  });
-  assert.deepEqual(resolveApplicationRoute("/google-workspace", visible, false, true), {
-    activeDestinationId: "google-workspace.contacts", routeParts: ["google-workspace", "contacts"],
-  });
-  for (const source of ["contacts", "gmail", "calendar"]) {
-    assert.deepEqual(resolveApplicationRoute(`/google-workspace/${source}`, visible, false, true), {
-      activeDestinationId: `google-workspace.${source}`, routeParts: ["google-workspace", source],
+test("connector configuration belongs to the ERP shell", () => {
+  for (const path of ["/connectors/example", "/google-workspace/contacts"]) {
+    assert.deepEqual(resolveApplicationRoute(path, visible), {
+      activeDestinationId: "contacts", routeParts: ["contacts"],
     });
   }
-  assert.deepEqual(resolveApplicationRoute("/google-workspace/unknown", visible, false, true), {
-    activeDestinationId: "contacts", routeParts: ["contacts"],
-  });
 });
 
 test("Assistant and provider settings routes are visible only when navigation enables them", () => {
@@ -82,32 +73,42 @@ test("Assistant and provider settings routes are visible only when navigation en
   });
 });
 
-test("Campaigns routes are hidden without API bootstrap availability", () => {
-  assert.deepEqual(resolveApplicationRoute("/campaigns", visible), {
-    activeDestinationId: "contacts",
-    routeParts: ["contacts"],
+test("Outreach Sequences routes are unavailable without API bootstrap availability", () => {
+  assert.deepEqual(resolveApplicationRoute("/outreach-sequences", visible), {
+    activeDestinationId: "",
+    routeParts: ["outreach-sequences"],
+    problem: "outreach-unavailable",
   });
-  assert.deepEqual(resolveApplicationRoute("/campaigns/prompts/record-uid", visible, true, true, false), {
-    activeDestinationId: "contacts",
-    routeParts: ["contacts"],
+  assert.deepEqual(resolveApplicationRoute("/outreach-sequences/prompts/record-uid", visible, true, false), {
+    activeDestinationId: "",
+    routeParts: ["outreach-sequences", "prompts", "record-uid"],
+    problem: "outreach-unavailable",
   });
 });
 
-test("Campaigns routes resolve to campaigns or step prompts when enabled", () => {
-  assert.deepEqual(resolveApplicationRoute("/campaigns", visible, false, false, true), {
-    activeDestinationId: "campaigns.campaigns",
-    routeParts: ["campaigns"],
+test("Outreach Sequences routes resolve to sequences or step prompts when enabled", () => {
+  assert.deepEqual(resolveApplicationRoute("/outreach-sequences", visible, false, true), {
+    activeDestinationId: "outreach-sequences.sequences",
+    routeParts: ["outreach-sequences"],
   });
-  assert.deepEqual(resolveApplicationRoute("/campaigns/record-uid/participants", visible, false, false, true), {
-    activeDestinationId: "campaigns.campaigns",
-    routeParts: ["campaigns", "record-uid", "participants"],
+  assert.deepEqual(resolveApplicationRoute("/outreach-sequences/record-uid/participants", visible, false, true), {
+    activeDestinationId: "outreach-sequences.sequences",
+    routeParts: ["outreach-sequences", "record-uid", "participants"],
   });
-  assert.deepEqual(resolveApplicationRoute("/campaigns/participants/record-uid", visible, false, false, true), {
-    activeDestinationId: "campaigns.campaigns",
-    routeParts: ["campaigns", "participants", "record-uid"],
+  assert.deepEqual(resolveApplicationRoute("/outreach-sequences/participants/record-uid", visible, false, true), {
+    activeDestinationId: "outreach-sequences.sequences",
+    routeParts: ["outreach-sequences", "participants", "record-uid"],
   });
-  assert.deepEqual(resolveApplicationRoute("/campaigns/prompts/new", visible, false, false, true), {
-    activeDestinationId: "campaigns.prompts",
-    routeParts: ["campaigns", "prompts", "new"],
+  assert.deepEqual(resolveApplicationRoute("/outreach-sequences/prompts/new", visible, false, true), {
+    activeDestinationId: "outreach-sequences.prompts",
+    routeParts: ["outreach-sequences", "prompts", "new"],
+  });
+});
+
+test("retired Campaigns links never resolve to Outreach Sequences or Contacts", () => {
+  assert.deepEqual(resolveApplicationRoute("/campaigns/record-uid", visible, false, true), {
+    activeDestinationId: "",
+    routeParts: ["campaigns", "record-uid"],
+    problem: "retired-outreach-route",
   });
 });
