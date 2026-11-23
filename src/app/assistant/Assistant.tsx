@@ -37,6 +37,7 @@ interface AssistantExperienceProps {
   navigate: Navigate;
   renderShell: (content: ReactNode) => ReactNode;
   normalContent: ReactNode;
+  route?: { basePath: string; returnPath: string; handleUniqueId: string };
 }
 
 const copy = {
@@ -68,19 +69,22 @@ function useDockedRail() {
   return docked;
 }
 
-/** Where the assistant is on screen: the rail beside the ERP, or the expanded rail at `/assistant`. */
-function useAssistantRoutes({ location, navigate, path }: Pick<AssistantExperienceProps, "location" | "navigate" | "path">) {
-  const expanded = path === "/assistant" || path.startsWith("/assistant/");
-  const providers = path === "/assistant/providers";
+/** Where the assistant is on screen: the rail beside the ERP or an expanded agent route. */
+function useAssistantRoutes({ location, navigate, path, route }: Pick<AssistantExperienceProps, "location" | "navigate" | "path" | "route">) {
+  const basePath = route?.basePath ?? "/assistant";
+  const returnPath = route?.returnPath ?? "/directory/parties";
+  const expanded = path === basePath || path.startsWith(`${basePath}/`);
+  const providers = path === `${basePath}/providers`;
   const [railOpen, setRailOpen] = useState(false);
-  const [returnLocation, setReturnLocation] = useState("/directory/parties");
+  const [returnLocation, setReturnLocation] = useState(returnPath);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(() => requestedSession(currentLocation()));
+  const sessionPath = (sessionId: string | null) => sessionId ? `${basePath}?session=${encodeURIComponent(sessionId)}` : basePath;
 
   useEffect(() => {
     if (expanded) setRailOpen(false);
     else setReturnLocation(location);
-    if (path === "/assistant") setSelectedSessionId(requestedSession(location));
-  }, [expanded, location, path]);
+    if (path === basePath) setSelectedSessionId(requestedSession(location));
+  }, [basePath, expanded, location, path]);
 
   return {
     expanded,
@@ -89,6 +93,7 @@ function useAssistantRoutes({ location, navigate, path }: Pick<AssistantExperien
     returnLocation,
     selectedSessionId,
     setSelectedSessionId,
+    sessionPath,
     openRail: () => {
       if (expanded) navigate(returnLocation);
       setRailOpen(true);
@@ -98,25 +103,25 @@ function useAssistantRoutes({ location, navigate, path }: Pick<AssistantExperien
       if (!expanded) setReturnLocation(currentLocation());
       setSelectedSessionId(sessionId);
       setRailOpen(false);
-      navigate(sessionId ? `/assistant?session=${encodeURIComponent(sessionId)}` : "/assistant");
+      navigate(sessionPath(sessionId));
     },
     minimize: () => {
-      navigate(returnLocation.startsWith("/assistant") ? "/directory/parties" : returnLocation);
+      navigate(returnLocation.startsWith(basePath) ? returnPath : returnLocation);
       setRailOpen(true);
     },
     openSession: (sessionId: string) => {
       setSelectedSessionId(sessionId);
-      navigate(`/assistant?session=${encodeURIComponent(sessionId)}`);
+      navigate(sessionPath(sessionId));
     },
     // The engine has selected the new session; the URL drops the old one.
     afterCreateSession: () => {
       setSelectedSessionId(null);
-      navigate("/assistant");
+      navigate(basePath);
     },
     openProviders: () => {
       if (!expanded) setReturnLocation(currentLocation());
       setRailOpen(false);
-      navigate("/assistant/providers");
+      navigate(`${basePath}/providers`);
     },
   };
 }
@@ -240,8 +245,8 @@ function LocalAssistantExperience(props: AssistantExperienceProps & { config: Lo
 }
 
 function PlatformAssistantExperience(props: AssistantExperienceProps & { config: PlatformAssistantConfiguration }) {
-  const { viewer, config, hostUserUid, iframeClient, localDevelopment, location, path, navigate, normalContent, renderShell } = props;
-  const routes = useAssistantRoutes({ location, navigate, path });
+  const { viewer, config, hostUserUid, iframeClient, localDevelopment, location, path, navigate, normalContent, renderShell, route } = props;
+  const routes = useAssistantRoutes({ location, navigate, path, route });
   const [notice, setNotice] = useNotice();
   const [identity, setIdentity] = useState<{ uid: string | null; error: string | null }>({ uid: null, error: null });
   const [identityAttempt, setIdentityAttempt] = useState(0);
@@ -311,7 +316,7 @@ function PlatformAssistantExperience(props: AssistantExperienceProps & { config:
     <header className="erp-assistant-page__header">
       <div className="erp-assistant-page__title"><div><h1>Model providers</h1><p>Manage the models available to your assistant.</p></div></div>
       <div className="erp-assistant-page__actions">
-        <Button onClick={() => navigate(routes.selectedSessionId ? `/assistant?session=${encodeURIComponent(routes.selectedSessionId)}` : "/assistant")}>Back to chat</Button>
+        <Button onClick={() => navigate(routes.sessionPath(routes.selectedSessionId))}>Back to chat</Button>
         <Button onClick={routes.minimize}>Minimize</Button>
       </div>
     </header>
@@ -321,12 +326,12 @@ function PlatformAssistantExperience(props: AssistantExperienceProps & { config:
   return <ChatEngineProvider
     auth={auth}
     connection={connection}
-    defaultSession={{ agentUid: config.agentUid, handleUniqueId: "main_sequence_crm_assistant", name: config.displayName, status: "ready" }}
+    defaultSession={{ agentUid: config.agentUid, handleUniqueId: route?.handleUniqueId ?? "main_sequence_crm_assistant", name: config.displayName, status: "ready" }}
     environmentUid={config.environmentUid}
     isVisible={routes.expanded || routes.railOpen}
     notify={setNotice}
     onRequestVisible={routes.openRail}
-    onRequestedSessionRemoved={() => { routes.setSelectedSessionId(null); if (routes.expanded) navigate("/assistant"); }}
+    onRequestedSessionRemoved={() => { routes.setSelectedSessionId(null); if (routes.expanded) navigate(routes.sessionPath(null)); }}
     requestedSessionId={routes.selectedSessionId}
     showsDefaultSession
     viewContext={{ application: "erp", path: routes.expanded ? routes.returnLocation : path }}

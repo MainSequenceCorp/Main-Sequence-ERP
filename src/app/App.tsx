@@ -59,6 +59,7 @@ import { hostedBridgeReplyTimeoutMs, isUnmatchedIframeReply } from "../platform/
 import { applyCrmLocale } from "../platform/localization/localization";
 import { ErpSettingsApi, moduleAccess, routeModule, visibleModule, type ErpBootstrap } from "./erp-settings-api";
 import { ModuleSettingsPage, UserPreferencesPage } from "./ErpSettingsPages";
+import { connectorTitle, ErpConnectorsPage, useConnectorCatalog, useIntegrationSettings } from "./ErpConnectorsPage";
 
 const AssistantExperience = lazy(() => import("./assistant/Assistant").then(module => ({ default: module.AssistantExperience })));
 const EmailsRoute = lazy(() => import("../erp/crm/emails/EmailsRoute"));
@@ -142,7 +143,10 @@ export default function App() {
   const inUserPreferences = path === "/user-preferences";
   const inModuleSettings = path === "/module-settings";
   const inAssistant = path === "/assistant" || path.startsWith("/assistant/");
-  const inErpSettings = inUserPreferences || inModuleSettings || inAssistant;
+  const connectorRoute = /^\/connectors(?:\/([a-z0-9-]+)(\/agent(?:\/providers)?)?)?\/?$/.exec(path);
+  const inConnectors = connectorRoute !== null;
+  const connectorAgentPath = connectorRoute?.[2] ? `/connectors/${connectorRoute[1]}/agent` : null;
+  const inErpSettings = inUserPreferences || inModuleSettings || inAssistant || inConnectors;
   const inDirectory = path === "/directory" || path.startsWith("/directory/");
   const inReporting = path === "/reporting" || path.startsWith("/reporting/");
   const [reporting,setReporting] = useState<{api:ReportingApi;capabilities:string[]}|null>(null);
@@ -212,6 +216,10 @@ export default function App() {
   const erpReady = erp !== null;
   const currentModule = routeModule(path);
   const routeAccess = currentModule ? moduleAccess(erp, currentModule) : erpReady ? "allowed" : "loading";
+  const integrationPolicyVersion = inConnectors && !connectorAgentPath ? erp?.policy_version ?? null : null;
+  const integrations = useIntegrationSettings(erpApi, integrationPolicyVersion, path);
+  const connectorCatalog = useConnectorCatalog(erpApi, inConnectors ? erp?.policy_version ?? null : null,
+    connectorAgentPath ?? path, iframeRef.current, erp?.organization_environment_uid ?? "", localDevelopment);
   const clearModuleData = () => {
     setReady(null); setDirectory(null); setCatalog(null); setSales(null); setFinance(null); setProjects(null); setPeople(null); setCollaboration(null); setMarketing(null); setInventory(null); setPurchasing(null); setManufacturing(null); setCommerce(null); setReporting(null);
   };
@@ -634,6 +642,39 @@ export default function App() {
   />);
   if (inUserPreferences && erp) return renderPage("erp.user-preferences", <UserPreferencesPage api={erpApi} bootstrap={erp} refresh={refreshErp} />);
   if (inModuleSettings && erp) return renderPage("erp.modules", <ModuleSettingsPage api={erpApi} bootstrap={erp} refresh={refreshErp} />);
+  if (connectorAgentPath && erp) {
+    const { discovery, retry } = connectorCatalog;
+    const connectorKey = connectorRoute![1];
+    const returnPath = `/connectors/${connectorKey}`;
+    const viewer = erp.current_user;
+    const connector = discovery.status === "ready" ? discovery.settings.connectors.find(item => item.key === connectorKey) : undefined;
+    const renderShell = (content: ReactNode) => shell(applications, "erp.connectors", content);
+    const unavailable = <ApplicationStatusScreen variant="contained" state="error" title="Connector agent unavailable"
+      message={discovery.status === "error" ? discovery.message : "The agent is unavailable for your current access."}
+      action={discovery.status === "error" ? { label: "Retry", onSelect: retry } : { label: "Back to connector", onSelect: () => navigate(returnPath) }} />;
+    const loading = <ApplicationStatusScreen variant="contained" state="loading" title="Loading connector agent" />;
+    if (discovery.status === "loading") return renderShell(loading);
+    if (!connector?.agent || !viewer) return renderShell(unavailable);
+    return <Suspense fallback={renderShell(loading)}>
+      <AssistantExperience
+        key={JSON.stringify([viewer.uid, erp.organization_environment_uid, connector.agent.uid])}
+        viewer={viewer}
+        config={{ mode: "platform", agentUid: connector.agent.uid, environmentUid: erp.organization_environment_uid, displayName: connectorTitle(connectorKey) }}
+        route={{ basePath: connectorAgentPath, returnPath, handleUniqueId: `erp_connector_${connectorKey.replaceAll("-", "_")}` }}
+        hostUserUid={context?.userUid ?? null}
+        iframeClient={iframeRef.current}
+        localDevelopment={localDevelopment}
+        location={location}
+        path={path}
+        navigate={navigate}
+        normalContent={unavailable}
+        renderShell={renderShell}
+      />
+    </Suspense>;
+  }
+  if (inConnectors && erp) return renderPage("erp.connectors", <ErpConnectorsPage key={epoch} host={iframeRef.current} api={erpApi} catalog={connectorCatalog} integrations={integrations} refresh={refreshErp} environmentUid={erp.organization_environment_uid}
+    context={{ themeId: context?.themeId ?? quartzLightTheme.id, themeMode: context?.themeMode ?? "light",
+      locale: context?.locale ?? document.documentElement.lang, userUid: context?.userUid ?? erp.current_user?.uid ?? null }} connectorKey={connectorRoute[1]} navigate={navigate} />);
   if (routeAccess !== "allowed") return renderPage(selectedDestination, <ApplicationStatusScreen variant="contained" state="error" title={routeAccess === "disabled" ? `${moduleName} is inactive` : `${moduleName} is unavailable`} message={routeAccess === "disabled" ? "An administrator has deactivated this module for the environment." : routeAccess === "denied" ? "You do not have permission to access this module." : "This module has not been approved and provisioned for this environment."} action={{ label: "Open Business Directory", onSelect: () => navigate("/directory/parties") }} />);
   if (inReporting ? !reporting : inCommerce ? !commerce : inManufacturing ? !manufacturing : inPurchasing ? !purchasing : inInventory ? !inventory : inMarketing ? !marketing : inCollaboration ? !collaboration : inPeople ? !people : inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return renderPage(selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
   if (inReporting && reporting) return renderPage(selectedDestination, <ReportingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={reporting.api} capabilities={reporting.capabilities} path={path} navigate={navigate} />);

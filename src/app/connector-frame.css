@@ -1,0 +1,23 @@
+.erp-site-dialog {
+  box-sizing: border-box;
+  width: min(66rem, 96vw);
+  max-height: 94dvh;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+}
+.erp-site-dialog::backdrop { background: color-mix(in srgb, var(--foreground) 45%, transparent); }
+.erp-site-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.erp-connector-frame {
+  display: block;
+  width: 100%;
+  min-height: 65vh;
+  border: 0;
+}
+
+.erp-connector-endpoint {
+  overflow-wrap: anywhere;
+}
+.erp-connector-frame[hidden] { display: none; }

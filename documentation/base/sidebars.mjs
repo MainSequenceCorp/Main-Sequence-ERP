@@ -18,6 +18,11 @@ const sidebars = {
     },
     {
       "type": "doc",
+      "id": "connectors/index",
+      "label": "Connectors"
+    },
+    {
+      "type": "doc",
       "id": "countries/index",
       "label": "Countries"
     },

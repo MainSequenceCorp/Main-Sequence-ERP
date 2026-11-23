@@ -52,6 +52,7 @@ export function buildAdministrationApplication(canManageModules = false) {
       { id: "administration.erp", label: "ERP settings", destinations: [
         { id: "erp.user-preferences", label: "User Preferences", href: "/user-preferences", icon: SettingsIcon },
         ...(canManageModules ? [{ id: "erp.modules", label: "Modules", href: "/module-settings", icon: SettingsIcon }] : []),
+        { id: "erp.connectors", label: "Connectors", href: "/connectors", icon: SettingsIcon },
       ] },
       { id: "administration.organization", label: "Organization settings", destinations: destinations(organizationSettings) },
       { id: "administration.reference", label: "Reference data", destinations: destinations(referenceData) },

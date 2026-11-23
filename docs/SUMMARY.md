@@ -80,6 +80,7 @@
   - Settings
     - [User Preferences](base/user-preferences/index.md)
     - [Modules](base/modules/index.md)
+    - [Connectors](base/connectors/index.md)
     - [Operating companies](base/operating-companies/index.md)
     - [Number sequences](base/number-sequences/index.md)
     - [Shared defaults](base/settings/index.md)

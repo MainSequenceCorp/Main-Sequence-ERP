@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { authorizedConnectorCatalog } from "../../src/app/connector-embed.ts";
 import test from "node:test";
 import { ErpSettingsApi, ErpSettingsError, isOptionalModule, moduleAccess, routeModule, visibleModule, type ErpBootstrap } from "../../src/app/erp-settings-api.ts";
 
@@ -79,4 +80,63 @@ test("catalog checks have a longer deadline and retain caller cancellation", asy
 
   assert.deepEqual(timeout.mock.calls.map(call => call.arguments[0]), [30_000, 120_000, 120_000, 120_000, 120_000]);
   assert.equal(signal?.aborted, true);
+});
+
+test("connector settings are loaded on demand and changed with the shared policy version", async () => {
+  const calls: {path: string; init: RequestInit}[] = [];
+  const api = new ErpSettingsApi(async (path, init) => {
+    calls.push({ path, init });
+    return Response.json({ integrations: [], policy_version: 8, can_manage: true });
+  });
+  await api.integrations();
+  await api.saveIntegration("crm.google-contacts", true, 8, "change-request");
+  assert.deepEqual(calls.map(({ path, init }) => [path, init.method, init.body ? JSON.parse(String(init.body)) : null]), [
+    ["/api/erp/v1/integrations/", "GET", null],
+    ["/api/erp/v1/integrations/crm.google-contacts/", "PUT", { active: true, expected_version: 8, request_uid: "change-request" }],
+  ]);
+});
+
+test("connector catalog approvals address one resource without changing workflow policy", async () => {
+  const calls: {path: string; init: RequestInit}[] = [];
+  const api = new ErpSettingsApi(async (path, init) => {
+    calls.push({ path, init });
+    return Response.json({ can_manage: true, connectors: [] });
+  });
+  await api.connectors();
+  await api.saveConnectorApproval("google-workspace", "agent", "agent-uid", 3);
+  await api.saveConnectorApproval("google-workspace", "mcp", null, 4);
+  assert.deepEqual(calls.map(({ path, init }) => [path, init.method, init.body ? JSON.parse(String(init.body)) : null]), [
+    ["/api/erp/v1/connector-catalog/", "GET", null],
+    ["/api/erp/v1/connector-catalog/google-workspace/approval/", "PUT", { surface: "agent", resource_uid: "agent-uid", expected_version: 3 }],
+    ["/api/erp/v1/connector-catalog/google-workspace/approval/", "PUT", { surface: "mcp", resource_uid: null, expected_version: 4 }],
+  ]);
+});
+
+test("connector discovery filters platform access per approved surface", async () => {
+  const site = "00000000-0000-4000-8000-000000000001";
+  const mcp = "00000000-0000-4000-8000-000000000002";
+  const agent = "00000000-0000-4000-8000-000000000003";
+  const revision = "00000000-0000-4000-8000-000000000005";
+  const entry = {
+    key: "fixture", installation_uid: "installation", version: 1,
+    site: { release_uid: site, revision_uid: revision, origin: "https://fixture.example" },
+    mcp: { resource_release_uid: mcp },
+    agent: { uid: agent },
+    pending: null, approved: null,
+  };
+  const responses = new Map<string, unknown>([
+    [`/api/v1/resource-releases/${mcp}/`, { uid: mcp, mcp_connection: { url: "https://tools.example/mcp", transport: "streamable-http" } }],
+    [`/api/v1/agents/${agent}/`, { uid: agent, organization_environment_uid: "another-environment" }],
+  ]);
+  const read = async (path: string) => responses.has(path) ? Response.json(responses.get(path)) : new Response(null, { status: 403 });
+  const settings = { can_manage: false, connectors: [entry] };
+  assert.deepEqual((await authorizedConnectorCatalog(settings, read, "erp-environment", false)).connectors, [
+    { ...entry, agent: null, mcp: { resource_release_uid: mcp, url: "https://tools.example/mcp" } },
+  ]);
+  const revoked = { ...settings, connectors: [{ ...entry, site: null }] };
+  const toolsOnly = await authorizedConnectorCatalog(revoked, read, "erp-environment", false);
+  assert.equal(toolsOnly.connectors[0].site, null);
+  assert.equal(toolsOnly.connectors[0].mcp?.url, "https://tools.example/mcp");
+  responses.delete(`/api/v1/resource-releases/${mcp}/`);
+  assert.deepEqual((await authorizedConnectorCatalog(revoked, read, "erp-environment", false)).connectors, []);
 });

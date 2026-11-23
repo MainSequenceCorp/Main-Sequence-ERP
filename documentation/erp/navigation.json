@@ -117,6 +117,7 @@
         "pages": [
           "user-preferences",
           "modules",
+          "connectors",
           "operating-companies",
           "number-sequences",
           "settings",

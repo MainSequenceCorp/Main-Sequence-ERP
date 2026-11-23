@@ -23,6 +23,56 @@ export interface ErpBootstrap {
   assistant?: AssistantMetadata;
 }
 export interface ModuleSettings { active_module_keys: string[]; policy_version: number; modules: ErpModule[] }
+export type WorkflowPlacement = "connector_menu" | "module_menu" | "settings";
+
+export interface ErpIntegration {
+  key: string;
+  title: string;
+  connector_key: string;
+  workflow_key: string;
+  module_key: string;
+  capability: string;
+  provisioned: boolean;
+  active: boolean;
+  can_access: boolean;
+  frontend?: { release_uid: string; origin: string } | null;
+  connector_release_uid: string | null;
+  admin_only?: boolean;
+  placement?: WorkflowPlacement | null;
+  binding_generation?: number;
+}
+export interface IntegrationSettings {
+  registry_revision?: number;
+  integrations: ErpIntegration[];
+  policy_version: number;
+  can_manage: boolean;
+}
+export interface ConnectorSite {
+  release_uid: string;
+  revision_uid: string | null;
+  origin: string;
+}
+export type ConnectorSurface = "site" | "mcp" | "agent";
+export interface ConnectorSurfaceUids {
+  site_release_uid: string | null;
+  mcp_resource_release_uid: string | null;
+  agent_uid: string | null;
+}
+export interface ConnectorCatalogEntry {
+  key: string;
+  installation_uid: string;
+  version: number;
+  site: ConnectorSite | null;
+  mcp: { resource_release_uid: string; url?: string } | null;
+  agent: { uid: string } | null;
+  pending: ConnectorSurfaceUids | null;
+  approved: ConnectorSurfaceUids | null;
+}
+export interface ConnectorCatalogSettings {
+  can_manage: boolean;
+  connectors: ConnectorCatalogEntry[];
+}
+interface ConnectorWriteReceipt { installation_uid: string; version: number }
 export interface ModulePreflight {
   valid: boolean;
   active_module_keys: string[];
@@ -59,6 +109,12 @@ export class ErpSettingsApi {
   modules(signal?: AbortSignal) { return this.request<ModuleSettings>(`${ERP_ROOT}/modules/`, "GET", undefined, signal, moduleCatalogTimeoutMs); }
   preflight(active_module_keys: string[], expected_version: number) { return this.request<ModulePreflight>(`${ERP_ROOT}/modules/preflight/`, "POST", { active_module_keys, expected_version }, undefined, moduleCatalogTimeoutMs); }
   saveModules(active_module_keys: string[], expected_version: number, request_uid: string) { return this.request<ModuleSettings>(`${ERP_ROOT}/modules/`, "PUT", { active_module_keys, expected_version, request_uid }, undefined, moduleCatalogTimeoutMs); }
+  connectors(signal?: AbortSignal) { return this.request<ConnectorCatalogSettings>(`${ERP_ROOT}/connector-catalog/`, "GET", undefined, signal); }
+  saveConnectorApproval(key: string, surface: ConnectorSurface, resource_uid: string | null, expected_version: number) {
+    return this.request<ConnectorWriteReceipt>(`${ERP_ROOT}/connector-catalog/${encodeURIComponent(key)}/approval/`, "PUT", { surface, resource_uid, expected_version });
+  }
+  integrations(signal?: AbortSignal) { return this.request<IntegrationSettings>(`${ERP_ROOT}/integrations/`, "GET", undefined, signal); }
+  saveIntegration(key: string, active: boolean, expected_version: number, request_uid: string) { return this.request<IntegrationSettings>(`${ERP_ROOT}/integrations/${encodeURIComponent(key)}/`, "PUT", { active, expected_version, request_uid }); }
 }
 
 export function isOptionalModule(key: string): key is OptionalModuleKey {
@@ -78,6 +134,6 @@ export function visibleModule(bootstrap: ErpBootstrap | null, key: string): bool
 /** Existing CRM URLs stay owned by CRM; Base and ERP settings are permanent destinations. */
 export function routeModule(path: string): OptionalModuleKey | null {
   const root = path.split("/")[1];
-  if (["directory", "user-preferences", "module-settings", "assistant", "docs"].includes(root)) return null;
+  if (["directory", "user-preferences", "module-settings", "connectors", "assistant", "docs"].includes(root)) return null;
   return isOptionalModule(root) ? root : "crm";
 }

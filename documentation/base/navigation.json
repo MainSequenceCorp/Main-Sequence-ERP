@@ -19,6 +19,12 @@
       "applicationRoute": "/module-settings"
     },
     {
+      "id": "connectors",
+      "label": "Connectors",
+      "kind": "feature",
+      "applicationRoute": "/connectors"
+    },
+    {
       "id": "countries",
       "label": "Countries",
       "kind": "feature",
