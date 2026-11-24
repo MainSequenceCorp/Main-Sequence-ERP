@@ -95,6 +95,7 @@ const financeIncluded = import.meta.env.VITE_FINANCE_ENABLED !== "false";
 const salesIncluded = import.meta.env.VITE_SALES_ENABLED !== "false";
 const catalogIncluded = import.meta.env.VITE_CATALOG_ENABLED !== "false";
 const localDevelopment = import.meta.env.DEV && window.parent === window;
+const hostSessionTimeoutMs = 15_000;
 const bootstrapTimeoutMs = 110_000;
 
 function CurrentUserIndicator({ name }: { name: string }) {
@@ -197,6 +198,7 @@ export default function App() {
   const [context, setContext] = useState<StaticSiteIframeContext | null>(null);
   const [epoch, setEpoch] = useState(0);
   const [moduleGeneration, setModuleGeneration] = useState(0);
+  const [hostAttempt, setHostAttempt] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [gate, setGate] = useState<GateStage>("host");
   const [applicationReady, setApplicationReady] = useState(false);
@@ -293,11 +295,19 @@ export default function App() {
       setError("Open Main Sequence ERP from Command Center.");
       return;
     }
+    const expectedParentOrigin = new URL(parentOrigin!).origin;
+    const actualParentOrigin = window.location.ancestorOrigins?.item(0);
+    if (actualParentOrigin && actualParentOrigin !== expectedParentOrigin) {
+      setError(`This ERP release expects Command Center at ${expectedParentOrigin}. Ask an administrator to rebuild the release for ${actualParentOrigin}.`);
+      return;
+    }
+    let hostSessionTimer: number | undefined;
     const client = createStaticSiteIframeClient({
-      channel, hostOrigin: parentOrigin!, parentWindow: window.parent,
+      channel, hostOrigin: expectedParentOrigin, parentWindow: window.parent,
       credentialRequestTimeoutMs: hostedBridgeReplyTimeoutMs,
       webSocketTicketRequestTimeoutMs: hostedBridgeReplyTimeoutMs,
       onContext: next => {
+        window.clearTimeout(hostSessionTimer);
         theme(next);
         applyCrmLocale(next.locale);
         if (principalRef.current !== next.userUid) {
@@ -327,10 +337,22 @@ export default function App() {
     });
     iframeRef.current = client;
     const onMessage = (event: MessageEvent) => client.handleMessage(event);
+    const disconnect = () => {
+      window.clearTimeout(hostSessionTimer);
+      window.removeEventListener("message", onMessage);
+      if (iframeRef.current === client) {
+        client.dispose();
+        iframeRef.current = null;
+      }
+    };
     window.addEventListener("message", onMessage);
+    hostSessionTimer = window.setTimeout(() => {
+      disconnect();
+      setError(`Command Center did not establish a session within ${hostSessionTimeoutMs / 1000} seconds. Use Retry to try again.`);
+    }, hostSessionTimeoutMs);
     client.announceReady();
-    return () => { window.removeEventListener("message", onMessage); client.dispose(); iframeRef.current = null; };
-  }, []);
+    return disconnect;
+  }, [hostAttempt]);
 
   useEffect(() => {
     if (!localDevelopment && (!context || !iframeRef.current)) return;
@@ -589,6 +611,11 @@ export default function App() {
   ];
 
   const status = <ApplicationStatusScreen variant={applicationReady ? "contained" : "viewport"} state={error ? "error" : "loading"} title={error ? `${moduleName} is unavailable` : applicationReady ? `Loading ${moduleName}` : "Opening ERP"} message={error ?? (applicationReady ? "Loading page data." : "Establishing the application session.")} stages={applicationReady ? undefined : stages} action={error ? { label: "Retry", onSelect: () => {
+    if (!hostReady) {
+      setError(null);
+      setHostAttempt(value => value + 1);
+      return;
+    }
     blockedRef.current = false;
     iframeRef.current?.clearFastApiCredentials();
     setError(null);

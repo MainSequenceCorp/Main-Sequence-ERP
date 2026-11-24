@@ -28,8 +28,10 @@ resources:
       revision_retention_count: 3
       # Main Sequence resolves the existing CRM resource key to the shared ERP
       # API release in this site's Environment at build time. The platform sets
-      # VITE_COMMAND_CENTER_ORIGIN in every build.
+      # VITE_COMMAND_CENTER_ORIGIN in every build. Reject a build for the wrong
+      # host before the hosted Command Center receives the artifact.
       build_environment:
+        ERP_EXPECTED_COMMAND_CENTER_ORIGIN: "https://mainsequence-development.web.app"
         VITE_ERP_FASTAPI_RELEASE_UID:
           resource_release:
             repository: MainSequenceCRMAPI

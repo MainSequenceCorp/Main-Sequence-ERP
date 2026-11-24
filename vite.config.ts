@@ -57,6 +57,16 @@ export default defineConfig({
   publicDir: "assets/erp/crm/public",
   plugins: [
     react(),
+    {
+      name: "erp:verify-command-center-build-origin",
+      apply: "build",
+      configResolved({ env }) {
+        const expected = process.env.ERP_EXPECTED_COMMAND_CENTER_ORIGIN?.trim();
+        if (expected && env.VITE_COMMAND_CENTER_ORIGIN?.trim() !== expected) {
+          throw new Error(`ERP requires the platform to build this release with VITE_COMMAND_CENTER_ORIGIN=${expected}.`);
+        }
+      },
+    },
     localPlatformSignInRenewal(),
     platformRequestProxy(),
     // The local Tau Agent, for the assistant's local source: only the chat's routes, this machine only.
