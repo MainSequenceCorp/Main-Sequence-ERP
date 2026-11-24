@@ -8,7 +8,8 @@ import {
 import "@mdxeditor/editor/style.css";
 import "./editor.css";
 import { safePromptUrl } from "./types";
-import { Field, Textarea, useFieldControlProps } from "@dev-mainsequence/command-center-sdk/controls";
+import { Textarea, useFieldControlProps } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
 
 export default function RichMarkdownEditor({ value, disabled, labelId, descriptionId, onChange, onUnsupported }: {
   value: string; disabled: boolean; labelId: string; descriptionId: string;
@@ -48,7 +49,7 @@ export default function RichMarkdownEditor({ value, disabled, labelId, descripti
     contentEditableClassName="command-center-markdown crm-prompt-editable" markdown={value}
     readOnly={disabled} trim={false} suppressHtmlProcessing plugins={plugins}
     onChange={(markdown, initialNormalization) => { if (!initialNormalization) onChange(markdown); }}
-    onError={onUnsupported} placeholder="Write your prompt…"
+    onError={onUnsupported} placeholder="Summarize the company and list three useful discovery questions."
   /></div>;
 }
 
@@ -56,5 +57,5 @@ export default function RichMarkdownEditor({ value, disabled, labelId, descripti
 import { useCodeBlockEditorContext, type CodeBlockEditorProps } from "@mdxeditor/editor";
 function CodeBlock({ code, language }: CodeBlockEditorProps) {
   const { setCode } = useCodeBlockEditorContext();
-  return <Field label={`Code block${language ? ` (${language})` : ""}`}><Textarea value={code} rows={6} onChange={event => setCode(event.target.value)} /></Field>;
+  return <FormField help="Use the block to show literal code or a configuration example." label={`Code block${language ? ` (${language})` : ""}`}><Textarea placeholder="# Add a code or configuration example" value={code} rows={6} onChange={event => setCode(event.target.value)} /></FormField>;
 }

@@ -1,10 +1,12 @@
 import { defineNavigationApplication } from "@dev-mainsequence/command-center-sdk/navigation";
+import { partyDirectories } from "./directory-routes";
 
-export const directoryResources = [
-  ["parties", "People and organizations"], ["affiliations", "Affiliations"],
+const directoryResources = [
+  ...Object.values(partyDirectories).map(({ key, label }) => [key, label] as const),
+  ["affiliations", "Affiliations"],
   ["addresses", "Addresses"],
 ] as const;
-const organizationSettings = [
+const businessSettings = [
   ["operating-companies", "Operating companies"], ["number-sequences", "Number sequences"],
   ["settings", "Shared defaults"],
 ] as const;
@@ -15,7 +17,7 @@ const referenceData = [
 
 export function baseNavigationId(path: string) {
   const key = path.split("/")[2];
-  return [...organizationSettings, ...referenceData].some(([resource]) => resource === key)
+  return [...businessSettings, ...referenceData].some(([resource]) => resource === key)
     ? "administration" : "directory";
 }
 
@@ -31,11 +33,10 @@ function DirectoryIcon({ className }: { className?: string }) {
 
 export function buildDirectoryApplication() {
   return defineNavigationApplication({
-    id: "directory", label: "Business Directory", description: "People, organizations and relationships", href: "/directory/parties", icon: DirectoryIcon,
-    defaultDestinationId: "directory.parties",
+    id: "directory", label: "Business Directory", description: "People, business entities and relationships", href: partyDirectories.people.path, icon: DirectoryIcon,
+    defaultDestinationId: "directory.people",
     subApplications: [
       { id: "directory.main", label: "Business Directory", destinations: destinations(directoryResources) },
-      { id: "directory.personal", label: "Personal", destinations: destinations([["preferences", "My preferences"]]) },
     ],
   });
 }
@@ -46,7 +47,7 @@ function SettingsIcon({ className }: { className?: string }) {
 
 export function buildAdministrationApplication(canManageModules = false) {
   return defineNavigationApplication({
-    id: "administration", label: "Settings", description: "Organization settings and reference data", href: "/directory/operating-companies", icon: SettingsIcon,
+    id: "administration", label: "Settings", description: "Business settings and reference data", href: "/directory/operating-companies", icon: SettingsIcon,
     defaultDestinationId: "directory.operating-companies",
     subApplications: [
       { id: "administration.erp", label: "ERP settings", destinations: [
@@ -54,7 +55,7 @@ export function buildAdministrationApplication(canManageModules = false) {
         { id: "erp.connectors", label: "Connectors", href: "/connectors", icon: SettingsIcon },
         ...(canManageModules ? [{ id: "erp.modules", label: "Modules", href: "/module-settings", icon: SettingsIcon }] : []),
       ] },
-      { id: "administration.organization", label: "Organization settings", destinations: destinations(organizationSettings) },
+      { id: "administration.organization", label: "Business settings", destinations: destinations(businessSettings) },
       { id: "administration.reference", label: "Reference data", destinations: destinations(referenceData) },
     ],
   });

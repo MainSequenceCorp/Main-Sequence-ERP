@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button, Field, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
+import { normalizeDisplayName } from "../../reference-display";
 import { ActivityIndicator } from "@dev-mainsequence/command-center-sdk/feedback";
 import { ApplicationCard } from "@dev-mainsequence/command-center-sdk/layout";
 import type { CrmApi } from "../api";
@@ -26,6 +28,35 @@ Would you be open to a short discovery call?
 
 Best,
 {{ sender.display_name }}`;
+
+const editorCopy = {
+  subject: ["Give the interaction a subject you will recognize in the timeline.", "Inventory system discovery call"],
+  objective: ["Describe what you want to learn or accomplish in the interaction.", "Understand why shipment estimates are unreliable."],
+  research_notes: ["Record what you found before the conversation and where it came from.", "Their annual report mentions two new distribution centers."],
+  discussion_plan: ["List the topics or questions you want to cover.", "Ask how the warehouse shares stock availability with sales."],
+  outcome_notes: ["Summarize what the participants said, decided, or agreed to.", "The team confirmed that stock counts are updated every Friday."],
+  next_steps: ["Record the agreed follow-up and who will take it.", "Alex will share an anonymized stock report next Tuesday."],
+  notes: ["Keep outreach history and context that will help the next person follow up.", "Prefers a short introductory email before scheduling a call."],
+  name: ["Use a name you will recognize when picking this reusable record.", "Retail operations discovery"],
+  market_context: ["Describe the market or business situation this prospecting profile covers.", "Independent retailers adding online fulfilment"],
+  role: ["Describe the role that would experience this problem or own the decision.", "Head of Retail Operations"],
+  kind: ["Use a short purpose label to distinguish this template from others.", "discovery-email"],
+  description: ["Explain when the template is useful and what context it expects.", "First outreach to an operations manager after account research."],
+  subject_template: ["Write a plain subject or use the same template variables as the body. Leave this blank for a draft without a subject.", "A question for {{ company.name }}"],
+  pain_summary: ["Summarize the business problem and the evidence you have for it.", "Manual stock counts cause delays when stores request transfers."],
+  power_summary: ["Record who can approve funding and how the decision is made.", "The operations director owns the budget. Finance signs off."],
+  vision_summary: ["Describe how the customer wants to work after solving the problem.", "Store teams see available stock before requesting a transfer."],
+  value_summary: ["Describe the measurable value the customer expects.", "Cut transfer delays from three days to one."],
+  control_summary: ["Record who owns the next decision and what each side has committed to.", "Operations will review the pilot plan before the budget meeting."],
+  evaluation_plan: ["Write the steps and criteria the customer will use to evaluate the solution.", "Pilot in two stores and compare order processing time after a month."],
+  business_issue: ["State the main business problem this diagnosis explores.", "Stock visibility delays store replenishment"],
+  conclusion: ["Summarize what the conversation established and what still needs confirmation.", "The reporting delay is confirmed. Its impact on lost sales needs more evidence."],
+  research_guidance: ["Describe what to check before using this profile in outreach.", "Look for recent store openings and changes to delivery promises."],
+  opening_message: ["Draft an opening that connects the person’s role to a possible problem.", "How does your team keep online stock counts current across stores?"],
+  suggested_next_commitment: ["Describe a small commitment you could ask for next.", "Agree to a 20-minute discovery call with the warehouse lead."],
+  likely_reasons: ["List possible causes to explore with the prospect.", "Inventory is updated in batches\nStores use separate systems"],
+  likely_impacts: ["List business outcomes that might be affected.", "Delayed replenishment\nMore cancelled orders"],
+} as const;
 
 const defaults: Record<ModuleResource, Values> = {
   interactions: { company_uid: null, participants: [{ contact_uid: null, email: null, display_name: "", role: "attendee" }], deal_uid: null, subject: "", kind: "call", status: "planned", scheduled_at: null, occurred_at: null, objective: null, research_notes: null, discussion_plan: null, outcome_notes: null, next_steps: null },
@@ -107,15 +138,17 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
   const set = (key: string, value: unknown) => setValues(current => ({ ...current, [key]: value }));
   const get = (key: string) => asString(values[key]);
   const optional = (key: string) => asOptional(values[key]);
-  const text = (key: string, label: string, required = false, description?: string) => <Field description={description} disabled={pending} label={label} required={required}><Input onChange={event => set(key, event.target.value)} required={required} value={get(key)} /></Field>;
-  const long = (key: string, label: string, description?: string) => <Field description={description} disabled={pending} label={label}><Textarea onChange={event => set(key, event.target.value || null)} rows={4} value={optional(key) ?? ""} /></Field>;
-  const lines = (key: string, label: string) => <Field description="Enter one item per line." label={label}><Textarea onChange={event => set(key, event.target.value.split("\n").map(line => line.trim()).filter(Boolean))} rows={4} value={asLines(values[key]).join("\n")} /></Field>;
-  const ref = (key: string, label: string, target: "contacts" | "companies" | "deals" | "tasks" | "interactions" | "prospecting-profiles" | "assessments", optionalField = false, description?: string, disabled = false) => <ReferenceField api={api} description={description} disabled={disabled} label={label} onChange={value => set(key, value ?? (optionalField ? null : ""))} optional={optionalField} resource={target} value={optional(key)} />;
-  const timestamp = (key: string, label: string) => <Field label={label}><Input onChange={event => set(key, event.target.value ? new Date(event.target.value).toISOString() : null)} type="datetime-local" value={toLocalInput(values[key])} /></Field>;
+  const ownerUid = optional("owner_uid");
+  const userName = normalizeDisplayName(bootstrap.current_user.display_name, bootstrap.current_user.uid);
+  const text = (key: keyof typeof editorCopy, label: string, required = false) => <FormField help={editorCopy[key][0]} disabled={pending} label={label} required={required}><Input placeholder={editorCopy[key][1]} onChange={event => set(key, event.target.value)} required={required} value={get(key)} /></FormField>;
+  const long = (key: keyof typeof editorCopy, label: string) => <FormField help={editorCopy[key][0]} disabled={pending} label={label}><Textarea placeholder={editorCopy[key][1]} onChange={event => set(key, event.target.value || null)} rows={4} value={optional(key) ?? ""} /></FormField>;
+  const lines = (key: "likely_reasons" | "likely_impacts", label: string) => <FormField description="Enter one item per line." help={editorCopy[key][0]} label={label}><Textarea placeholder={editorCopy[key][1]} onChange={event => set(key, event.target.value.split("\n").map(line => line.trim()).filter(Boolean))} rows={4} value={asLines(values[key]).join("\n")} /></FormField>;
+  const ref = (key: string, label: string, target: "contacts" | "companies" | "deals" | "tasks" | "interactions" | "prospecting-profiles" | "assessments", optionalField: boolean, help: string, disabled = false) => <ReferenceField api={api} help={help} disabled={disabled} label={label} onChange={value => set(key, value ?? (optionalField ? null : ""))} optional={optionalField} resource={target} value={optional(key)} />;
+  const timestamp = (key: string, label: string, help: string) => <FormField help={help} label={label}><Input onChange={event => set(key, event.target.value ? new Date(event.target.value).toISOString() : null)} type="datetime-local" value={toLocalInput(values[key])} /></FormField>;
   const people = Array.isArray(values.participants) ? values.participants as InteractionPerson[] : [];
   const setPerson = (index: number, change: Partial<InteractionPerson>) => set("participants", people.map((person, at) => at === index ? { ...person, ...change } : person));
   const prompterLimits = (values.constraints ?? {}) as Record<string, number | null>;
-  const characterLimit = (key: string, label: string) => <Field description="Optional maximum for the rendered text. Leave blank for no business limit." disabled={pending} label={label}><Input max={32768} min={1} onChange={event => set("constraints", { ...prompterLimits, [key]: event.target.value === "" ? null : Number(event.target.value) })} step={1} type="number" value={prompterLimits[key] ?? ""} /></Field>;
+  const characterLimit = (key: string, label: string, example: string) => <FormField help="Set a maximum for the rendered text, or leave this blank for no business limit." disabled={pending} label={label}><Input placeholder={example} max={32768} min={1} onChange={event => set("constraints", { ...prompterLimits, [key]: event.target.value === "" ? null : Number(event.target.value) })} step={1} type="number" value={prompterLimits[key] ?? ""} /></FormField>;
   const savingLabel = record ? "Saving changes" : resource === "prompters" ? "Creating prompter" : resource === "assessments" ? "Creating opportunity" : "Creating record";
 
   useEffect(() => {
@@ -163,55 +196,55 @@ export function ModuleEditor({ api, bootstrap, resource, record, onSaved, onCanc
         <p>Record the people involved. A Company is optional context.</p>
         {people.map((person, index) => <div className="interaction-person" key={index}>
           <h3>Person {index + 1}</h3>
-          <ReferenceField api={api} label="CRM Contact" optional onChange={value => setPerson(index, { contact_uid: value })} resource="contacts" value={person.contact_uid} />
-          <Field label="Email"><Input onChange={event => setPerson(index, { email: event.target.value || null })} type="email" value={person.email ?? ""} /></Field>
-          <Field label="Name"><Input onChange={event => setPerson(index, { display_name: event.target.value || null })} value={person.display_name ?? ""} /></Field>
-          <ChoiceField label="Role" onChange={value => setPerson(index, { role: value as InteractionPerson["role"] })} options={[{ value: "organizer", label: "Organizer" }, { value: "attendee", label: "Attendee" }]} value={person.role} />
+          <ReferenceField api={api} help="Link this person to an existing CRM Contact to show the interaction on their timeline." label="CRM Contact" optional onChange={value => setPerson(index, { contact_uid: value })} resource="contacts" value={person.contact_uid} />
+          <FormField help="Enter an email address if the person is not linked to a CRM Contact." label="Email"><Input placeholder="alex@example.com" onChange={event => setPerson(index, { email: event.target.value || null })} type="email" value={person.email ?? ""} /></FormField>
+          <FormField help="Use the name shown in this interaction if the person is not linked to a CRM Contact." label="Name"><Input placeholder="Alex Rivera" onChange={event => setPerson(index, { display_name: event.target.value || null })} value={person.display_name ?? ""} /></FormField>
+          <ChoiceField help="Choose whether this person organized or attended the interaction." label="Role" onChange={value => setPerson(index, { role: value as InteractionPerson["role"] })} options={[{ value: "organizer", label: "Organizer" }, { value: "attendee", label: "Attendee" }]} value={person.role} />
           <Button disabled={people.length === 1} onClick={() => set("participants", people.filter((_, at) => at !== index))} type="button" variant="secondary">Remove person</Button>
         </div>)}
         <Button disabled={people.length >= 100} onClick={() => set("participants", [...people, { contact_uid: null, email: null, display_name: "", role: "attendee" }])} type="button" variant="secondary">Add person</Button>
-        {ref("company_uid", "Company", "companies", true, "Optional organizational context.")}
-        {ref("deal_uid", "Deal", "deals", true, "Optional; the Deal must belong to the selected Company.")}
+        {ref("company_uid", "Company", "companies", true, "Link the company this conversation concerned.")}
+        <ReferenceField api={api} description="Choose its Company as well if you add a Deal." help="Link the sales opportunity this interaction relates to." label="Deal" onChange={value => set("deal_uid", value)} optional resource="deals" value={optional("deal_uid")} />
         {text("subject", "Subject", true)}
-        <ChoiceField label="Kind" onChange={value => set("kind", value)} options={[{ value: "call", label: "Call" }, { value: "meeting", label: "Meeting" }, { value: "workshop", label: "Workshop" }, { value: "email", label: "Email" }]} value={get("kind")} />
-        <ChoiceField label="Status" onChange={value => set("status", value)} options={[{ value: "planned", label: "Planned" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }]} value={get("status")} />
-        {timestamp("scheduled_at", "Scheduled at")}{timestamp("occurred_at", "Occurred at")}
+        <ChoiceField help="Choose the format of the conversation for CRM reporting." label="Kind" onChange={value => set("kind", value)} options={[{ value: "call", label: "Call" }, { value: "meeting", label: "Meeting" }, { value: "workshop", label: "Workshop" }, { value: "email", label: "Email" }]} value={get("kind")} />
+        <ChoiceField help="Record whether the interaction is planned, completed, or cancelled." label="Status" onChange={value => set("status", value)} options={[{ value: "planned", label: "Planned" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }]} value={get("status")} />
+        {timestamp("scheduled_at", "Scheduled at", "Choose when the interaction is planned to take place.")}{timestamp("occurred_at", "Occurred at", "Record when the interaction actually took place.")}
         {long("objective", "Objective")}{long("research_notes", "Research notes")}{long("discussion_plan", "Discussion plan")}{long("outcome_notes", "Outcome notes")}{long("next_steps", "Next steps")}
       </> : null}
       {resource === "leads" ? <>
-        {ref("contact_uid", "Contact", "contacts", false, record ? "A lead stays linked to its original Contact." : undefined, !!record)}
-        {ref("profile_uid", "Prospecting profile", "prospecting-profiles", true, "A hypothesis for outreach, not a confirmed pain.")}
-        <ChoiceField label="Owner" onChange={value => set("owner_uid", value === "__none__" ? null : value)} options={[{ value: "__none__", label: "Unassigned" }, { value: bootstrap.current_user.uid, label: `Assign to me (${bootstrap.current_user.display_name})` }, ...(optional("owner_uid") && optional("owner_uid") !== bootstrap.current_user.uid ? [{ value: optional("owner_uid")!, label: `Current owner (${optional("owner_uid")})` }] : [])]} value={optional("owner_uid") ?? "__none__"} />
-        <ChoiceField label="Status" onChange={value => set("status", value)} options={[{ value: "to_contact", label: "To contact" }, { value: "contacted", label: "Contacted" }, { value: "qualified", label: "Qualified" }, { value: "nurture", label: "Nurture" }, { value: "disqualified", label: "Disqualified" }]} value={get("status")} />
+        {ref("contact_uid", "Contact", "contacts", false, record ? "A lead stays linked to its original Contact." : "Choose the person you plan to contact.", !!record)}
+        {ref("profile_uid", "Prospecting profile", "prospecting-profiles", true, "Choose a profile with a business role and potential problem to explore in outreach.")}
+        <ChoiceField help="Assign responsibility for following up on this lead, or leave it unassigned." label="Owner" onChange={value => set("owner_uid", value === "__none__" ? null : value)} options={[{ value: "__none__", label: "Unassigned" }, { value: bootstrap.current_user.uid, label: userName ? `Assign to me (${userName})` : "Assign to me" }, ...(ownerUid && ownerUid !== bootstrap.current_user.uid ? [{ value: ownerUid, label: normalizeDisplayName(record && "owner_display_name" in record ? record.owner_display_name : undefined, ownerUid) ?? "Current owner" }] : [])]} value={ownerUid ?? "__none__"} />
+        <ChoiceField help="Choose the current outreach or qualification stage for this lead." label="Status" onChange={value => set("status", value)} options={[{ value: "to_contact", label: "To contact" }, { value: "contacted", label: "Contacted" }, { value: "qualified", label: "Qualified" }, { value: "nurture", label: "Nurture" }, { value: "disqualified", label: "Disqualified" }]} value={get("status")} />
         {ref("next_task_uid", "Next Task", "tasks", true, "The Task must be open and belong to this Contact.")}
         {long("notes", "Prospecting notes")}
       </> : null}
       {resource === "prospecting-profiles" ? <>
         {text("name", "Profile name", true)}{text("market_context", "Market context", true)}{text("role", "Business role", true)}
-        <Field label="Potential pain" required><Textarea onChange={event => set("potential_pain", event.target.value)} required rows={3} value={get("potential_pain")} /></Field>
+        <FormField help="Describe a problem to investigate in discovery." label="Potential pain" required><Textarea placeholder="Manual inventory updates delay order fulfilment." onChange={event => set("potential_pain", event.target.value)} required rows={3} value={get("potential_pain")} /></FormField>
         {lines("likely_reasons", "Likely reasons")}{lines("likely_impacts", "Likely impacts")}
         {long("research_guidance", "Research guidance")}{long("opening_message", "Opening message")}{long("suggested_next_commitment", "Suggested next commitment")}
       </> : null}
       {resource === "prompters" ? <>
-        {text("name", "Prompter name", true)}{text("kind", "Kind", true, "An open purpose label. Character limits are configured independently.")}
+        {text("name", "Prompter name", true)}{text("kind", "Kind", true)}
         {long("description", "Description")}
-        {long("subject_template", "Subject template", "Optional. Uses the same template variables as the body. Leave blank for a draft without a subject.")}
-        <Field description="Use {{ ... }} for values and {% if ... %} for optional context. When rendering this example, select a Contact and Company and add topic=your discussion topic under Additional inputs. Rendering creates a draft for review." disabled={pending} label="Body template" required><Textarea onChange={event => set("template", event.target.value)} placeholder={prompterTemplateExample} required rows={12} value={get("template")} /></Field>
+        {long("subject_template", "Subject template")}
+        <FormField help="Write the draft body here. Template expressions insert values from the records selected during rendering." description="Use {{ ... }} for values and {% if ... %} for optional context. When rendering this example, select a Contact and Company and add topic=your discussion topic under Additional inputs. Rendering creates a draft for review." disabled={pending} label="Body template" required><Textarea onChange={event => set("template", event.target.value)} placeholder={prompterTemplateExample} required rows={12} value={get("template")} /></FormField>
         {!get("template") ? <Button onClick={() => set("template", prompterTemplateExample)} type="button" variant="secondary">Use example template</Button> : null}
-        {characterLimit("max_characters", "Body character limit")}
-        {characterLimit("max_subject_characters", "Subject character limit")}
+        {characterLimit("max_characters", "Body character limit", "500")}
+        {characterLimit("max_subject_characters", "Subject character limit", "70")}
       </> : null}
       {resource === "assessments" ? <>
         <ReferenceField api={api} createAction={!record && bootstrap.capabilities.includes("crm.create") ? { label: "New Deal", onSelect: () => setAddingDeal(true) } : undefined} description={record ? "An assessment stays linked to its original Deal." : "Search for an existing Deal or add a new one. Its Company is filled in automatically."} disabled={!!record} label="Deal" onChange={selectDeal} resource="deals" searchOnly={!record} selectedOption={createdDeal ? { value: createdDeal.uid, label: createdDeal.name } : undefined} value={optional("deal_uid")} />
-        {ref("company_uid", "Company", "companies", false, "Must match the selected Deal's Company; it is never inferred from a Contact.", !!record)}
+        {ref("company_uid", "Company", "companies", false, "Choose the Company linked to this Deal.", !!record)}
         {record ? <>
-          {long("pain_summary", "Pain summary")}{ref("pain_contact_uid", "Pain Contact", "contacts", true)}
-          {long("power_summary", "Power summary")}{ref("power_contact_uid", "Power Contact", "contacts", true)}{ref("sponsor_contact_uid", "Sponsor Contact", "contacts", true)}
+          {long("pain_summary", "Pain summary")}{ref("pain_contact_uid", "Pain Contact", "contacts", true, "Choose the person who experiences or reported the business problem.")}
+          {long("power_summary", "Power summary")}{ref("power_contact_uid", "Power Contact", "contacts", true, "Choose the person who can approve the purchase.")}{ref("sponsor_contact_uid", "Sponsor Contact", "contacts", true, "Choose the person helping the project move forward within the customer’s business.")}
           {long("vision_summary", "Vision summary")}{long("value_summary", "Value summary")}{long("control_summary", "Control summary")}{long("evaluation_plan", "Evaluation plan")}
         </> : <p>Add key players, assessment statuses, and discovery details after creating the opportunity.</p>}
       </> : null}
       {resource === "diagnoses" ? <>
-        {ref("interaction_uid", "Interaction", "interactions", false, record ? "A diagnosis stays with its original Interaction." : undefined, !!record)}{ref("contact_uid", "Contact", "contacts", false, record ? "A diagnosis stays with its original Contact." : undefined, !!record)}{ref("solution_selling_uid", "Opportunity assessment", "assessments", true)}
+        {ref("interaction_uid", "Interaction", "interactions", false, record ? "A diagnosis stays with its original Interaction." : "Choose the conversation where you explored the business issue.", !!record)}{ref("contact_uid", "Contact", "contacts", false, record ? "A diagnosis stays with its original Contact." : "Choose the person who discussed the issue with you.", !!record)}{ref("solution_selling_uid", "Opportunity assessment", "assessments", true, "Link what you learned to an opportunity assessment.")}
         {text("business_issue", "Business issue", true)}{long("conclusion", "Conclusion")}
       </> : null}
     </ApplicationCard>

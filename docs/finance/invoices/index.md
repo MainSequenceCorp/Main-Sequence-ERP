@@ -23,6 +23,14 @@ Search by reference or customer/vendor and filter by status. Create a standalone
 invoice or bill, or choose **Invoice Sales order** when Sales integration is
 available. Inspect saved totals, payment allocations and posting entries.
 
+### Supplier bills
+
+A supplier bill is a request for payment from a supplier. For example, a bill for ten pumps at €80 each asks you to pay €800. If you enable the Google Workspace Inbox import, a complete bill can create a draft vendor invoice for you to review and post in Finance.
+
+### Issued customer invoices
+
+A customer invoice asks your customer to pay you. If you enable the Google Workspace Sent import, it checks the invoice you emailed against the posted customer invoice in Finance. A matching email points to that existing invoice.
+
 ## Common tasks
 
 ### Create and post a record

@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState, type SelectHTMLAttributes } from "react";
-import { Button, Field, Input, Label, useFieldControlProps } from "@dev-mainsequence/command-center-sdk/controls";
+import { useEffect, useMemo, useState } from "react";
+import { Button, Input, Label, useFieldControlProps } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../FormField";
+import { normalizeDisplayName } from "../reference-display";
+import { SelectControl } from "./records/fields";
 import { ActivityIndicator } from "@dev-mainsequence/command-center-sdk/feedback";
 import {
   ApplicationCard,
@@ -12,6 +15,7 @@ import {
   ResourceDetailShell,
   ResourceIconLabelCell,
   ResourceListPage,
+  ResourcePicker,
   ResourceStatusCell,
 } from "@dev-mainsequence/command-center-sdk/views";
 import { API_ROOT, CrmApi, createResourceDefinition, type CrmRecord } from "./api";
@@ -33,7 +37,7 @@ interface SourceConnection extends CrmRecord {
 
 interface SourceConnectionList {
   items: SourceConnection[];
-  pageInfo: { totalItems: number };
+  pageInfo: { hasNextPage: boolean };
 }
 
 type AdapterId =
@@ -79,9 +83,31 @@ const adapters: readonly { id: AdapterId; label: string; coverage: string; accep
 const entityTypes = ["company", "contact", "deal", "task", "note", "tag"] as const;
 const terminalStatuses = new Set(["partial", "failed", "succeeded", "cancelled", "expired"]);
 
-function SelectControl({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  const fieldControl = useFieldControlProps();
-  return <select {...props} {...fieldControl} className={["cc-control", "cc-input", className].filter(Boolean).join(" ")} data-cc-select="" />;
+function sourceConnectionOption(connection: SourceConnection) {
+  const label = normalizeDisplayName(connection.name, connection.uid);
+  return {
+    value: connection.uid,
+    label: label ?? "Source connection name unavailable",
+    subtitle: adapters.find(adapter => adapter.id === connection.adapter_id)?.label,
+    disabled: !label,
+  };
+}
+
+function SourceConnectionPicker({ connections, value, onChange }: {
+  connections: SourceConnection[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const control = useFieldControlProps();
+  return <ResourcePicker {...control}
+    ariaLabel="Source connection"
+    fullWidth
+    onValueChange={onChange}
+    options={connections.map(sourceConnectionOption)}
+    placeholder="Select a source connection"
+    searchable
+    value={value || null}
+  />;
 }
 
 function transferTone(status: string) {
@@ -105,7 +131,7 @@ function TransferOverview({ api, navigate }: Pick<TransferPagesProps, "api" | "n
           renderCell: transfer => (
             <ResourceIconLabelCell
               label={transfer.direction === "import" ? "Import" : "Export"}
-              meta={transfer.uid}
+              meta={normalizeDisplayName(transfer.display_name, transfer.uid)}
             />
           ),
         },
@@ -165,16 +191,27 @@ function ImportSetup({ api, bootstrap, navigate }: TransferPagesProps) {
   useEffect(() => {
     const controller = new AbortController();
     setLoadingConnections(true);
-    api.request<SourceConnectionList>({
-      path: `${API_ROOT}/source-connections/`,
-      query: { page_index: 0, page_size: 100 },
-      signal: controller.signal,
-    }).then(result => {
+    async function loadConnections() {
+      const items: SourceConnection[] = [];
+      let pageIndex = 0;
+      let hasNextPage: boolean;
+      do {
+        const page = await api.request<SourceConnectionList>({
+          path: `${API_ROOT}/source-connections/`,
+          query: { page_index: pageIndex, page_size: 100 },
+          signal: controller.signal,
+        });
+        items.push(...page.items);
+        hasNextPage = page.pageInfo.hasNextPage;
+        pageIndex += 1;
+      } while (hasNextPage && !controller.signal.aborted);
       if (controller.signal.aborted) return;
-      setConnections(result.items);
-      setConnectionUid(current => current || result.items[0]?.uid || "");
-      if (result.items.length === 0) setConnectionMode("new");
-    }).catch(cause => {
+      const selectable = items.filter(connection => !sourceConnectionOption(connection).disabled);
+      setConnections(items);
+      setConnectionUid(current => selectable.some(connection => connection.uid === current) ? current : selectable[0]?.uid ?? "");
+      if (selectable.length === 0) setConnectionMode("new");
+    }
+    void loadConnections().catch(cause => {
       if (!controller.signal.aborted) {
         setConnectionError(cause instanceof Error ? cause.message : "Source connections could not be loaded.");
       }
@@ -252,19 +289,21 @@ function ImportSetup({ api, bootstrap, navigate }: TransferPagesProps) {
         {loadingConnections ? <ActivityIndicator label="Loading source connections" /> : <form onSubmit={event => void submit(event)}><ApplicationPageStack>
           <ApplicationCard header={<h2>Source connection</h2>}>
             {connections.length > 0 && <div><Input checked={connectionMode === "existing"} disabled={submitting} id="existing-source-connection" name="connection-mode" onChange={() => setConnectionMode("existing")} type="radio" /><Label htmlFor="existing-source-connection">Use an existing source connection</Label></div>}
-            {connectionMode === "existing" && connections.length > 0 && <Field disabled={submitting} label="Source connection" required><SelectControl required value={connectionUid} onChange={event => setConnectionUid(event.target.value)}>{connections.map(connection => <option key={connection.uid} value={connection.uid}>{connection.name} · {connection.source_account_key}</option>)}</SelectControl></Field>}
+            {connectionMode === "existing" && connections.length > 0 && <FormField help="Choose the connection that has imported data from this account before to keep source records linked." disabled={submitting} label="Source connection" required>
+              <SourceConnectionPicker connections={connections} value={connectionUid} onChange={setConnectionUid} />
+            </FormField>}
             <div><Input checked={connectionMode === "new"} disabled={submitting} id="new-source-connection" name="connection-mode" onChange={() => setConnectionMode("new")} type="radio" /><Label htmlFor="new-source-connection">Create a source connection</Label></div>
-            {connectionMode === "new" && <><Field disabled={submitting} label="Connection name" required><Input maxLength={255} onChange={event => setConnectionName(event.target.value)} required value={connectionName} /></Field><Field disabled={submitting} label="Source account or instance key" required><Input maxLength={255} onChange={event => setSourceAccountKey(event.target.value)} required value={sourceAccountKey} /></Field></>}
+            {connectionMode === "new" && <><FormField help="Give the source a name you can recognize when you import from it again." disabled={submitting} label="Connection name" required><Input placeholder="Legacy CRM — Europe" maxLength={255} onChange={event => setConnectionName(event.target.value)} required value={connectionName} /></FormField><FormField help="Use the same stable account or instance key for every import from this source." disabled={submitting} label="Source account or instance key" required><Input placeholder="legacy-crm-eu" maxLength={255} onChange={event => setSourceAccountKey(event.target.value)} required value={sourceAccountKey} /></FormField></>}
           </ApplicationCard>
           <ApplicationCard header={<h2>Import profile and file</h2>}>
-            <Field description={selectedAdapter.coverage} disabled={submitting} label="Profile" required><SelectControl value={adapterId} onChange={event => setAdapterId(event.target.value as AdapterId)}>{adapters.map(adapter => <option key={adapter.id} value={adapter.id}>{adapter.label}</option>)}</SelectControl></Field>
-            {csvProfile && <Field disabled={submitting} label="Entity type" required><SelectControl value={entityType} onChange={event => setEntityType(event.target.value as typeof entityType)}>{entityTypes.map(entity => <option key={entity} value={entity}>{entity}</option>)}</SelectControl></Field>}
-            <Field description="Defaults to the file name." disabled={submitting} label="Transfer name"><Input maxLength={255} onChange={event => setDisplayName(event.target.value)} value={displayName} /></Field>
-            <Field description={`Maximum ${maxMiB} MiB and ${bootstrap.limits.transfer_rows_max.toLocaleString()} business rows. Closing this page does not run or cancel a transfer.`} disabled={submitting} label="Source file" required><Input accept={selectedAdapter.accepts} onChange={event => setFile(event.target.files?.[0] ?? null)} required type="file" /></Field>
+            <FormField help="Choose the exporter and file format this upload came from." description={selectedAdapter.coverage} disabled={submitting} label="Profile" required><SelectControl value={adapterId} onChange={event => setAdapterId(event.target.value as AdapterId)}>{adapters.map(adapter => <option key={adapter.id} value={adapter.id}>{adapter.label}</option>)}</SelectControl></FormField>
+            {csvProfile && <FormField help="Choose the kind of CRM records represented by the rows in this CSV." disabled={submitting} label="Entity type" required><SelectControl value={entityType} onChange={event => setEntityType(event.target.value as typeof entityType)}>{entityTypes.map(entity => <option key={entity} value={entity}>{entity}</option>)}</SelectControl></FormField>}
+            <FormField help="Name this import so you can distinguish it from other runs." description="Defaults to the file name." disabled={submitting} label="Transfer name"><Input placeholder="November contact import" maxLength={255} onChange={event => setDisplayName(event.target.value)} value={displayName} /></FormField>
+            <FormField help="Choose an exported CRM file that matches the selected profile." description={`Maximum ${maxMiB} MiB and ${bootstrap.limits.transfer_rows_max.toLocaleString()} business rows. Closing this page does not run or cancel a transfer.`} disabled={submitting} label="Source file" required><Input accept={selectedAdapter.accepts} onChange={event => setFile(event.target.files?.[0] ?? null)} required type="file" /></FormField>
           </ApplicationCard>
           {connectionError && <p role="alert">{connectionError}</p>}
           {submitError && <p role="alert">{submitError}</p>}
-          <Button disabled={!file} pending={submitting} type="submit" variant="primary">Stage import</Button>
+          <Button disabled={!file || (connectionMode === "existing" && !connectionUid)} pending={submitting} type="submit" variant="primary">Stage import</Button>
         </ApplicationPageStack></form>}
       </ApplicationPageStack>
     </ApplicationPage>

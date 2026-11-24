@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from "react";
-import {Button,Field,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
+import {Button,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
 import {ApplicationCard,ApplicationPageStack} from "@dev-mainsequence/command-center-sdk/layout";
 import {EntitySummary,ResourceActionConfirmationDialog,ResourceDetailShell} from "@dev-mainsequence/command-center-sdk/views";
+import {FormField} from "../FormField";
 import {ApiError,CollaborationApi,ROOT,type Discussion,type Message,type Page,type Revision} from "./api";
 import './discussion.css';
 
@@ -44,8 +45,12 @@ export function Editor({api,uid,scope,projectUid,canWrite,navigate}:{api:Collabo
  {!loading&&(creating||record)&&<ApplicationPageStack>
  {error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&(uncertain?<Button disabled={pending} onClick={()=>void check()}>Check saved record</Button>:record?<Button onClick={reloadRecord}>Reload saved discussion</Button>:null)}</ApplicationCard>}
  <ApplicationCard header={<h2>Discussion details</h2>}><form onSubmit={event=>{event.preventDefault();if(creating)setDialog('create');else void save();}}><ApplicationPageStack>
- <Field label="Subject" required disabled={locked}><Input required maxLength={200} value={name} onChange={e=>{setName(e.target.value);markDirty();}}/></Field>
- <Field label="Description" disabled={locked}><Textarea maxLength={2000} value={description} onChange={e=>{setDescription(e.target.value);markDirty();}}/></Field>
+ <FormField label="Subject" help="Use a short title that helps readers find this discussion later." required disabled={locked}>
+  <Input placeholder="e.g. May launch checklist" required maxLength={200} value={name} onChange={e=>{setName(e.target.value);markDirty();}}/>
+ </FormField>
+ <FormField label="Description" help="Add background or explain what you want readers to discuss." disabled={locked}>
+  <Textarea placeholder="e.g. Review launch tasks and flag anything still open." maxLength={2000} value={description} onChange={e=>{setDescription(e.target.value);markDirty();}}/>
+ </FormField>
  <p>Audience: {audience}. This audience cannot be changed after creation.</p>
  {!locked&&<Button type="submit" variant="primary" disabled={!name.trim()||creating&&scope==='projects'&&!projectUid||!!messageBody} pending={pending}>{creating?'Create discussion':'Save discussion'}</Button>}
  {record?.project_uid&&<Button onClick={()=>navigate(`/projects/projects/${record.project_uid}`)}>Open project {record.project_name}</Button>}
@@ -61,14 +66,22 @@ export function Editor({api,uid,scope,projectUid,canWrite,navigate}:{api:Collabo
  {message.can_history&&<Button disabled={pending} onClick={()=>void loadHistory(message)}>History of message {message.sequence}</Button>}
  </ApplicationPageStack></ApplicationCard>)}
  {messages&&<><p>Page {page+1} · {messages.pageInfo.totalItems} messages</p><Button disabled={!messages.pageInfo.hasPreviousPage||pending} onClick={()=>setPage(n=>n-1)}>Newer messages</Button><Button disabled={!messages.pageInfo.hasNextPage||pending} onClick={()=>setPage(n=>n+1)}>Older messages</Button></>}
- {record.can_post?<form onSubmit={event=>{event.preventDefault();void post();}}><ApplicationPageStack><Field label={editing?'Edit message':'New message'} required disabled={pending||blocked||name!==record.name||description!==record.description}><Textarea required maxLength={8000} value={messageBody} onChange={e=>{setMessageBody(e.target.value);markDirty();}}/></Field><Button type="submit" variant="primary" disabled={pending||blocked||!messageBody.trim()||name!==record.name||description!==record.description} pending={pending}>{editing?'Save message':'Post message'}</Button>{editing&&<Button disabled={pending||blocked} onClick={()=>{setEditing(null);setMessageBody('');clearDirty();}}>Cancel message edit</Button>}</ApplicationPageStack></form>:<p>Posting is unavailable. A discussion must be open and your access must allow changes.</p>}
+ {record.can_post?<form onSubmit={event=>{event.preventDefault();void post();}}><ApplicationPageStack>
+  <FormField label={editing?'Edit message':'New message'} help="Everyone in this discussion’s audience can read your message." required disabled={pending||blocked||name!==record.name||description!==record.description}>
+   <Textarea placeholder="e.g. The checklist is ready for review." required maxLength={8000} value={messageBody} onChange={e=>{setMessageBody(e.target.value);markDirty();}}/>
+  </FormField>
+  <Button type="submit" variant="primary" disabled={pending||blocked||!messageBody.trim()||name!==record.name||description!==record.description} pending={pending}>{editing?'Save message':'Post message'}</Button>
+  {editing&&<Button disabled={pending||blocked} onClick={()=>{setEditing(null);setMessageBody('');clearDirty();}}>Cancel message edit</Button>}
+ </ApplicationPageStack></form>:<p>Posting is unavailable. A discussion must be open and your access must allow changes.</p>}
  </ApplicationPageStack></ApplicationCard>}
  {history&&<ApplicationCard header={<h2>History of message {history.message.sequence}</h2>}><ApplicationPageStack><p>Prior text is available to the author and moderators who still have access to this discussion.</p>{history.page.items.map(item=><div key={item.uid}><h3>Revision {item.version} · {item.actor_name}</h3><p>{new Date(item.occurred_at).toLocaleString()} · {item.state}</p><p className="collaboration-message-body">{item.body||item.reason}</p></div>)}<Button disabled={!history.page.pageInfo.hasPreviousPage} onClick={()=>void loadHistory(history.message,history.index-1)}>Newer revisions</Button><Button disabled={!history.page.pageInfo.hasNextPage} onClick={()=>void loadHistory(history.message,history.index+1)}>Older revisions</Button><Button onClick={()=>setHistory(null)}>Close history</Button></ApplicationPageStack></ApplicationCard>}
  </ApplicationPageStack>}
  </ResourceDetailShell>
  <ResourceActionConfirmationDialog open={!!leave} title="Discard unsaved changes?" actionLabel="Discard changes" confirmButtonLabel="Discard and leave" confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>setLeave(null)} onConfirm={()=>{const intent=leave;clearDirty();setLeave(null);intent?.resume();}} description="Your unsaved discussion or message text will be lost."/>
  <ResourceActionConfirmationDialog open={!!dialog} title={labels[dialog??'']??''} actionLabel={labels[dialog??'']??''} confirmButtonLabel={dialog==='create'?'Create for this audience':'Continue'} confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>{if(!pending)setDialog(null);}} onConfirm={confirm} pending={pending} confirmDisabled={blocked||dialog==='retract'&&!reason.trim()} error={error||undefined} description={dialog==='create'?`Create “${name}” for ${audience.toLowerCase()}. The audience is fixed after creation.`:dialog==='retract'?'Replace the current text with a retraction reason. Prior text remains available to its author and moderators.':'Apply this action to the saved discussion. Closed and archived discussions cannot receive message changes.'}>
- {dialog==='retract'&&<Field label="Retraction reason" required disabled={pending}><Textarea required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></Field>}
+ {dialog==='retract'&&<FormField label="Retraction reason" help="Readers will see this reason in place of the message." required disabled={pending}>
+  <Textarea placeholder="e.g. Posted in the wrong discussion." required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/>
+ </FormField>}
  </ResourceActionConfirmationDialog>
  </>;
 }

@@ -33,7 +33,7 @@ try{
  await page.getByRole('spinbutton',{name:'Minutes',exact:true}).fill('45');await page.getByRole('textbox',{name:'Work performed',exact:true}).fill('Browser verified effort');
  await page.getByRole('link',{name:'Documentation',exact:true}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();
  let result=await action('Record effort',`/tasks/${task.uid}/time/`,201);task=result.task;assert.equal(task.recorded_minutes,45);
- await page.getByRole('button',{name:'Void effort '+result.entry.uid.slice(0,8),exact:true}).click();await page.getByRole('textbox',{name:'Reason',exact:true}).fill('Fixture duplicate');result=await confirm(`/time-entries/${result.entry.uid}/void/`);task=result.task;assert.equal(task.recorded_minutes,0);
+ await page.getByRole('button',{name:`Void effort of ${result.entry.minutes} minutes recorded on ${result.entry.work_date}`,exact:true}).click();await page.getByRole('textbox',{name:'Reason',exact:true}).fill('Fixture duplicate');result=await confirm(`/time-entries/${result.entry.uid}/void/`);task=result.task;assert.equal(task.recorded_minutes,0);
  task=await action('Complete task',`/tasks/${task.uid}/state/`);
  await page.getByRole('button',{name:'Open project '+name,exact:true}).click();await page.getByRole('textbox',{name:'Project name',exact:true}).waitFor();
  project=await action('Mark delivered',`/projects/${project.uid}/actions/deliver/`);assert.equal(project.state,'delivered');

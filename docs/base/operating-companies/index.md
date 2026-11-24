@@ -1,6 +1,6 @@
 ---
 title: Operating companies
-description: Define the business entities that operate your organization.
+description: Set up the companies you do business as.
 audience: end-user
 pageType: feature
 slug: /directory/operating-companies/
@@ -14,15 +14,16 @@ Select **Operating companies** under **Settings** in the main left navigation. Y
 
 ## What you can do
 
-Define the business entities that operate your organization.
+Set up the companies you do business as.
 
-Create an organization in People and organizations first, then select it as the Party. Choose the default Currency and an optional Parent company. Parent relationships must not form a cycle. The linked Party cannot change after saving.
+Select a business entity from the directory, then set the company's default **Currency** and optional **Parent company**. Each business entity can have one operating company. The **Business entity** link stays fixed after saving.
 
 ## Common tasks
 
-1. Use **Search record** to find a record by name, or select **New record**.
-2. Select a record’s name to open it. Enter or update its fields. Search reference choices by name when the list is long.
-3. Select **Save record**. You return to the list; search for the saved name and reopen it to review the saved values.
+1. If the business entity is missing from the directory, open [Business entities](../business-entities/index.md) and create it first.
+2. Open **Settings → Operating companies** and select **New record**.
+3. Enter the operating company name. In **Business entity**, search for the business entity by name and select it. Choose the default **Currency** and any **Parent company**.
+4. Select **Save record**. You return to the list, where you can search for the operating company and reopen it.
 
 Use **Archive record** to retire a record without deleting its history. In the list, use the **Archived** filter to find retired records; open one and choose **Restore record** to use it again.
 
@@ -33,6 +34,8 @@ The list shows names and edit versions. **Refresh** requests the latest records.
 Changes to reference definitions can affect future records that use them. Review existing usage before changing a value.
 
 ## If something goes wrong
+
+If the **Business entity** picker is empty, check [Business entities](../business-entities/index.md) for an active record. If the record is archived, ask someone with editing access to restore it.
 
 If the record changed while you were editing, review the message and select **Reload saved record**. This replaces your draft with the saved record; reapply only the edits you still intend. Correct any invalid fields named in the error.
 

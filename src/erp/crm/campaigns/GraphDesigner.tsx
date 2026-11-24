@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Button, Field } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
 import { ApplicationCard } from "@dev-mainsequence/command-center-sdk/layout";
 import { CrmApiError, type CrmApi } from "../api";
 import type { Bootstrap } from "../models";
+import { SelectControl } from "../records/fields";
 import { campaignApi, listCampaignRecords } from "./api";
 import { StepEditor } from "./StepEditor";
 import { emptyStep, graphIssues, graphOf, type Campaign, type CampaignGraph, type GraphPreview, type GraphStep, type GraphTransition, type StepPromptSummary } from "./types";
@@ -183,17 +185,17 @@ export function GraphDesigner({ api, bootstrap, campaign, onSaved, onReload }: {
 
   return <div className="campaign-designer">
     <div className="campaign-designer__toolbar">
-      <Field label="Entry step"><select aria-label="Entry step" className="cc-control cc-input campaign-select" disabled={locked} onChange={event => update({ ...graph, entry_step_uid: event.target.value || null })} value={graph.entry_step_uid ?? ""}><option value="">Not chosen</option>{active.map(step => <option key={step.uid} value={step.uid}>{step.title || "Untitled step"}</option>)}</select></Field>
+      <FormField help="Choose the first step a newly enrolled Contact will enter." label="Entry step"><SelectControl aria-label="Entry step" className="campaign-select" disabled={locked} onChange={event => update({ ...graph, entry_step_uid: event.target.value || null })} value={graph.entry_step_uid ?? ""}><option value="">Not chosen</option>{active.map(step => <option key={step.uid} value={step.uid}>{step.title || "Untitled step"}</option>)}</SelectControl></FormField>
       <Button disabled={locked || active.length >= 50} onClick={addStep} type="button" variant="secondary">Add step</Button>
       <Button disabled={pending !== null} onClick={() => void validate()} pending={pending === "validate"} type="button">Validate</Button>
       <Button disabled={locked || !dirty || conflict} onClick={() => void save()} pending={pending === "save"} type="button" variant="primary">Save graph</Button>
       <Button disabled={!dirty || pending !== null} onClick={discard} type="button" variant="ghost">Discard changes</Button>
       <Button disabled={pending !== null} onClick={onReload} type="button">Read saved version</Button>
     </div>
-    {retired.length ? <Field description="Retired steps keep their history; their open tasks follow the policy below." label="Affected open work on retired steps"><div className="campaign-actions" role="radiogroup" aria-label="Affected open work">
+    {retired.length ? <FormField help="Choose whether to hold affected tasks for review or cancel and archive them." description="Retired steps keep their history; their open tasks follow the policy below." label="Affected open work on retired steps"><div className="campaign-actions" role="radiogroup" aria-label="Affected open work">
       <label className="campaign-check"><input checked={policy === "block"} name="affected" onChange={() => setPolicy("block")} type="radio" /> Block for reconciliation</label>
       <label className="campaign-check"><input checked={policy === "cancel"} disabled={!canArchive} name="affected" onChange={() => setPolicy("cancel")} type="radio" /> Cancel and archive tasks{canArchive ? "" : " (needs archive permission)"}</label>
-    </div></Field> : null}
+    </div></FormField> : null}
     {diverged && dirty ? <p className="campaign-notice" role="status">A newer saved graph (version {campaign.version}) exists. <Button onClick={() => { setBaseVersion(campaign.version); setConflict(false); setError(null); }} type="button" variant="secondary">Keep draft against this version</Button> <Button onClick={discard} type="button" variant="ghost">Use saved graph</Button></p> : null}
     {connecting ? <p className="campaign-notice" role="status">Choose the next step for outcome <strong>{connecting.outcomeKey}</strong> of {stepLabel(connecting.stepUid)}: select a step card or Finish. <Button onClick={() => setConnecting(null)} type="button" variant="ghost">Cancel</Button></p> : null}
     {error ? <p className="campaign-alert" role="alert">{error}</p> : null}
@@ -242,10 +244,14 @@ export function GraphDesigner({ api, bootstrap, campaign, onSaved, onReload }: {
             <div className="campaign-outline__header"><Button onClick={() => setSelected(selected === step.uid ? null : step.uid)} type="button" variant={selected === step.uid ? "primary" : "secondary"}>{step.title || "Untitled step"}</Button><span className="campaign-muted">{graph.entry_step_uid === step.uid ? "Entry · " : ""}{step.prompt_variants.length === 2 ? "A/B" : step.prompt_variants.length ? "1 prompt" : "no prompt"}{diagnosticsFor(step.uid).map(item => ` · ${item.code}`).join("")}</span></div>
             {step.outcomes.filter(outcome => outcome.key).map(outcome => { const route = routeOf(graph, step.uid, outcome.key); return <div className="campaign-outline__route" key={outcome.key}>
               <span>{outcome.label || outcome.key}</span>
-              <select aria-label={`${step.title || "Untitled step"}: next step after ${outcome.label || outcome.key}`} className="cc-control cc-input campaign-select" disabled={locked} onChange={event => update(setRoute(graph, step.uid, outcome.key, event.target.value === "" ? undefined : event.target.value))} value={route ? (route.to_step_uid ?? FINISH) : ""}>
-                <option value="">Not connected</option><option value={FINISH}>Finish</option>{active.filter(item => item.uid !== step.uid).map(item => <option key={item.uid} value={item.uid}>{item.title || "Untitled step"}</option>)}
-              </select>
-              <input aria-label={`${step.title || "Untitled step"}: delay in hours after ${outcome.label || outcome.key}`} className="cc-control cc-input campaign-select" disabled={locked || !route || route.to_step_uid === null} min={0} onChange={event => route && update(setRoute(graph, step.uid, outcome.key, route.to_step_uid ?? FINISH, Math.max(0, Math.round(Number(event.target.value) * 3600))))} placeholder="Delay h" type="number" value={route && route.to_step_uid !== null ? Math.round(route.delay_seconds / 3600) : ""} />
+              <FormField help="Choose the task this outcome should lead to, or finish the sequence for this participant." label="Next step" disabled={locked}>
+                <SelectControl aria-label={`${step.title || "Untitled step"}: next step after ${outcome.label || outcome.key}`} className="campaign-select" onChange={event => update(setRoute(graph, step.uid, outcome.key, event.target.value === "" ? undefined : event.target.value))} value={route ? (route.to_step_uid ?? FINISH) : ""}>
+                  <option value="">Not connected</option><option value={FINISH}>Finish</option>{active.filter(item => item.uid !== step.uid).map(item => <option key={item.uid} value={item.uid}>{item.title || "Untitled step"}</option>)}
+                </SelectControl>
+              </FormField>
+              <FormField help="Set the number of hours to wait before the next step becomes eligible. Use zero to continue immediately." label="Delay (hours)" disabled={locked || !route || route.to_step_uid === null}>
+                <Input aria-label={`${step.title || "Untitled step"}: delay in hours after ${outcome.label || outcome.key}`} min={0} onChange={event => route && update(setRoute(graph, step.uid, outcome.key, route.to_step_uid ?? FINISH, Math.max(0, Math.round(Number(event.target.value) * 3600))))} placeholder="24" type="number" value={route && route.to_step_uid !== null ? Math.round(route.delay_seconds / 3600) : ""} />
+              </FormField>
             </div>; })}
           </li>)}</ol> : <p className="campaign-muted">No steps yet. Add the first task definition.</p>}
           {retired.length ? <><h4>Retired in this change</h4><ul className="campaign-diagnostics">{retired.filter(step => !campaign.steps.find(saved => saved.uid === step.uid)?.archived_at).map(step => <li key={step.uid}>{step.title} <Button onClick={() => restoreStep(step.uid)} type="button" variant="ghost">Undo</Button></li>)}</ul></> : null}

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Button, Field, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
 import { ActivityIndicator } from "@dev-mainsequence/command-center-sdk/feedback";
 import { API_ROOT, CrmApiError, type CrmApi } from "../api";
 import { MarkdownContent } from "./MarkdownContent";
@@ -72,15 +73,15 @@ export function PromptForm({ api, record, onSaved, onCancel }: {
     finally { state.current.pending = false; setPending(false); }
   };
   return <form className="crm-prompt-form" onSubmit={save}>
-    <Field label="Name" required><Input value={draft.name} maxLength={255} disabled={pending} onChange={event => change("name", event.target.value)} /></Field>
-    <Field label="Description"><Textarea value={draft.description} maxLength={2000} rows={2} disabled={pending} onChange={event => change("description", event.target.value)} /></Field>
+    <FormField help="Give the prompt a name that makes its purpose clear in the prompt list." label="Name" required><Input placeholder="Account research brief" value={draft.name} maxLength={255} disabled={pending} onChange={event => change("name", event.target.value)} /></FormField>
+    <FormField help="Explain when someone should use this prompt." label="Description"><Textarea placeholder="Summarize a company’s recent product launches before outreach." value={draft.description} maxLength={2000} rows={2} disabled={pending} onChange={event => change("description", event.target.value)} /></FormField>
     <div className="crm-prompt-actions" role="group" aria-label="Markdown editing mode">
       <Button aria-pressed={mode === "formatted"} disabled={pending || unsupported} onClick={() => setMode("formatted")}>Formatted</Button>
       <Button aria-pressed={mode === "source"} disabled={pending} onClick={() => setMode("source")}>Source</Button>
     </div>
     {unsupported && <p role="status">This Markdown needs source mode. Your original content is preserved.</p>}
-    <Field label={<span id={`${id}-label`}>Markdown content</span>} required description="Fixed Markdown. Variables and code are not executed. Maximum 64 KiB in UTF-8.">
-      {mode === "source" ? <Textarea className="crm-prompt-source" value={draft.content_markdown} rows={18} disabled={pending} onChange={event => change("content_markdown", event.target.value)} /> :
+    <FormField help="Write reusable instructions with headings or lists where useful." label={<span id={`${id}-label`}>Markdown content</span>} required description="Fixed Markdown. Variables and code are not executed. Maximum 64 KiB in UTF-8.">
+      {mode === "source" ? <Textarea placeholder={"## Account brief\nSummarize the company and list three useful discovery questions."} className="crm-prompt-source" value={draft.content_markdown} rows={18} disabled={pending} onChange={event => change("content_markdown", event.target.value)} /> :
         <div role="group" aria-labelledby={`${id}-label`}>
           <span id={`${id}-help`} className="crm-prompt-sr-only">Formatted multiline Markdown editor. Fixed content only.</span>
           <Suspense fallback={<ActivityIndicator label="Loading Markdown editor" />}><RichMarkdownEditor
@@ -89,7 +90,7 @@ export function PromptForm({ api, record, onSaved, onCancel }: {
             onChange={value => change("content_markdown", value)} onUnsupported={() => { setUnsupported(true); setMode("source"); }}
           /></Suspense>
         </div>}
-    </Field>
+    </FormField>
     {mode === "source" && <section aria-label="Markdown preview"><h2>Preview</h2><MarkdownContent markdown={draft.content_markdown} /></section>}
     {error && <p role="alert">{error}</p>}
     {latest && <section aria-label="Latest saved prompt" className="crm-prompt-review">

@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from "react";
-import {Button,Field,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
+import {Button,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
 import {ApplicationCard,ApplicationPageStack} from "@dev-mainsequence/command-center-sdk/layout";
 import {EntitySummary,ResourceActionConfirmationDialog,ResourceDetailShell} from "@dev-mainsequence/command-center-sdk/views";
+import {FormField} from "../FormField";
 import {ApiError,ProjectsApi,ROOT,type DeliveryRecord,type SourceOrder,type TimeEntry,type Page} from "./api";
 import {Reference} from "./Reference";
 
@@ -49,17 +50,67 @@ export function Editor({api,resource,uid,canWrite,canManage,financeEnabled,navig
  {error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&(record?<Button onClick={async()=>{setDialog(null);if(!project){try{await api.request<TimeEntry>({path:`${ROOT}/time-entries/${timeUid.current}/`});timeUid.current=crypto.randomUUID();}catch(cause){if(!(cause instanceof ApiError&&cause.status===404)){setError(cause instanceof Error?cause.message:'Could not reconcile effort');return;}}}setReload(n=>n+1);}}>Reload saved record</Button>:<Button onClick={()=>void checkSaved()}>Check saved record</Button>)}</ApplicationCard>}
  {record&&(project?canManage:canWrite&&writableParent)&&<ApplicationCard><ApplicationPageStack>{actions.map(action=><Button key={action} disabled={pending||blocked||dirty||effortDirty} onClick={()=>setDialog(action)}>{actionLabels[action]}</Button>)}</ApplicationPageStack></ApplicationCard>}
  <ApplicationCard header={<h2>{project?'Project details':'Delivery task details'}</h2>}><form onSubmit={e=>{e.preventDefault();void save();}}><ApplicationPageStack>
- <Field label={project?'Project name':'Task title'} required disabled={locked}><Input required maxLength={200} value={draft.name} onChange={e=>change({name:e.target.value})}/></Field>
- {fromSales?<><Field label="Service order" required disabled={locked}><Reference api={api} resource="orders" label="Service order" value={sourceUid} onChange={value=>{setSourceUid(value);setError('');mark();}}/></Field>{source&&<p>{source.customer_name} · {source.net_total} {source.currency_code}</p>}<p>Creates a planned project and one task per service line. Only confirmed orders containing service items are supported.</p></>:<>
- <Field label="Description" disabled={locked}><Textarea maxLength={4000} value={draft.description} onChange={e=>change({description:e.target.value})}/></Field>
- {project?<><Field label="Customer" required disabled={locked||!!record?.source_order_uid}><Reference api={api} resource="parties" label="Customer" value={draft.customer_uid} selectedLabel={record?.customer_name} onChange={value=>change({customer_uid:value})}/></Field><Field label="Operating company" required disabled={locked||!!record?.source_order_uid}><Reference api={api} resource="companies" label="Operating company" value={draft.operating_company_uid} selectedLabel={record?.company_name} onChange={value=>change({operating_company_uid:value})}/></Field><Field label="Start date" disabled={locked}><Input type="date" value={draft.start_date} onChange={e=>change({start_date:e.target.value})}/></Field></>:<><Field label="Project" required disabled={!!record||pending||blocked}><Reference api={api} resource="projects" label="Project" value={draft.project_uid} selectedLabel={record?.project_name??parent?.name} onChange={value=>change({project_uid:value})}/></Field><Field label="Assignee" disabled={locked}><Reference api={api} resource="people" label="Assignee" value={draft.assignee_party_uid} selectedLabel={record?.assignee_name} optional onChange={value=>change({assignee_party_uid:value})}/></Field><Field label="Estimate (minutes)" required disabled={locked}><Input type="number" min={0} max={1000000} step={1} value={draft.estimate_minutes} onChange={e=>change({estimate_minutes:e.target.value})}/></Field></>}
+ <FormField label={project?'Project name':'Task title'}
+  help={project?'Use a unique name that identifies the work.':'Use a short, action-oriented title for this piece of work.'}
+  required disabled={locked}>
+  <Input placeholder={project?'e.g. Warehouse onboarding':'e.g. Review onboarding checklist'} required maxLength={200} value={draft.name} onChange={e=>change({name:e.target.value})}/>
+ </FormField>
+ {fromSales?<>
+  <FormField label="Service order" help="Choose a confirmed order made up of service items. The project uses its customer and operating company." required disabled={locked}>
+   <Reference api={api} resource="orders" label="Service order" value={sourceUid} onChange={value=>{setSourceUid(value);setError('');mark();}}/>
+  </FormField>
+  {source&&<p>{source.customer_name} · {source.net_total} {source.currency_code}</p>}
+  <p>Creates a planned project and one task per service line. Only confirmed orders containing service items are supported.</p>
+ </>:<>
+  <FormField label="Description" help={project?'Describe what the project will deliver.':'Describe the work and what counts as complete.'} disabled={locked}>
+   <Textarea placeholder={project?'e.g. Set up the new warehouse and train its team.':'e.g. Confirm each setup step and document any gaps.'} maxLength={4000} value={draft.description} onChange={e=>change({description:e.target.value})}/>
+  </FormField>
+  {project?<>
+   <FormField label="Customer" help="Choose the existing person or business entity receiving this work." required disabled={locked||!!record?.source_order_uid}>
+    <Reference api={api} resource="parties" label="Customer" value={draft.customer_uid} selectedLabel={record?.customer_uid===draft.customer_uid?record?.customer_name:undefined} onChange={value=>change({customer_uid:value})}/>
+   </FormField>
+   <FormField label="Operating company" help="Choose the company responsible for delivering this project." required disabled={locked||!!record?.source_order_uid}>
+    <Reference api={api} resource="companies" label="Operating company" value={draft.operating_company_uid} selectedLabel={record?.operating_company_uid===draft.operating_company_uid?record?.company_name:undefined} onChange={value=>change({operating_company_uid:value})}/>
+   </FormField>
+   <FormField label="Start date" help="Set the planned start if known. It can’t be later than the due date." disabled={locked}>
+    <Input type="date" value={draft.start_date} onChange={e=>change({start_date:e.target.value})}/>
+   </FormField>
+  </>:<>
+   <FormField label="Project" help="Choose the project this task belongs to. The project is fixed after saving." required disabled={!!record||pending||blocked}>
+    <Reference api={api} resource="projects" label="Project" value={draft.project_uid} selectedLabel={record?.project_uid===draft.project_uid?record?.project_name:parent?.uid===draft.project_uid?parent?.name:undefined} onChange={value=>change({project_uid:value})}/>
+   </FormField>
+   <FormField label="Assignee" help="Choose an active person responsible for this task, or leave it unassigned." disabled={locked}>
+    <Reference api={api} resource="people" label="Assignee" value={draft.assignee_party_uid} selectedLabel={record?.assignee_party_uid===draft.assignee_party_uid?record?.assignee_name:undefined} optional onChange={value=>change({assignee_party_uid:value})}/>
+   </FormField>
+   <FormField label="Estimate (minutes)" help="Enter the expected effort as a whole number of minutes. Use zero when there’s no estimate." required disabled={locked}>
+    <Input placeholder="e.g. 90" type="number" min={0} max={1000000} step={1} value={draft.estimate_minutes} onChange={e=>change({estimate_minutes:e.target.value})}/>
+   </FormField>
+  </>}
  </>}
- <Field label="Due date" disabled={locked}><Input type="date" value={draft.due_date} onChange={e=>change({due_date:e.target.value})}/></Field>
+ <FormField label="Due date" help={project?'Set a target delivery date if known. It can’t precede the start date.':'Set a target completion date if known.'} disabled={locked}>
+  <Input type="date" value={draft.due_date} onChange={e=>change({due_date:e.target.value})}/>
+ </FormField>
  {!locked&&<Button type="submit" variant="primary" pending={pending} disabled={fromSales&&!source||!project&&!parent}>Save record</Button>}
  </ApplicationPageStack></form></ApplicationCard>
  {record&&<>
  {project&&<ApplicationCard header={<h2>Delivery tasks</h2>}><ApplicationPageStack><p>{Object.entries(record.task_counts).map(([s,count])=>`${human(s)}: ${count}`).join(' · ')||'No delivery tasks yet.'}</p>{canWrite&&writableParent&&<Button disabled={pending||blocked} onClick={()=>navigate(`/projects/tasks/new?project=${uid}`)}>New delivery task</Button>}{taskPage?.items.map(task=><Button key={task.uid} onClick={()=>navigate(`/projects/tasks/${task.uid}`)}>{task.name} · {human(task.state)}</Button>)}</ApplicationPageStack></ApplicationCard>}
- {!project&&<><Button onClick={()=>navigate(`/projects/projects/${record.project_uid}`)}>Open project {record.project_name}</Button>{canWrite&&record.project_state==='active'&&record.state!=='cancelled'&&<ApplicationCard header={<h2>Record effort</h2>}><ApplicationPageStack><Field label="Work date" required disabled={pending||blocked}><Input type="date" value={workDate} onChange={e=>{setWorkDate(e.target.value);markEffort();}}/></Field><Field label="Minutes" required disabled={pending||blocked}><Input type="number" min={1} max={1440} step={1} value={minutes} onChange={e=>{setMinutes(e.target.value);markEffort();}}/></Field><Field label="Work performed" required disabled={pending||blocked}><Textarea maxLength={2000} value={workDescription} onChange={e=>{setWorkDescription(e.target.value);markEffort();}}/></Field><Button disabled={pending||blocked||dirty||!minutes||!workDescription.trim()} onClick={()=>setDialog('log-time')}>Record effort</Button><p>Effort does not calculate an invoice or employee pay.</p></ApplicationPageStack></ApplicationCard>}<ApplicationCard header={<h2>Effort history</h2>}><ApplicationPageStack>{!timePage?.items.length?<p>No effort recorded.</p>:timePage.items.map(entry=><ApplicationCard key={entry.uid}><ApplicationPageStack><p>{entry.work_date} · {entry.minutes} minutes · {entry.state}</p><p>{entry.description}</p>{entry.void_reason&&<p>Void reason: {entry.void_reason}</p>}{canWrite&&entry.state==='recorded'&&record.project_state==='active'&&<Button disabled={pending||blocked||dirty} onClick={()=>{setSelectedTime(entry);setDialog('void-time');}}>Void effort {entry.uid.slice(0,8)}</Button>}</ApplicationPageStack></ApplicationCard>)}</ApplicationPageStack></ApplicationCard></>}
+ {!project&&<>
+  <Button onClick={()=>navigate(`/projects/projects/${record.project_uid}`)}>Open project {record.project_name}</Button>
+  {canWrite&&record.project_state==='active'&&record.state!=='cancelled'&&<ApplicationCard header={<h2>Record effort</h2>}><ApplicationPageStack>
+   <FormField label="Work date" help="Choose the day you did the work. Future dates aren’t allowed." required disabled={pending||blocked}>
+    <Input type="date" value={workDate} onChange={e=>{setWorkDate(e.target.value);markEffort();}}/>
+   </FormField>
+   <FormField label="Minutes" help="Enter the time spent on this entry in whole minutes, from 1 to 1,440." required disabled={pending||blocked}>
+    <Input placeholder="e.g. 45" type="number" min={1} max={1440} step={1} value={minutes} onChange={e=>{setMinutes(e.target.value);markEffort();}}/>
+   </FormField>
+   <FormField label="Work performed" help="Summarize what you worked on during this time." required disabled={pending||blocked}>
+    <Textarea placeholder="e.g. Reviewed the setup checklist with the warehouse team." maxLength={2000} value={workDescription} onChange={e=>{setWorkDescription(e.target.value);markEffort();}}/>
+   </FormField>
+   <Button disabled={pending||blocked||dirty||!minutes||!workDescription.trim()} onClick={()=>setDialog('log-time')}>Record effort</Button>
+   <p>Effort does not calculate an invoice or employee pay.</p>
+  </ApplicationPageStack></ApplicationCard>}
+  <ApplicationCard header={<h2>Effort history</h2>}><ApplicationPageStack>{!timePage?.items.length?<p>No effort recorded.</p>:timePage.items.map(entry=><ApplicationCard key={entry.uid}><ApplicationPageStack><p>{entry.work_date} · {entry.minutes} minutes · {entry.state}</p><p>{entry.description}</p>{entry.void_reason&&<p>Void reason: {entry.void_reason}</p>}{canWrite&&entry.state==='recorded'&&record.project_state==='active'&&<Button disabled={pending||blocked||dirty} aria-label={`Void effort of ${entry.minutes} minutes recorded on ${entry.work_date}`} onClick={()=>{setSelectedTime(entry);setDialog('void-time');}}>Void effort</Button>}</ApplicationPageStack></ApplicationCard>)}</ApplicationPageStack></ApplicationCard>
+ </>}
  {history&&history.pageInfo.totalItems>25&&<ApplicationCard><ApplicationPageStack><p>History page {history.pageInfo.pageIndex+1}</p><Button disabled={historyLoading||pending||!history.pageInfo.hasPreviousPage} onClick={()=>void loadHistory(history.pageInfo.pageIndex-1)}>Previous page</Button><Button disabled={historyLoading||pending||!history.pageInfo.hasNextPage} onClick={()=>void loadHistory(history.pageInfo.pageIndex+1)}>Next page</Button></ApplicationPageStack></ApplicationCard>}
  {record.source_order_uid&&<ApplicationCard header={<h2>Delivery and billing</h2>}><ApplicationPageStack><Button onClick={()=>navigate(`/sales/orders/${record.source_order_uid}`)}>Open Sales order {record.source_order_name}</Button>{record.invoice_uid?<Button onClick={()=>navigate(`/finance/invoices/${record.invoice_uid}`)}>Open invoice {record.invoice_name}</Button>:record.state==='delivered'&&canManage&&financeEnabled?<><p>Create one full draft invoice from the original service order. Recorded minutes do not change its commercial amount.</p><Button disabled={pending||blocked||dirty} onClick={()=>setDialog('bill')}>Create invoice</Button></>:<p>Complete delivery before creating an invoice here.</p>}</ApplicationPageStack></ApplicationCard>}
  </>}
@@ -67,8 +118,23 @@ export function Editor({api,resource,uid,canWrite,canManage,financeEnabled,navig
  </ResourceDetailShell>
  <ResourceActionConfirmationDialog open={!!leave} title="Discard unsaved changes?" actionLabel="Discard changes" confirmButtonLabel="Discard and leave" confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>setLeave(null)} onConfirm={()=>{const intent=leave;state.current.dirty=false;setDirty(false);setLeave(null);intent?.resume();}} description="Your unsaved delivery details will be lost."/>
  <ResourceActionConfirmationDialog open={!!dialog} title={dialog?actionLabels[dialog]:''} actionLabel={dialog?actionLabels[dialog]:''} confirmButtonLabel="Continue" confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>{if(!pending)setDialog(null);}} onConfirm={confirm} pending={pending} confirmDisabled={blocked||dialog==='void-time'&&!reason.trim()||dialog==='bill'&&!invoiceName.trim()} error={error||undefined} description={dialog==='bill'?'Create a Finance draft invoice and close this delivered project. Finance handles posting and payments.':dialog==='deliver'?'All noncancelled tasks must be complete. Delivery freezes tasks and effort until an allowed reopen.':dialog==='void-time'?'Retain the entry and reason while removing these minutes from recorded effort.':dialog==='log-time'?'Record the work date and duration on this task.':'Apply this action to the saved record. Review the resulting status before continuing.'}>
- {dialog==='void-time'&&<Field label="Reason" required disabled={pending}><Textarea maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></Field>}
- {dialog==='bill'&&<ApplicationPageStack><Field label="Invoice reference" required disabled={pending}><Input value={invoiceName} maxLength={64} onChange={e=>setInvoiceName(e.target.value)}/></Field><Field label="Invoice date" required disabled={pending}><Input type="date" value={invoiceDate} onChange={e=>setInvoiceDate(e.target.value)}/></Field><Field label="Invoice due date" required disabled={pending}><Input type="date" value={invoiceDue} onChange={e=>setInvoiceDue(e.target.value)}/></Field><Field label="Tax (%)" required disabled={pending}><Input inputMode="decimal" value={tax} onChange={e=>setTax(e.target.value)}/></Field></ApplicationPageStack>}
+ {dialog==='void-time'&&<FormField label="Reason" help="Explain why you’re removing these minutes from the total. The reason stays in the effort history." required disabled={pending}>
+  <Textarea placeholder="e.g. This entry duplicated the morning session." maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/>
+ </FormField>}
+ {dialog==='bill'&&<ApplicationPageStack>
+  <FormField label="Invoice reference" help="Enter a unique reference for the draft invoice in Finance." required disabled={pending}>
+   <Input placeholder="e.g. INV-1042" value={invoiceName} maxLength={64} onChange={e=>setInvoiceName(e.target.value)}/>
+  </FormField>
+  <FormField label="Invoice date" help="Choose the date to show on the invoice." required disabled={pending}>
+   <Input type="date" value={invoiceDate} onChange={e=>setInvoiceDate(e.target.value)}/>
+  </FormField>
+  <FormField label="Invoice due date" help="Choose the date by which the customer should pay." required disabled={pending}>
+   <Input type="date" value={invoiceDue} onChange={e=>setInvoiceDue(e.target.value)}/>
+  </FormField>
+  <FormField label="Tax (%)" help="Enter the applicable tax rate as a percentage. For 7.5%, enter 7.5." required disabled={pending}>
+   <Input placeholder="e.g. 7.5" inputMode="decimal" value={tax} onChange={e=>setTax(e.target.value)}/>
+  </FormField>
+ </ApplicationPageStack>}
  </ResourceActionConfirmationDialog>
  </>;
 }

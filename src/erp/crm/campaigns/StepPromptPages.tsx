@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Button, Field, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
 import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { EntitySummary, ResourceDetailShell, ResourceIconLabelCell, ResourceListPage } from "@dev-mainsequence/command-center-sdk/views";
 import type { CrmApi } from "../api";
 import type { Bootstrap } from "../models";
-import { ReferenceField } from "../records/fields";
+import { ReferenceField, SelectControl } from "../records/fields";
 import { campaignApi, campaignDefinition, formatDate, pagePath } from "./api";
 import { KEY_PATTERN, VALUE_TYPES, type StepPrompt, type StepPromptSummary, type ValueField, type ValueType } from "./types";
 
@@ -15,15 +16,23 @@ export function ValueFieldsEditor({ label, fields, onChange, disabled }: { label
   const update = (index: number, change: Partial<ValueField>) => onChange(fields.map((field, at) => at === index ? { ...field, ...change } : field));
   return <div className="campaign-stack">
     <h3>{label}</h3>
-    {fields.length ? <div className="campaign-table-wrap"><table className="campaign-table"><thead><tr><th>Key</th><th>Type</th><th>Required</th><th>Description</th><th><span className="campaign-tabs-sr">Remove</span></th></tr></thead><tbody>
-      {fields.map((field, index) => <tr key={index}>
-        <td><Input aria-label={`${label} ${index + 1} key`} disabled={disabled} onChange={event => update(index, { key: event.target.value })} value={field.key} /></td>
-        <td><select aria-label={`${label} ${index + 1} type`} className="cc-control cc-input campaign-select" disabled={disabled} onChange={event => update(index, { type: event.target.value as ValueType })} value={field.type}>{VALUE_TYPES.map(type => <option key={type} value={type}>{type}</option>)}</select></td>
-        <td><label className="campaign-check"><input checked={field.required} disabled={disabled} onChange={event => update(index, { required: event.target.checked })} type="checkbox" /> Required</label></td>
-        <td><Input aria-label={`${label} ${index + 1} description`} disabled={disabled} onChange={event => update(index, { description: event.target.value || null })} value={field.description ?? ""} /></td>
-        <td><Button disabled={disabled} onClick={() => onChange(fields.filter((_, at) => at !== index))} type="button" variant="ghost">Remove</Button></td>
-      </tr>)}
-    </tbody></table></div> : <p className="campaign-muted">None declared.</p>}
+    {fields.length ? fields.map((field, index) => <div key={index} className="campaign-row" role="group" aria-label={`${label} ${index + 1}`}>
+      <div className="campaign-inline">
+        <FormField help="Use a stable name that the prompt can refer to. Start with a lowercase letter." label="Key" disabled={disabled}>
+          <Input aria-label={`${label} ${index + 1} key`} placeholder="first_name" onChange={event => update(index, { key: event.target.value })} value={field.key} />
+        </FormField>
+        <FormField help="Choose the format this field accepts, such as text, a number, or a list." label="Type" disabled={disabled}>
+          <SelectControl aria-label={`${label} ${index + 1} type`} className="campaign-select" onChange={event => update(index, { type: event.target.value as ValueType })} value={field.type}>{VALUE_TYPES.map(type => <option key={type} value={type}>{type}</option>)}</SelectControl>
+        </FormField>
+        <FormField help="Require a value whenever this field is used." label="Required" disabled={disabled}>
+          <Input checked={field.required} onChange={event => update(index, { required: event.target.checked })} type="checkbox" />
+        </FormField>
+        <FormField help="Explain what value should go into this field." label="Description" disabled={disabled}>
+          <Input aria-label={`${label} ${index + 1} description`} placeholder="Contact’s given name" onChange={event => update(index, { description: event.target.value || null })} value={field.description ?? ""} />
+        </FormField>
+      </div>
+      <Button disabled={disabled} onClick={() => onChange(fields.filter((_, at) => at !== index))} type="button" variant="ghost">Remove</Button>
+    </div>) : <p className="campaign-muted">None declared.</p>}
     <div><Button disabled={disabled || fields.length >= 30} onClick={() => onChange([...fields, { key: "", type: "string", required: true, description: null }])} type="button" variant="secondary">Add {label.toLowerCase().replace(/s$/, "")}</Button></div>
   </div>;
 }
@@ -85,11 +94,11 @@ export function StepPromptForm({ api, record, onSaved, onCancel }: { api: CrmApi
         <label className="campaign-check"><input checked={mode === "new"} name="prompt-source" onChange={() => setMode("new")} type="radio" /> Write a new prompt</label>
         <label className="campaign-check"><input checked={mode === "specialize"} name="prompt-source" onChange={() => setMode("specialize")} type="radio" /> Specialize an existing Agent Prompt</label>
       </div>}
-      {mode === "specialize" && !record ? <ReferenceField api={api} description="The Agent Prompt keeps its UID, Markdown and version; this adds declared inputs and result fields." label="Agent Prompt" onChange={setPromptUid} resource="prompts" value={promptUid} /> : <>
-        <Field disabled={pending} label="Name" required><Input onChange={event => setName(event.target.value)} required value={name} /></Field>
+      {mode === "specialize" && !record ? <ReferenceField api={api} description="Add inputs and result fields to the selected Agent Prompt. Its Markdown stays the same." label="Agent Prompt" onChange={setPromptUid} resource="prompts" value={promptUid} /> : <>
+        <FormField help="Give the step prompt a name sequence designers can find." disabled={pending} label="Name" required><Input placeholder="Review a discovery reply" onChange={event => setName(event.target.value)} required value={name} /></FormField>
       </>}
-      <Field disabled={pending} label="Description"><Textarea onChange={event => setDescription(event.target.value)} rows={2} value={description} /></Field>
-      {(mode === "new" || record) && <Field description="Fixed Markdown instructions for the person or agent working the step. Nothing is executed or sent." disabled={pending} label="Markdown content" required><Textarea onChange={event => setContent(event.target.value)} required rows={12} value={content} /></Field>}
+      <FormField help="Summarize the purpose of this step prompt." disabled={pending} label="Description"><Textarea placeholder="Classifies the Contact’s reply and captures a suggested next step." onChange={event => setDescription(event.target.value)} rows={2} value={description} /></FormField>
+      {(mode === "new" || record) && <FormField help="Write the instructions shown to the person or assistant working the step." description="Fixed Markdown instructions for the person or agent working the step. Nothing is executed or sent." disabled={pending} label="Markdown content" required><Textarea placeholder="Review the reply and record the Contact’s main question." onChange={event => setContent(event.target.value)} required rows={12} value={content} /></FormField>}
     </ApplicationCard>
     <ApplicationCard header={<h2>Contract</h2>}>
       <p className="campaign-muted">Inputs are the named values the step binds from the sequence, Contact, participant or previous results. Result fields are the business outputs a completion must supply. Variants of one step must declare the same contract.</p>
@@ -141,7 +150,6 @@ function StepPromptDetail({ api, bootstrap, navigate, uid }: Props & { uid: stri
     {item && tab === "contract" ? <div className="campaign-overview"><dl>
       <div><dt>Inputs</dt><dd>{item.inputs.length ? item.inputs.map(field => `${field.key} (${field.type}${field.required ? ", required" : ""})`).join("\n") : "None"}</dd></div>
       <div><dt>Result fields</dt><dd>{item.result_fields.length ? item.result_fields.map(field => `${field.key} (${field.type}${field.required ? ", required" : ""})`).join("\n") : "None"}</dd></div>
-      <div><dt>Shared Prompt UID</dt><dd>{item.uid}</dd></div>
     </dl></div> : null}
     {item && tab === "edit" ? <StepPromptForm api={api} key={item.version} onCancel={() => setTab("prompt")} onSaved={saved => { setItem(saved); setTab("prompt"); }} record={item} /> : null}
   </ResourceDetailShell></ApplicationPageStack></ApplicationPage>;

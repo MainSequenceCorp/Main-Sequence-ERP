@@ -19,10 +19,19 @@ Maintain each business domain independently. CRM work in `src/erp/crm/`,
 must read [.agents/domains/crm/AGENTS.md](.agents/domains/crm/AGENTS.md) before editing.
 This also applies when changing the root composition, toolchain or workflows for CRM.
 
-Project-owned skills live in `.agents/skills/domains/crm/development/` and,
-where present, `.agents/skills/domains/crm/usage/`. Installed SDK skill
+Follow [Build ERP forms](.agents/skills/domains/erp/development/build-erp-forms/SKILL.md)
+for every new or changed ERP form, record picker, or display-name contract for
+a selectable record. This applies across modules and to forms shown in embedded
+connectors.
+
+Project-owned skills live under `.agents/skills/domains/`. Installed SDK skill
 namespaces remain managed by their installers. Preserve injected identity,
 existing public contracts and the repository's deployment resource identities.
+
+For every ERP model or project ontology change, follow
+[Maintain the ERP relationship map](.agents/skills/domains/erp/development/maintain-erp-relationship-map/SKILL.md).
+Update the shared React map alongside changes to business concepts, roles,
+relationships, or their meaning, including changes originating in the API.
 
 The frontend is one ERP static site and root build. Business Directory is the
 user-facing Base module; CRM and installed modules belong in the main left

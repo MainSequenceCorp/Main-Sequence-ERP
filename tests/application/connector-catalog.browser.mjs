@@ -19,23 +19,35 @@ try {
     const connectorKey = "fixture-connector";
     const installationUid = "00000000-0000-4000-8000-000000000106";
     const site = { release_uid: siteUid, revision_uid: "00000000-0000-4000-8000-000000000107", origin: siteOrigin };
+    const bankBinding = "banking.finance.bank-reconciliation";
+    const fixtureSourceUid = "00000000-0000-4000-8000-000000000108";
+    const fixtureBankAccountUid = "00000000-0000-4000-8000-000000000109";
+    const fixtureBankLabel = "Bank account •••• 0042";
     let canManage = true;
     let enabled = false;
     let version = 1;
+    let bankingInstalled = false;
+    let reconciliationAllowed = false;
+    let linkWrites = 0;
+    let intakeReads = 0;
+    let bankingRequests = 0;
     const activationWrites = [];
     let policyWrites = 0;
     await page.route("**/api/erp/v1/bootstrap/", route => route.fulfill({ json: {
-      modules: [{ key: "base", title: "Business Directory", provisioned: true, active: true, can_access: true, prerequisites: [] }],
+      modules: [
+        { key: "base", title: "Business Directory", provisioned: true, active: true, can_access: true, prerequisites: [] },
+        ...(bankingInstalled ? [{ key: "finance", title: "Finance", provisioned: true, active: true, can_access: true, prerequisites: [] }] : []),
+      ],
       preferences: { hidden_module_keys: [], version: 1 },
       policy_version: 1, can_manage: canManage,
       organization_environment_uid: environmentUid,
       current_user: { uid: "00000000-0000-4000-8000-000000000105" },
     } }));
     await page.route("**/api/erp/v1/connector-catalog/", route => route.fulfill({ json: {
-      can_manage: canManage, connectors: [{
-        key: connectorKey, version, installation_uid: installationUid,
-        enabled, site, mcp: null, agent: null,
-      }],
+      can_manage: canManage, connectors: [
+        { key: connectorKey, version, installation_uid: installationUid, enabled, site, mcp: null, agent: null },
+        ...(bankingInstalled ? [{ key: "banking", version, installation_uid: installationUid, enabled: true, site, mcp: null, agent: null }] : []),
+      ],
     } }));
     await page.route(`**/api/erp/v1/connector-catalog/${connectorKey}/activation/`, route => {
       assert.equal(canManage, true);
@@ -57,15 +69,44 @@ try {
     });
     await page.route("**/api/erp/v1/integrations/**", route => {
       if (route.request().method() !== "GET") policyWrites++;
-      return route.fulfill({ json: { policy_version: 1, can_manage: canManage, integrations: [] } });
+      return route.fulfill({ json: { policy_version: 1, can_manage: canManage, integrations: bankingInstalled ? [{
+        key: bankBinding, module_key: "finance", provisioned: true, active: true,
+        can_access: reconciliationAllowed, placement: "module_menu",
+      }] : [] } });
+    });
+    await page.route("**/api/erp/v1/intake/finance/", route => {
+      assert.equal(route.request().method(), "GET");
+      intakeReads++;
+      const items = reconciliationAllowed ? [{
+        binding: bankBinding, kind: "source", reference: fixtureSourceUid,
+        evidence: { masked_label: fixtureBankLabel },
+      }, {
+        binding: bankBinding, kind: "resolve", reference: "fixture-booking",
+        commit_reference: "fixture-booking-commit",
+        evidence: { transaction: { booking_date: "2026-11-05", signed_amount: "42.00", currency_code: "EUR" } },
+      }] : [];
+      return route.fulfill({ json: { items } });
+    });
+    await page.route("**/api/finance/v1/ready/", route =>
+      route.fulfill({ json: { capabilities: ["finance.read", "finance.configure"], sales_enabled: false } }));
+    await page.route("**/api/finance/v1/bank-accounts/", route =>
+      route.fulfill({ json: { items: [{ uid: fixtureBankAccountUid, masked_label: "Linked bank account" }] } }));
+    await page.route("**/api/finance/v1/bank-movements/?*", route => route.fulfill({ json: { items: [] } }));
+    await page.route("**/api/finance/v1/bank-accounts/source-mappings/", route => {
+      linkWrites++;
+      return route.abort();
+    });
+    await page.route("**/api/connector/v1/**", route => {
+      bankingRequests++;
+      return route.abort();
     });
     await page.route(siteOrigin + "/", route => route.fulfill({ contentType: "text/html", body: "<h1>Connector configuration fixture</h1>" }));
 
     await page.goto(origin + "/connectors");
     const toggle = page.getByRole("switch", { name: "Fixture Connector", exact: true });
     const configure = page.getByRole("button", { name: "Configure Fixture Connector", exact: true });
-    const embedded = page.locator('iframe[title="Fixture Connector configuration"]');
-    const dialog = page.getByRole("dialog", {name: "Fixture Connector configuration"});
+    const embedded = page.locator('iframe[title="Fixture Connector"]');
+    const dialog = page.getByRole("dialog", {name: "Fixture Connector", exact: true});
     await page.getByRole("switch", { name: "Fixture Connector", checked: false }).waitFor();
     assert.equal(await toggle.count(), 1);
     assert.equal(await configure.count(), 0);
@@ -78,6 +119,16 @@ try {
     await dialog.waitFor();
     await embedded.waitFor();
     assert.equal(new URL(await embedded.getAttribute("src"), origin).origin, siteOrigin);
+    const dialogBounds = await dialog.boundingBox();
+    const frameBounds = await embedded.boundingBox();
+    assert.ok(dialogBounds && frameBounds);
+    assert.equal(await dialog.evaluate(el => getComputedStyle(el).borderTopWidth), "1px");
+    const minimumViewportFraction = viewport.pointer === "coarse" ? 0.98 : 0.90;
+    assert.ok(dialogBounds.width >= viewport.width * minimumViewportFraction);
+    assert.ok(dialogBounds.height >= viewport.height * minimumViewportFraction);
+    assert.ok(frameBounds.width >= dialogBounds.width - 2);
+    assert.ok(frameBounds.height >= dialogBounds.height * 0.80);
+    assert.ok(frameBounds.y + frameBounds.height <= viewport.height + 1);
     await dialog.getByRole("button", {name: "Close"}).click();
     await dialog.waitFor({state: "detached"});
     await assertCommandCenterPageLayout(page, { viewports: [viewport] });
@@ -104,9 +155,39 @@ try {
     await page.goto(origin + "/connectors");
     await configure.waitFor();
     assert.equal(await toggle.count(), 0);
+
+    bankingInstalled = true;
+    reconciliationAllowed = true;
+    await page.goto(origin + "/connectors/banking");
+    const configureBanking = page.getByRole("button", { name: "Configure Banking", exact: true });
+    const bankingDialog = page.getByRole("dialog", { name: "Banking", exact: true });
+    await configureBanking.click();
+    await bankingDialog.waitFor();
+    assert.equal(await bankingDialog.getByRole("button", { name: "Bank reconciliation", exact: true }).count(), 0);
+    await bankingDialog.getByRole("button", { name: "Close", exact: true }).click();
+    await bankingDialog.waitFor({ state: "detached" });
+    if (viewport.pointer === "coarse") await page.getByRole("button", { name: /open.*navigation/i }).click();
+    await page.getByRole("link", { name: "Finance", exact: true }).click();
+    await page.getByRole("link", { name: "Bank reconciliation", exact: true }).click();
+    await page.getByRole("heading", { name: "Bank reconciliation", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Review transaction", exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Link account", exact: true }).count(), 0);
+    assert.equal(await page.getByText(fixtureBankLabel, { exact: true }).count(), 0);
+    assert.ok(intakeReads > 0);
+    assert.equal(bankingRequests, 0);
+    assert.equal(linkWrites, 0);
+    await assertCommandCenterPageLayout(page, { viewports: [viewport] });
+
+    reconciliationAllowed = false;
+    const workflows = page.waitForResponse(response => new URL(response.url()).pathname === "/api/erp/v1/integrations/");
+    await page.goto(origin + "/finance/bank-reconciliation");
+    await workflows;
+    await page.getByRole("heading", { name: "Bank reconciliation", exact: true }).waitFor();
+    await page.getByText("No transactions to review.", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Link account", exact: true }).count(), 0);
     await context.close();
   }
-  console.log("Connector catalog passed single-switch activation, OFF frame cleanup, operator access, and desktop and phone layout.");
+  console.log("Connector catalog passed activation, operator access, and transaction-only Bank reconciliation on desktop and phone.");
 } finally {
   await browser.close();
 }

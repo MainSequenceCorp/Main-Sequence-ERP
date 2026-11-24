@@ -19,10 +19,12 @@ guide, so you can move between modules without returning here first.
 
 ## Find a feature
 
+Explore the [ERP relationship map](relationship-map/index.md). Open modules side by side to see how their work connects.
+
 | Module | Use it for |
 | --- | --- |
 | [CRM](crm/index.md) | Contacts, companies, opportunities, follow-ups, conversations and Outreach Sequences. |
-| [Business Directory](base/index.md) | Shared people, organizations, affiliations, addresses and your personal preferences. |
+| [Business Directory](base/index.md) | Shared people, business entities, affiliations, addresses and your personal preferences. |
 | [Catalog](catalog/index.md) | Products, services, product categories, measurement units and quantity conversion. |
 | [Sales](sales/index.md) | Customer quotations, commercial terms, order confirmation and cancellation. |
 | [Finance](finance/index.md) | Invoices, bills, observed payments and outstanding amounts. |

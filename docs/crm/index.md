@@ -81,7 +81,7 @@ allows them. If a record is missing, clear the current search and refresh the li
 administrator for help with access; an unsaved record cannot be recovered from the CRM.
 **Solution Selling** appears only when your deployment includes it. Its records remain separate
 from core CRM Contacts, Companies, Deals, Tasks, and Interactions.
-Open **Settings → Connectors → Google Workspace → Configure** to submit selected records. Review them in **CRM → Submitted records**. The [access guide](google-workspace/set-up-google-access.md) explains how to open the connector.
+Open **Settings → Connectors → Google Workspace → Configure** to select, review and import records. [Google Workspace access](google-workspace/set-up-google-access.md)
 The shared **Assistant** launcher appears when ERP bootstrap supplies an available assistant. Local development
 uses the local Tau runtime; a deployed Agent uses its Organization Environment. Its answers may
 be inaccurate; verify important information before acting.

@@ -33,6 +33,9 @@ async function action(button,endpoint,status=200){
  const response=await waiting;assert.equal(response.status(),status,await response.text());const result=await response.json();
  await page.getByRole('dialog').waitFor({state:'hidden'});return result;
 }
+function reversalLabel(allocation,currency){
+ return `Reverse allocation of ${allocation.amount} ${currency} between ${allocation.payment_reference} and ${allocation.invoice_reference}`;
+}
 try {
  let otherCalls=0;
  await page.route(/\/api\/(crm|sales|catalog)\//,route=>{otherCalls++;return route.abort();});
@@ -63,8 +66,9 @@ try {
   const result=await action('Allocate payment','/allocations/',201);allocations.push(result.allocation_uid);payment=result.payment;invoice=result.invoice;
  }
  assert.equal(invoice.payment_status,'paid');assert.equal(payment.remaining,'0.00');
- for(const allocation of allocations){
-  const result=await action('Reverse allocation '+allocation.slice(0,8),`/allocations/${allocation}/reverse/`);invoice=result.invoice;payment=result.payment;
+ for(const uid of allocations){
+  const allocation=payment.allocations.find(row=>row.uid===uid);
+  const result=await action(reversalLabel(allocation,payment.currency_code),`/allocations/${uid}/reverse/`);invoice=result.invoice;payment=result.payment;
  }
  assert.equal(invoice.remaining,'120.00');assert.equal(payment.remaining,'120.00');
  await page.getByRole('button',{name:'Open '+invoiceName,exact:true}).first().click();await page.getByRole('textbox',{name:'Reference',exact:true}).waitFor();
@@ -84,10 +88,16 @@ try {
  const linked=await save('invoices','from-sales/');assert.equal(linked.source_order_uid,fixture.order.uid);assert.equal(linked.net_total,fixture.order.net_total);
  assert.equal(await page.getByRole('textbox',{name:'Quantity 1',exact:true}).isDisabled(),true);
  assert.equal(await page.getByRole('textbox',{name:'Tax (%) 1',exact:true}).isDisabled(),false);
- await page.goto(`${origin}/finance/payments/${fixture.history.payment_uid}`);
+ const historyPath=`/payments/${fixture.history.payment_uid}`;
+ const historyPayment=page.waitForResponse(response=>new URL(response.url()).pathname===`/api/finance/v1${historyPath}/`);
+ await page.goto(`${origin}/finance${historyPath}`);
+ const historyPage=page.waitForResponse(response=>new URL(response.url()).pathname.endsWith(`/payments/${fixture.history.payment_uid}/allocations/`));
  await page.getByRole('button',{name:'Next allocations',exact:true}).click();
  await page.getByText('Allocation history page 2',{exact:true}).waitFor();
- const older=await action('Reverse allocation '+fixture.history.allocation_uid.slice(0,8),`/allocations/${fixture.history.allocation_uid}/reverse/`);
+ const {items}=await (await historyPage).json();
+ const {currency_code:historyCurrency}=await (await historyPayment).json();
+ const historyAllocation=items.find(row=>row.uid===fixture.history.allocation_uid);
+ const older=await action(reversalLabel(historyAllocation,historyCurrency),`/allocations/${fixture.history.allocation_uid}/reverse/`);
  assert.equal(older.payment.remaining,'120.00');
  // Commit a real creation but drop the response, then reconcile by the original UUID.
  await page.goto(origin+'/finance/payments/new');await common('UNCERTAIN-'+crypto.randomUUID().slice(0,8).toUpperCase());

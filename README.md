@@ -11,7 +11,7 @@ Those two entries always appear. Administrators activate optional modules under
 - [Business Directory maintainer guide](engineering/base/README.md)
 - [Expansion plan](engineering/architecture/erp-expansion-plan.md)
 
-In Codex, choose **Launch ERP locally** from the project actions and open
+In Codex, choose **Launch full ERP locally** from the project actions and open
 `http://127.0.0.1:38644/`. See [local launch setup and ports](engineering/crm/overview.md#run-locally).
 `npm run build` produces
 one `dist/` artifact with all included modules and their user guides. The existing

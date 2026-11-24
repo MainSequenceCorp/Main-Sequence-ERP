@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Button, Field, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
 import type { CrmApi } from "../api";
 import type { PrompterPreview } from "../solution-selling/types";
 import { recordPath } from "./api";
@@ -67,19 +68,19 @@ export function PrompterRender({ api, uid }: { api: CrmApi; uid: string }) {
 
   return <form className="solution-render" onSubmit={render}>
     <p>Select the exact records to use. A Company is never inferred from the Contact’s affiliations. Rendering does not send anything.</p>
-    <ReferenceField api={api} disabled={pending !== null} label="Contact" onChange={setContactUid} resource="contacts" value={contactUid} />
-    <ReferenceField api={api} disabled={pending !== null} label="Company" onChange={setCompanyUid} resource="companies" value={companyUid} />
-    <ReferenceField api={api} disabled={pending !== null} label="Lead" onChange={setLeadUid} optional resource="leads" value={leadUid} />
-    <ReferenceField api={api} disabled={pending !== null} label="Prospecting profile" onChange={setProfileUid} optional resource="prospecting-profiles" value={profileUid} />
-    <ReferenceField api={api} disabled={pending !== null} label="Deal" onChange={setDealUid} optional resource="deals" value={dealUid} />
-    <ReferenceField api={api} disabled={pending !== null} label="Opportunity assessment" onChange={setAssessmentUid} optional resource="assessments" value={assessmentUid} />
-    <Field description="One key=value pair per line, such as topic=deployment delays." disabled={pending !== null} label="Additional inputs"><Textarea onChange={event => setInputsText(event.target.value)} rows={4} value={inputsText} /></Field>
+    <ReferenceField api={api} disabled={pending !== null} help="Choose the person the template should address." label="Contact" onChange={setContactUid} resource="contacts" value={contactUid} />
+    <ReferenceField api={api} disabled={pending !== null} help="Choose the company whose details the template can use." label="Company" onChange={setCompanyUid} resource="companies" value={companyUid} />
+    <ReferenceField api={api} disabled={pending !== null} help="Supply current outreach details when the template uses lead context." label="Lead" onChange={setLeadUid} optional resource="leads" value={leadUid} />
+    <ReferenceField api={api} disabled={pending !== null} help="Choose the reusable audience and potential pain to include in the template." label="Prospecting profile" onChange={setProfileUid} optional resource="prospecting-profiles" value={profileUid} />
+    <ReferenceField api={api} disabled={pending !== null} help="Choose the sales opportunity to include in the draft context." label="Deal" onChange={setDealUid} optional resource="deals" value={dealUid} />
+    <ReferenceField api={api} disabled={pending !== null} help="Include discovery context from a saved opportunity assessment." label="Opportunity assessment" onChange={setAssessmentUid} optional resource="assessments" value={assessmentUid} />
+    <FormField help="Supply values for the named inputs the template expects." description="One key=value pair per line, such as topic=deployment delays." disabled={pending !== null} label="Additional inputs"><Textarea placeholder="topic=deployment delays" onChange={event => setInputsText(event.target.value)} rows={4} value={inputsText} /></FormField>
     {error ? <p role="alert">{error}</p> : null}
     <Button disabled={pending !== null} pending={pending === "render"} type="submit" variant="primary">Render draft</Button>
     {preview ? <>
       <p>The draft has not been sent or saved. Limits count Unicode characters, including spaces and line breaks.</p>
-      {draft.subject !== null ? <Field description={countLabel(draft.subject, preview.max_subject_characters)} disabled={pending === "render"} error={fieldError("subject")} label="Draft subject"><Textarea onChange={event => setDraft(current => ({ ...current, subject: event.target.value }))} rows={2} value={draft.subject} /></Field> : null}
-      <Field description={countLabel(draft.text, preview.max_characters)} disabled={pending === "render"} error={fieldError("text")} label="Draft body"><Textarea onChange={event => setDraft(current => ({ ...current, text: event.target.value }))} rows={12} value={draft.text} /></Field>
+      {draft.subject !== null ? <FormField help="Review or edit the subject generated from the saved template." description={countLabel(draft.subject, preview.max_subject_characters)} disabled={pending === "render"} error={fieldError("subject")} label="Draft subject"><Textarea placeholder="Next steps for the inventory rollout" onChange={event => setDraft(current => ({ ...current, subject: event.target.value }))} rows={2} value={draft.subject} /></FormField> : null}
+      <FormField help="Review or edit the generated draft before validating it against the saved limits." description={countLabel(draft.text, preview.max_characters)} disabled={pending === "render"} error={fieldError("text")} label="Draft body"><Textarea placeholder="Hi Alex, would you be open to a short discovery call?" onChange={event => setDraft(current => ({ ...current, text: event.target.value }))} rows={12} value={draft.text} /></FormField>
       <div aria-live="polite" role="status">
         {!checked ? <p>Edited draft: validate it against the current saved constraints.</p> : preview.is_valid ? <p>Draft meets the saved constraints.</p> : <p>Revise the draft to meet its constraints.</p>}
       </div>

@@ -1,4 +1,3 @@
-import { SubmittedRecords } from "../erp/crm/intake/SubmittedRecords";
 import {ReportingApi, ROOT as REPORTING_ROOT} from "../erp/reporting/api";
 import {ReportingWorkspace} from "../erp/reporting/Workspace";
 import {buildReportingApplication} from "../erp/reporting/navigation";
@@ -34,7 +33,8 @@ import { ApplicationNavigationPanelShell, ApplicationNavigationShell, type Navig
 import { applyThemePresetToRoot, mainSequenceSpaceTheme, quartzLightTheme, resolveCommandCenterThemeById } from "@dev-mainsequence/command-center-sdk/theme";
 import {FinanceApi, ROOT as FINANCE_ROOT} from "../erp/finance/api";
 import {FinanceWorkspace} from "../erp/finance/Workspace";
-import { buildFinanceApplication } from "../erp/finance/navigation";
+import { BankReconciliation, type Submitted } from "../erp/finance/BankReconciliation";
+import { bankReconciliationPath, buildFinanceApplication } from "../erp/finance/navigation";
 import {SalesApi, ROOT as SALES_ROOT} from "../erp/sales/api";
 import {SalesWorkspace} from "../erp/sales/Workspace";
 import {buildSalesApplication} from "../erp/sales/navigation";
@@ -43,7 +43,9 @@ import { CatalogApi, ROOT as CATALOG_ROOT, type ResourceInfo as CatalogResourceI
 import { CatalogWorkspace } from "../erp/catalog/Workspace";
 import { buildCatalogApplication } from "../erp/catalog/navigation";
 import { BaseApi, ROOT as BASE_ROOT, type ResourceInfo } from "../erp/base/api";
+import { normalizeDisplayName } from "../erp/reference-display";
 import { DirectoryWorkspace } from "../erp/base/Workspace";
+import { partyDirectories, partyDirectoryForRoute, type DirectoryNavigate } from "../erp/base/directory-routes";
 import { baseNavigationId, buildAdministrationApplication, buildDirectoryApplication } from "../erp/base/navigation";
 import { CrmApi, CrmApiError, API_ROOT } from "../erp/crm/api";
 import type { Bootstrap } from "../erp/crm/models";
@@ -57,9 +59,10 @@ import { assistantConfiguration } from "./assistant/assistant-config";
 import { crmErrorDetail } from "../erp/crm/api-error";
 import { hostedBridgeReplyTimeoutMs, isUnmatchedIframeReply } from "../platform/command-center/iframe-session";
 import { applyCrmLocale } from "../platform/localization/localization";
-import { ErpSettingsApi, moduleAccess, routeModule, visibleModule, type ErpBootstrap, type ModuleSettings } from "./erp-settings-api";
+import { ERP_ROOT, ErpSettingsApi, moduleAccess, routeModule, visibleModule, type ErpBootstrap, type ModuleSettings } from "./erp-settings-api";
 import { ModuleSettingsPage, UserPreferencesPage } from "./ErpSettingsPages";
-import { connectorTitle, ErpConnectorsPage, useConnectorCatalog } from "./ErpConnectorsPage";
+import { connectorTitle, ErpConnectorsPage, useBankReconciliationWorkflow, useConnectorCatalog } from "./ErpConnectorsPage";
+import "./navigation.css";
 
 const AssistantExperience = lazy(() => import("./assistant/Assistant").then(module => ({ default: module.AssistantExperience })));
 const EmailsRoute = lazy(() => import("../erp/crm/emails/EmailsRoute"));
@@ -103,13 +106,19 @@ function CurrentUserIndicator({ name }: { name: string }) {
   </div>;
 }
 
+function preferencesRoute(href: string) {
+  return /^\/directory\/preferences(?:[/#?]|$)/.test(href) ? "/user-preferences" : href;
+}
+
 function usePath() {
   const getLocation = () => window.location.pathname + window.location.search + window.location.hash;
-  const [location, setLocation] = useState(getLocation);
+  const [location, setLocation] = useState(() => preferencesRoute(getLocation()));
   const current = useRef({ index: 0, reverting: false });
   const canLeave = (resume: () => void) => window.dispatchEvent(new CustomEvent("crm:before-navigate", { cancelable: true, detail: { resume } }));
   useEffect(() => {
-    window.history.replaceState({ ...window.history.state, crmNavigationIndex: 0 }, "");
+    const href = getLocation();
+    const target = preferencesRoute(href);
+    window.history.replaceState({ ...window.history.state, crmNavigationIndex: 0 }, "", target === href ? undefined : target);
     const onPop = () => {
       const nextIndex = window.history.state?.crmNavigationIndex;
       if (current.current.reverting) { current.current.reverting = false; return; }
@@ -118,18 +127,27 @@ function usePath() {
         return;
       }
       current.current.index = typeof nextIndex === "number" ? nextIndex : 0;
-      setLocation(getLocation());
+      const href = getLocation();
+      const target = preferencesRoute(href);
+      if (target !== href) window.history.replaceState(window.history.state, "", target);
+      setLocation(target);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
-  const navigate = (href: string) => {
-    if (getLocation() !== href && canLeave(() => navigate(href))) {
+  const navigate: DirectoryNavigate = useCallback(function go(destination, { replace = false } = {}) {
+    const href = preferencesRoute(destination);
+    if (getLocation() !== href && canLeave(() => go(href, { replace }))) {
       if (href.startsWith("/docs/")) { window.location.assign(href); return; }
-      current.current.index += 1;
-      window.history.pushState({ crmNavigationIndex: current.current.index }, "", href); setLocation(getLocation());
+      if (replace) {
+        window.history.replaceState({ ...window.history.state, crmNavigationIndex: current.current.index }, "", href);
+      } else {
+        current.current.index += 1;
+        window.history.pushState({ crmNavigationIndex: current.current.index }, "", href);
+      }
+      setLocation(getLocation());
     }
-  };
+  }, []);
   return { path: new URL(location, window.location.origin).pathname, location, navigate };
 }
 
@@ -142,8 +160,7 @@ export default function App() {
   const { path, location, navigate } = usePath();
   const inUserPreferences = path === "/user-preferences";
   const inModuleSettings = path === "/module-settings";
-  const connectorPath = path === "/finance/bank-reconciliation" ? "/connectors/banking" : path;
-  const connectorRoute = /^\/connectors(?:\/([a-z0-9-]+)(\/agent(?:\/providers)?)?)?\/?$/.exec(connectorPath);
+  const connectorRoute = /^\/connectors(?:\/([a-z0-9-]+)(\/agent(?:\/providers)?)?)?\/?$/.exec(path);
   const inConnectors = connectorRoute !== null;
   const connectorAgentPath = connectorRoute?.[2] ? `/connectors/${connectorRoute[1]}/agent` : null;
   const inErpSettings = inUserPreferences || inModuleSettings || inConnectors;
@@ -167,6 +184,7 @@ export default function App() {
   const inProjects = path === "/projects" || path.startsWith("/projects/");
   const [projects,setProjects] = useState<{api:ProjectsApi;capabilities:string[];salesEnabled:boolean;financeEnabled:boolean}|null>(null);
   const inFinance = !inConnectors && (path === "/finance" || path.startsWith("/finance/"));
+  const inBankReconciliation = path === bankReconciliationPath || path === bankReconciliationPath + "/";
   const [finance,setFinance] = useState<{api:FinanceApi;capabilities:string[];salesEnabled:boolean}|null>(null);
   const inSales = path === "/sales" || path.startsWith("/sales/");
   const [sales,setSales] = useState<{api:SalesApi;capabilities:string[]}|null>(null);
@@ -213,13 +231,18 @@ export default function App() {
     return response;
   }, []);
   const erpApi = useMemo(() => new ErpSettingsApi(erpTransport), [erpTransport, context?.userUid, epoch]);
+  const readBankSubmissions = useCallback((signal?: AbortSignal) =>
+    erpApi.request<{ items: Submitted[] }>(`${ERP_ROOT}/intake/finance/`, "GET", undefined, signal), [erpApi]);
+  const baseApi = useMemo(() => new BaseApi(erpTransport), [erpTransport]);
   const erpApiRef = useRef(erpApi);
   erpApiRef.current = erpApi;
   const erpReady = erp !== null;
-  const currentModule = routeModule(connectorPath);
+  const currentModule = routeModule(path);
   const routeAccess = currentModule ? moduleAccess(erp, currentModule) : erpReady ? "allowed" : "loading";
   const connectorCatalog = useConnectorCatalog(erpApi, inConnectors ? erp?.policy_version ?? null : null,
     connectorAgentPath ?? path, iframeRef.current, erp?.organization_environment_uid ?? "", localDevelopment);
+  const financeAccess = financeIncluded && moduleAccess(erp, "finance") === "allowed";
+  const bankingWorkflow = useBankReconciliationWorkflow(erpApi, financeAccess ? erp?.policy_version ?? null : null);
   const activeNavigationId = defaultNavigationId;
 
   const clearModuleData = useCallback(() => {
@@ -330,7 +353,7 @@ export default function App() {
 
   useEffect(() => {
     if (!erpReady) return;
-    if (path === "/" && !visibleModule(erp, "crm")) { navigate("/directory/parties"); return; }
+    if (path === "/" && !visibleModule(erp, "crm")) { navigate(partyDirectories.people.path); return; }
     if (inErpSettings || inAssistant || routeAccess !== "allowed") { setGate("ready"); setApplicationReady(true); }
   }, [erpReady, path, routeAccess, inErpSettings, inAssistant]);
 
@@ -574,12 +597,12 @@ export default function App() {
   } } : undefined} />;
   const shell = (applications: NavigationApplicationDefinition[], activeDestinationId: string, page: ReactNode) => applications.length === 1 ? <ApplicationNavigationPanelShell
     application={{ ...applications[0], subApplications: [...applications[0].subApplications, { id: "erp.help", label: "Help", destinations: [documentationDestination] }] }} activeDestinationId={activeDestinationId} ariaLabel="ERP navigation"
-    menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} presentation="auto"
+    className="erp-navigation" menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} presentation="auto"
     onNavigate={intent => { const href = intent.destinationId === documentationDestination.id ? documentationDestination.href : destinationHref(applications, intent.destinationId); if (href) navigate(href); }}
   >{page}</ApplicationNavigationPanelShell> : <ApplicationNavigationShell
     activeApplicationId={applications.some(item => item.id === activeNavigationId) ? activeNavigationId : "administration"}
     activeDestinationId={activeDestinationId} applications={applications} footerApplications={[documentationApplication]}
-    ariaLabel="ERP navigation" label="ERP" collapsed={railCollapsed}
+    ariaLabel="ERP navigation" className="erp-navigation" label="ERP" collapsed={railCollapsed}
     menuOpen={menuOpen} onCollapsedChange={setRailCollapsed} onMenuOpenChange={setMenuOpen}
     onNavigate={intent => { const href = destinationHref(applications, intent.destinationId); if (href) navigate(href); }}
     onOpenApplicationChange={id => { if (id === documentationApplication.id) navigate(documentationDestination.href); else setOpenApplicationId(id); }} openApplicationId={applications.some(item => item.id === openApplicationId) ? openApplicationId : "administration"}
@@ -599,7 +622,7 @@ export default function App() {
     buildDirectoryApplication(),
     ...(catalogIncluded && visibleModule(erp, "catalog") ? [buildCatalogApplication()] : []),
     ...(salesIncluded && visibleModule(erp, "sales") ? [buildSalesApplication()] : []),
-    ...(financeIncluded && visibleModule(erp, "finance") ? [buildFinanceApplication()] : []),
+    ...(financeIncluded && visibleModule(erp, "finance") ? [buildFinanceApplication(Boolean(bankingWorkflow))] : []),
     ...(projectsIncluded && visibleModule(erp, "projects") ? [buildProjectsApplication()] : []),
     ...(peopleIncluded && visibleModule(erp, "people") ? [buildPeopleApplication()] : []),
     ...(collaborationIncluded && visibleModule(erp, "collaboration") ? [buildCollaborationApplication()] : []),
@@ -614,9 +637,12 @@ export default function App() {
   const visibleDestinationIds = new Set(application.subApplications
     .flatMap(section => section.destinations.map(destination => destination.id)));
   const { activeDestinationId, routeParts, problem: routeProblem } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, outreachSequencesEnabled);
-  const directoryResource = directory?.resources.find(item => item.key === path.split("/")[2])?.key ?? "parties";
+  const directoryKey = path.split("/")[2];
+  const directoryResource = partyDirectoryForRoute(directoryKey)?.key ??
+    directory?.resources.find(item => item.key === directoryKey && item.key !== "parties")?.key ?? partyDirectories.people.key;
   const catalogResource = catalog?.resources.find(item => item.key === path.split("/")[2])?.key ?? "items";
-  const selectedDestination = inReporting ? `reporting.${["runs","schedules"].includes(path.split("/")[2]) ? path.split("/")[2] : "definitions"}` : inCommerce ? `commerce.${["offers","grants","checkouts"].includes(path.split("/")[2]) ? path.split("/")[2] : "sites"}` : inManufacturing ? `manufacturing.${path.split("/")[2] === "orders" ? "orders" : "boms"}` : inPurchasing ? "purchasing.orders" : inInventory ? `inventory.${["balances","stock-items","locations"].includes(path.split("/")[2])?path.split("/")[2]:"movements"}` : inMarketing ? `marketing.${path.split("/")[2] === "subscribers" ? "subscribers" : "mailings"}` : inCollaboration ? `collaboration.${path.split("/")[2] === "projects" ? "projects" : "shared"}` : inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
+  const selectedDestination = inBankReconciliation ? "finance.bank-reconciliation" :
+    inReporting ? `reporting.${["runs","schedules"].includes(path.split("/")[2]) ? path.split("/")[2] : "definitions"}` : inCommerce ? `commerce.${["offers","grants","checkouts"].includes(path.split("/")[2]) ? path.split("/")[2] : "sites"}` : inManufacturing ? `manufacturing.${path.split("/")[2] === "orders" ? "orders" : "boms"}` : inPurchasing ? "purchasing.orders" : inInventory ? `inventory.${["balances","stock-items","locations"].includes(path.split("/")[2])?path.split("/")[2]:"movements"}` : inMarketing ? `marketing.${path.split("/")[2] === "subscribers" ? "subscribers" : "mailings"}` : inCollaboration ? `collaboration.${path.split("/")[2] === "projects" ? "projects" : "shared"}` : inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? `finance.${path.split("/")[2] === "payments" ? "payments" : "invoices"}` : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
   if (!erpReady || !applicationReady) return status;
   const renderPage = (destination: string, page: ReactNode) => {
     const renderShell = (content: ReactNode) => shell(applications, destination, content);
@@ -643,9 +669,12 @@ export default function App() {
   if (inAssistant) return renderPage(selectedDestination, <ApplicationStatusScreen
     variant="contained" state="error" title="ERP assistant unavailable"
     message="The assistant is unavailable for this session."
-    action={{ label: "Open Business Directory", onSelect: () => navigate("/directory/parties") }}
+    action={{ label: "Open Business Directory", onSelect: () => navigate(partyDirectories.people.path) }}
   />);
-  if (inUserPreferences && erp) return renderPage("erp.user-preferences", <UserPreferencesPage api={erpApi} bootstrap={erp} refresh={refreshErp} />);
+  if (inUserPreferences && erp) return renderPage("erp.user-preferences", <UserPreferencesPage
+    key={`${epoch}:${erp.organization_environment_uid}:${erp.current_user?.uid ?? "local"}`}
+    api={erpApi} baseApi={baseApi} bootstrap={erp} refresh={refreshErp}
+  />);
   if (inModuleSettings && erp) return renderPage("erp.modules", <ModuleSettingsPage api={erpApi} bootstrap={erp} onPolicyChange={applyModulePolicy} />);
   if (connectorAgentPath && erp) {
     const { discovery, retry } = connectorCatalog;
@@ -680,7 +709,7 @@ export default function App() {
   if (inConnectors && erp) return renderPage("erp.connectors", <ErpConnectorsPage key={epoch} host={iframeRef.current} api={erpApi} catalog={connectorCatalog} refresh={refreshErp} environmentUid={erp.organization_environment_uid}
     context={{ themeId: context?.themeId ?? quartzLightTheme.id, themeMode: context?.themeMode ?? "light",
       locale: context?.locale ?? document.documentElement.lang, userUid: context?.userUid ?? erp.current_user?.uid ?? null }} connectorKey={connectorRoute[1]} navigate={navigate} />);
-  if (routeAccess !== "allowed") return renderPage(selectedDestination, <ApplicationStatusScreen variant="contained" state="error" title={routeAccess === "disabled" ? `${moduleName} is inactive` : `${moduleName} is unavailable`} message={routeAccess === "disabled" ? "An administrator has deactivated this module for the environment." : routeAccess === "denied" ? "You do not have permission to access this module." : "This module has not been approved and provisioned for this environment."} action={{ label: "Open Business Directory", onSelect: () => navigate("/directory/parties") }} />);
+  if (routeAccess !== "allowed") return renderPage(selectedDestination, <ApplicationStatusScreen variant="contained" state="error" title={routeAccess === "disabled" ? `${moduleName} is inactive` : `${moduleName} is unavailable`} message={routeAccess === "disabled" ? "An administrator has deactivated this module for the environment." : routeAccess === "denied" ? "You do not have permission to access this module." : "This module has not been approved and provisioned for this environment."} action={{ label: "Open Business Directory", onSelect: () => navigate(partyDirectories.people.path) }} />);
   if (inReporting ? !reporting : inCommerce ? !commerce : inManufacturing ? !manufacturing : inPurchasing ? !purchasing : inInventory ? !inventory : inMarketing ? !marketing : inCollaboration ? !collaboration : inPeople ? !people : inProjects ? !projects : inFinance ? !finance : inSales ? !sales : inCatalog ? !catalog : inDirectory ? !directory : !ready) return renderPage(selectedDestination, <ApplicationPage maxWidth="wide">{status}</ApplicationPage>);
   if (inReporting && reporting) return renderPage(selectedDestination, <ReportingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={reporting.api} capabilities={reporting.capabilities} path={path} navigate={navigate} />);
   if (inCommerce && commerce) return renderPage(selectedDestination, <CommerceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={commerce.api} capabilities={commerce.capabilities} financeEnabled={commerce.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
@@ -691,6 +720,8 @@ export default function App() {
   if (inCollaboration && collaboration) return renderPage(selectedDestination, <CollaborationWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={collaboration.api} capabilities={collaboration.capabilities} projectsEnabled={collaboration.projectsEnabled && moduleAccess(erp, "projects") === "allowed"} path={path} navigate={navigate} />);
   if (inPeople && people) return renderPage(selectedDestination, <PeopleWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={people.api} capabilities={people.capabilities} projectsEnabled={people.projectsEnabled && moduleAccess(erp, "projects") === "allowed"} actorUid={people.actorUid} path={path} navigate={navigate} />);
   if (inProjects && projects) return renderPage(selectedDestination, <ProjectsWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={projects.api} capabilities={projects.capabilities} salesEnabled={projects.salesEnabled && moduleAccess(erp, "sales") === "allowed"} financeEnabled={projects.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
+  if (inBankReconciliation && finance) return renderPage(selectedDestination, <BankReconciliation key={`${epoch}:${context?.userUid ?? "local"}`}
+    api={finance.api} capabilities={finance.capabilities} readSubmitted={readBankSubmissions} />);
   if (inFinance && finance) return renderPage(selectedDestination, <FinanceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={finance.api} capabilities={finance.capabilities} salesEnabled={finance.salesEnabled && moduleAccess(erp, "sales") === "allowed"} path={path} navigate={navigate} />);
   if (inSales && sales) return renderPage(selectedDestination, <SalesWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={sales.api} capabilities={sales.capabilities} path={path} navigate={navigate} />);
   if (inCatalog && catalog) return renderPage(selectedDestination,
@@ -707,8 +738,6 @@ export default function App() {
         ? { label: "Open Outreach Sequences", onSelect: () => navigate(OUTREACH_SEQUENCES_PATH) }
         : { label: "Open Contacts", onSelect: () => navigate("/contacts") }} />);
   }
-  if (routeParts[0] === "submitted-records") return renderPage(activeDestinationId, <SubmittedRecords
-    api={ready.api} settings={erpApi} canCreate={ready.bootstrap.capabilities.includes("crm.create")} />);
   const routeKey = `${epoch}:${ready.bootstrap.current_user.uid}:${routeParts.join(":")}`;
   const content = routeParts[0] === "solution-selling" && solutionSellingEnabled
     ? <SolutionSellingRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts} navigate={navigate} key={routeKey} />
@@ -729,7 +758,7 @@ export default function App() {
         : <ResourceRoute api={ready.api} bootstrap={ready.bootstrap} parts={routeParts.length ? routeParts : ["contacts"]} navigate={navigate} key={routeKey} />;
 
   return renderPage(activeDestinationId, <>
-    <CurrentUserIndicator name={ready.bootstrap.current_user.display_name} />
+    <CurrentUserIndicator name={normalizeDisplayName(ready.bootstrap.current_user.display_name, ready.bootstrap.current_user.uid) ?? "Account name unavailable"} />
     {content}
   </>);
 }

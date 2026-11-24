@@ -28,8 +28,23 @@ try {
     const request = response.request();
     assert.equal(new URL(request.frame().url()).origin, site.origin);
     assert.equal(request.frame().parentFrame(), page.mainFrame());
-    const dialog = page.getByRole("dialog", {name: name + " configuration"});
+    const dialog = page.getByRole("dialog", {name, exact: true});
     await dialog.waitFor();
+    const content = dialog.frameLocator("iframe").locator(".erp-connector-content");
+    await content.waitFor();
+    assert.equal(await dialog.getByRole("heading", {name, exact: true}).count(), 1);
+    assert.equal(await content.getByText(name, {exact: true}).count(), 0);
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({width, height: 820});
+      for (const surface of [dialog, content]) {
+        const edges = await surface.evaluate(el => {
+          const style = getComputedStyle(el);
+          return [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth];
+        });
+        assert.deepEqual(edges, ["1px", "1px", "1px", "1px"], name + " border at " + width);
+      }
+    }
+    await page.setViewportSize({width: 1280, height: 820});
     if (configuration.setup_required) {
       await dialog.frameLocator("iframe").getByText(configuration.setup_required, { exact: true }).waitFor();
     }
@@ -53,6 +68,7 @@ try {
     direct.on("request", req => { if (new URL(req.url()).pathname.startsWith("/api/connector/")) requests.push(req.url()); });
     await direct.goto(site.origin);
     await direct.getByRole("status").filter({ hasText: "inside ERP" }).waitFor();
+    assert.equal(await direct.getByRole("heading", {name, exact: true}).count(), 1);
     assert.equal(await direct.getByRole("button").count(), 0);
     // The same child in an unauthorized immediate parent also remains inert.
     await direct.route("http://127.0.0.1:41008/", route => route.fulfill({

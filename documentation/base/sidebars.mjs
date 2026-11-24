@@ -43,8 +43,13 @@ const sidebars = {
     },
     {
       "type": "doc",
-      "id": "parties/index",
-      "label": "People and organizations"
+      "id": "people/index",
+      "label": "People"
+    },
+    {
+      "type": "doc",
+      "id": "business-entities/index",
+      "label": "Business entities"
     },
     {
       "type": "doc",
@@ -70,11 +75,6 @@ const sidebars = {
       "type": "doc",
       "id": "settings/index",
       "label": "Shared defaults"
-    },
-    {
-      "type": "doc",
-      "id": "preferences/index",
-      "label": "My preferences"
     }
   ]
 };

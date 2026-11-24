@@ -1,0 +1,28 @@
+export default {
+  concepts: [
+    ["stock-item", "Stock item", "A physical product tracked at a fixed unit and standard cost for one operating company.", "/inventory/stock-items/"],
+    ["location", "Stock location", "A place or boundary where stock is held, received, consumed or delivered.", "/inventory/locations/"],
+    ["balance", "Stock balance", "The quantity on hand, reserved and available for an item at one location.", "/inventory/balances/"],
+    ["movement", "Stock movement", "A receipt, transfer, delivery, adjustment or return of a quantity of stock.", "/inventory/movements/"],
+    ["entry", "Stock entry", "A completed movement's recorded change in stock quantity and value at a location.", "/inventory/movements/"],
+  ],
+  relationships: [
+    ["stock-item", "tracks a", "product", "can be tracked as a"],
+    ["stock-item", "is tracked for an", "operating-company", "can keep stock through a"],
+    ["stock-item", "is counted in a", "unit", "can be the stock unit for a"],
+    ["stock-item", "values stock in a", "currency", "can be used to value a"],
+    ["location", "is managed for an", "operating-company", "can manage a"],
+    ["balance", "counts the quantity of a", "stock-item", "can be counted in a"],
+    ["balance", "measures availability at a", "location", "can have stock measured in a"],
+    ["movement", "moves a quantity of a", "stock-item", "can be moved by a"],
+    ["movement", "starts at a", "location", "can be the source of a"],
+    ["movement", "ends at a", "location", "can be the destination of a"],
+    ["movement", "can fulfill a delivery for a", "sales-order", "can have stock delivered by a"],
+    ["movement", "can deliver a", "sales-line", "can be fulfilled by a"],
+    ["movement", "can return the stock from an earlier", "movement", "can be returned by a later"],
+    ["movement", "can record stock value in a", "posting", "can record the value of a"],
+    ["entry", "records the effect of a", "movement", "can create a"],
+    ["entry", "records a quantity change for a", "stock-item", "can have a quantity change recorded in a"],
+    ["entry", "records a change at a", "location", "can have a change recorded in a"],
+  ],
+};

@@ -19,10 +19,10 @@
         "source": "base",
         "overview": true,
         "pages": [
-          "parties",
+          "people",
+          "business-entities",
           "affiliations",
-          "addresses",
-          "preferences"
+          "addresses"
         ]
       },
       {

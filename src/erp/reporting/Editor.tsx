@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
-import {Button,Field,Input,useFieldControlProps} from '@dev-mainsequence/command-center-sdk/controls';
+import {Button,Input,useFieldControlProps} from '@dev-mainsequence/command-center-sdk/controls';
 import {ApplicationCard,ApplicationPageStack} from '@dev-mainsequence/command-center-sdk/layout';
 import {EntitySummary,ResourceActionConfirmationDialog,ResourceDetailShell,ResourcePicker} from '@dev-mainsequence/command-center-sdk/views';
+import {FormField} from '../FormField';
 import {ApiError,ReportingApi,ROOT,sourceLabels,type ReportingRecord} from './api';
 import {Reference} from './Reference';
 import {Result} from './Result';
@@ -31,8 +32,27 @@ export function Editor({api,resource,label,uid,capabilities,navigate}:{api:Repor
  {error&&<ApplicationCard><ApplicationPageStack><p role="alert">{error}</p>{blocked&&(uncertainQueue?<Button onClick={()=>void checkCreated(true)}>Check queued run</Button>:record?<Button onClick={()=>{setAction(null);setReload(n=>n+1);}}>Reload saved record</Button>:<Button onClick={()=>void checkCreated()}>Check saved record</Button>)}</ApplicationPageStack></ApplicationCard>}
  {record&&(available.length>0||definition&&canRun)&&<ApplicationCard><ApplicationPageStack>{definition&&record.state==='active'&&canRun&&<Button variant="primary" disabled={pending||dirty||blocked} onClick={()=>void run('queue')}>Run report</Button>}{available.map(key=><Button key={key} disabled={pending||dirty||blocked} onClick={()=>setAction(key)}>{actionLabels[key]}</Button>)}</ApplicationPageStack></ApplicationCard>}
  {!execution&&<ApplicationCard header={<h2>{definition?'Report definition':'Refresh schedule'}</h2>}><form onSubmit={e=>{e.preventDefault();void run();}}><ApplicationPageStack>
- <Field label="Name" required disabled={locked}><Input required value={draft.name} maxLength={200} onChange={e=>change('name',e.target.value)}/></Field>
- {definition?<><Field label="Report kind" required disabled={locked}><Kind value={draft.kind} onChange={value=>change('kind',value)}/></Field><Field label="Source search" disabled={locked}><Input value={draft.search} maxLength={120} onChange={e=>change('search',e.target.value)}/></Field><p>{draft.kind==='commercial'?'Confirmed Sales orders and posted customer invoices in Finance, with amounts grouped by company and currency.':'Projects, stock movements, supplier orders and production orders, grouped by module and status.'}</p><p>The search uses each source module’s search behavior. Each source can include up to 200 records; a larger result fails with guidance to narrow the search.</p></>:<><Field label="Saved report" required disabled={locked}><Reference api={api} resource="definitions" label="Saved report" value={draft.definition_uid} selectedLabel={record?.definition_name} onChange={value=>change('definition_uid',value)}/></Field><Field label="Repeat every (minutes)" required disabled={locked}><Input type="number" min={1} max={1440} step={1} required value={draft.interval_minutes} onChange={e=>change('interval_minutes',e.target.value)}/></Field><p>Save paused, then activate. The first run is queued on the next worker check; later runs use the fixed interval without overlapping an active run.</p></>}
+ <FormField label="Name" help={definition?'Use a name you can recognize in the report list.':'Use a name that identifies the report and how often it runs.'} required disabled={locked}>
+  <Input placeholder={definition?'e.g. Open orders by company':'e.g. Hourly operations update'} required value={draft.name} maxLength={200} onChange={e=>change('name',e.target.value)}/>
+ </FormField>
+ {definition?<>
+  <FormField label="Report kind" help="Choose which sources the report uses and how it groups their records." required disabled={locked}>
+   <Kind value={draft.kind} onChange={value=>change('kind',value)}/>
+  </FormField>
+  <p>{draft.kind==='commercial'?'Confirmed Sales orders and posted customer invoices in Finance, with amounts grouped by company and currency.':'Projects, stock movements, supplier orders and production orders, grouped by module and status.'}</p>
+  <FormField label="Source search" help="Use a term to narrow each source. Leave it blank to use all records in scope." disabled={locked}>
+   <Input placeholder={draft.kind==='commercial'?'e.g. Northwind':'e.g. Warehouse expansion'} value={draft.search} maxLength={120} onChange={e=>change('search',e.target.value)}/>
+  </FormField>
+  <p>Each source uses its own search rules and can return up to 200 records. Use a narrower search if the report exceeds that limit.</p>
+ </>:<>
+  <FormField label="Saved report" help="Choose the report definition this schedule will refresh." required disabled={locked}>
+   <Reference api={api} resource="definitions" label="Saved report" value={draft.definition_uid} selectedLabel={record?.definition_uid===draft.definition_uid?record?.definition_name:undefined} onChange={value=>change('definition_uid',value)}/>
+  </FormField>
+  <FormField label="Repeat every (minutes)" help="Enter a whole number from 1 to 1,440. Enter 60 to repeat every hour." required disabled={locked}>
+   <Input placeholder="e.g. 60" type="number" min={1} max={1440} step={1} required value={draft.interval_minutes} onChange={e=>change('interval_minutes',e.target.value)}/>
+  </FormField>
+  <p>Save paused, then activate. The first run is queued on the next worker check; later runs use the fixed interval without overlapping an active run.</p>
+ </>}
  {canWrite&&(!record||record.state===(definition?'active':'paused'))&&<Button type="submit" variant="primary" pending={pending} disabled={blocked}>{definition?'Save report':'Save schedule'}</Button>}
  </ApplicationPageStack></form></ApplicationCard>}
  {record&&resource==='schedules'&&<><ApplicationCard header={<h2>Schedule progress</h2>}><ApplicationPageStack><p>Next due: {record.next_run_at?new Date(record.next_run_at).toLocaleString():'After activation'}</p>{record.last_error&&<p role="alert">{record.last_error}</p>}{record.last_run_uid?<Button onClick={()=>navigate(`/reporting/runs/${record.last_run_uid}`)}>Open latest run</Button>:<p>No run has been queued by this schedule.</p>}<Button onClick={()=>navigate(`/reporting/definitions/${record.definition_uid}`)}>Open saved report</Button></ApplicationPageStack></ApplicationCard><WorkerStatus api={api}/></>}

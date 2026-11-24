@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from "react";
-import {Button,Field,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
+import {Button,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
 import {ApplicationCard,ApplicationPageStack} from "@dev-mainsequence/command-center-sdk/layout";
 import {EntitySummary,ResourceActionConfirmationDialog,ResourceDetailShell} from "@dev-mainsequence/command-center-sdk/views";
+import {FormField} from "../FormField";
 import {ApiError,MarketingApi,ROOT,type MarketingRecord} from "./api";
 import {Reference} from "./Reference";
 export function RecipientEditor({api,uid,canWrite,canManage,crmEnabled,captureAvailable,navigate}:{api:MarketingApi;uid:string;canWrite:boolean;canManage:boolean;crmEnabled:boolean;captureAvailable:boolean;navigate:(path:string)=>void}) {
@@ -18,10 +19,21 @@ export function RecipientEditor({api,uid,canWrite,canManage,crmEnabled,captureAv
  {!loading&&record&&<ApplicationPageStack>{error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&<Button onClick={()=>setReload(n=>n+1)}>Reload saved recipient</Button>}</ApplicationCard>}
  <ApplicationCard header={<h2>Recipient result</h2>}><ApplicationPageStack><p>Mailing: {record.mailing_name}</p><p>Email: {record.email}</p><p>{record.reason||'Pending review and local capture.'}</p>{record.captured_at&&<p>Captured locally: {new Date(record.captured_at).toLocaleString()}</p>}{record.payload.body&&<><h3>{record.payload.subject}</h3><p>Preview sender: {record.payload.sender}</p><p className="marketing-message-body">{record.payload.body}</p></>}{canWrite&&record.mailing_state==='draft'&&<Button disabled={pending||blocked} onClick={()=>setDialog('remove')}>Remove from audience</Button>}</ApplicationPageStack></ApplicationCard>
  <ApplicationCard header={<h2>Local outcome history</h2>}><ApplicationPageStack>{record.events.length?record.events.map(event=><div key={event.uid}><h3>{event.kind} · {event.mode==='simulated'?'Simulated':'Local capture'}</h3><p>{new Date(event.occurred_at).toLocaleString()}</p><p>{event.evidence}</p></div>):<p>No capture or engagement events recorded.</p>}{canManage&&captureAvailable&&record.state==='captured'&&!kinds.has('bounced')&&events.map(kind=><Button key={kind} disabled={pending||blocked} onClick={()=>{setEvidence('');setDialog(kind);}}>Simulate {kind}</Button>)}</ApplicationPageStack></ApplicationCard>
- {record.state==='captured'&&kinds.has('replied')&&<ApplicationCard header={<h2>CRM follow-up</h2>}><ApplicationPageStack><p>This recipient has a simulated reply. Link existing CRM work for the same person; CRM continues to own that task.</p>{record.crm_task_uid?<Button onClick={()=>navigate(`/tasks/${record.crm_task_uid}`)}>Open CRM follow-up</Button>:crmEnabled&&canManage?<><Field label="Existing CRM task" disabled={pending||blocked}><Reference api={api} resource="tasks" partyUid={record.party_uid} label="Existing CRM task" value={taskUid} onChange={setTaskUid}/></Field><Button disabled={!taskUid||pending||blocked} onClick={()=>setDialog('followup')}>Link follow-up</Button><p>Create the follow-up task in CRM first. Enrollment in Outreach Sequences is a separate action.</p></>:<p>CRM linking is unavailable with the current connection or permissions.</p>}</ApplicationPageStack></ApplicationCard>}
+ {record.state==='captured'&&kinds.has('replied')&&<ApplicationCard header={<h2>CRM follow-up</h2>}><ApplicationPageStack>
+  <p>This recipient has a simulated reply. You can link it to existing work in CRM.</p>
+  {record.crm_task_uid?<Button onClick={()=>navigate(`/tasks/${record.crm_task_uid}`)}>Open CRM follow-up</Button>:crmEnabled&&canManage?<>
+   <FormField label="Existing CRM task" help="Choose a CRM task linked to this recipient’s person record." disabled={pending||blocked}>
+    <Reference api={api} resource="tasks" partyUid={record.party_uid} label="Existing CRM task" value={taskUid} onChange={setTaskUid}/>
+   </FormField>
+   <Button disabled={!taskUid||pending||blocked} onClick={()=>setDialog('followup')}>Link follow-up</Button>
+   <p>Create the follow-up task in CRM first. Enrollment in Outreach Sequences is a separate action.</p>
+  </>:<p>CRM linking is unavailable with the current connection or permissions.</p>}
+ </ApplicationPageStack></ApplicationCard>}
  </ApplicationPageStack>}</ResourceDetailShell>
  <ResourceActionConfirmationDialog open={!!dialog} title={dialog==='remove'?'Remove recipient':dialog==='followup'?'Link existing CRM follow-up':`Simulate ${dialog??'outcome'}`} actionLabel="Confirm action" confirmButtonLabel="Continue" confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>{if(!pending)setDialog(null);}} onConfirm={confirm} pending={pending} confirmDisabled={blocked||!['remove','followup'].includes(dialog??'')&&!evidence.trim()} error={error||undefined} description={dialog==='remove'?'Remove this pending member from the draft audience.':dialog==='followup'?'Link the selected existing task after verifying its CRM Contact matches this subscriber.':'Record an explicit local simulation. This is not a real email delivery or engagement measurement.'}>
- {dialog&&!['remove','followup'].includes(dialog)&&<Field label="Simulation evidence" required disabled={pending}><Textarea required maxLength={2000} value={evidence} onChange={event=>setEvidence(event.target.value)}/></Field>}
+ {dialog&&!['remove','followup'].includes(dialog)&&<FormField label="Simulation evidence" help="Describe the local test that this simulated event represents." required disabled={pending}>
+  <Textarea placeholder="e.g. Recorded during the preview workflow test on 12 May." required maxLength={2000} value={evidence} onChange={event=>setEvidence(event.target.value)}/>
+ </FormField>}
  </ResourceActionConfirmationDialog>
  <ResourceActionConfirmationDialog open={!!leave} title="Discard unsaved changes?" actionLabel="Discard changes" confirmButtonLabel="Discard and leave" confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>setLeave(null)} onConfirm={()=>{const intent=leave;state.current={pending:false,dirty:false};setTaskUid('');setEvidence('');setDialog(null);setLeave(null);intent?.resume();}} description="Unsaved simulation evidence or a follow-up selection will be lost."/>
  </>;

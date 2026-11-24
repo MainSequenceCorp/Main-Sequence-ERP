@@ -21,7 +21,7 @@ export function CrmProfileAction({ api, record, navigate, reload }: { reload: ()
   };
   if (!linked && (!access.can_adopt || record.archived_at)) return null;
   return <ApplicationCard header={<h2>CRM profile</h2>}>
-    <p>{linked ? "This identity is also used in CRM." : "Add a CRM profile to manage sales activity for this person or organization."}</p>
+    <p>{linked ? "This identity is also used in CRM." : "Add a CRM profile to manage sales activity for this person or business entity."}</p>
     {error && <><p role="alert">{error}</p><Button onClick={reload}>Reload saved record</Button></>}
     <Button pending={pending} disabled={Boolean(error)} onClick={() => linked ? navigate(`/${resource}/${record.uid}`) : void adopt()}>{linked ? "Open CRM profile" : "Add to CRM"}</Button>
   </ApplicationCard>;

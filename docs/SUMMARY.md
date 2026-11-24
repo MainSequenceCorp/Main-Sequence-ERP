@@ -2,6 +2,7 @@
 
 - General
   - [Overview](index.md)
+  - [ERP relationship map](relationship-map/index.md)
 - Modules
   - [CRM](crm/index.md)
     - [Contacts](crm/contacts/index.md)
@@ -31,10 +32,10 @@
     - [Data transfer](crm/data-transfer/index.md)
     - [Settings](crm/settings/index.md)
   - [Business Directory](base/index.md)
-    - [People and organizations](base/parties/index.md)
+    - [People](base/people/index.md)
+    - [Business entities](base/business-entities/index.md)
     - [Affiliations](base/affiliations/index.md)
     - [Addresses](base/addresses/index.md)
-    - [My preferences](base/preferences/index.md)
   - [Catalog](catalog/index.md)
     - [Products and services](catalog/items/index.md)
     - [Product categories](catalog/categories/index.md)

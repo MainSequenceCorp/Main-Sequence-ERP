@@ -73,7 +73,7 @@ saved record**, review the project and task, then retry only the intended change
 For uncertain effort recording, reload and inspect history before entering it again.
 For uncertain task creation, choose **Check saved record**.
 
-If assignment fails, select an active person rather than an organization. If the
+If assignment fails, select an active person as the task assignee. If the
 project is delivered, a project manager can reopen it while it remains unbilled.
 Closed or cancelled projects cannot be reopened. Ask the entry's creator or a manager
 when effort correction is denied. Cancel the discard prompt to keep unsaved task or

@@ -20,9 +20,9 @@ async function saved(resource, method, action) {
   return response.json();
 }
 try {
-  await page.goto(`${origin}/directory/parties/new`);
-  await page.getByRole('button', { name: 'Kind', exact: true }).click();
-  await page.getByRole('option', { name: 'person', exact: true }).click();
+  await page.goto(`${origin}/directory/people/new`);
+  await page.getByRole('heading', { name: 'New person', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Kind', exact: true }).count(), 0);
   await page.getByRole('textbox', { name: 'First name', exact: true }).fill('Adoption');
   await page.getByRole('textbox', { name: 'Last name', exact: true }).fill(`Browser ${suffix}`);
   await page.getByRole('textbox', { name: 'Emails', exact: true }).fill('browser-adoption@example.com');
@@ -31,6 +31,7 @@ try {
   const party = await saved('parties', 'POST', () => page.getByRole('button', { name: 'Save record', exact: true }).click());
   uid = party.uid;
   assert.equal(party.name, name);
+  assert.equal(party.kind, 'person');
   await page.getByRole('searchbox').fill(name);
   await page.getByText(name, { exact: true }).click();
   await page.getByRole('button', { name: 'Add to CRM', exact: true }).waitFor();
@@ -43,7 +44,7 @@ try {
   await page.waitForURL(`**/contacts/${uid}`);
   await page.getByText('browser-adoption@example.com (work)', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Open shared identity', exact: true }).click();
-  await page.waitForURL(`**/directory/parties/${uid}`);
+  await page.waitForURL(`**/directory/people/${uid}`);
   await page.getByRole('textbox', { name: 'First name', exact: true }).fill('Updated');
   await saved('parties', 'PUT', () => page.getByRole('button', { name: 'Save record', exact: true }).click());
   await page.getByRole('searchbox').fill(`Updated Browser ${suffix}`);
@@ -66,7 +67,7 @@ try {
   for (const viewport of COMMAND_CENTER_LAYOUT_VIEWPORTS) {
     const responsiveContext = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, hasTouch: viewport.pointer === 'coarse', isMobile: viewport.pointer === 'coarse' });
     const responsivePage = await responsiveContext.newPage();
-    await responsivePage.goto(`${origin}/directory/parties/${uid}`);
+    await responsivePage.goto(`${origin}/directory/people/${uid}`);
     await responsivePage.getByRole('textbox', { name: 'First name', exact: true }).waitFor();
     for (const mode of ['light', 'dark']) {
       await responsivePage.evaluate(async ({ mode, path }) => (await import(path)).applyBaseTestTheme(mode), { mode, path: '/@fs/' + process.cwd() + '/tests/erp/base/support/theme.ts' });

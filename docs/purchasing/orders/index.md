@@ -25,6 +25,14 @@ Inventory and Finance also check your access independently.
 - Accept a full service with evidence or create a full Inventory receipt.
 - Review receipt status, close a received order and open its linked supplier bill.
 
+### Supplier quotations
+
+A quotation is a supplier’s offer. For example, a supplier may offer ten pumps at €80 each. If you enable the Google Workspace Inbox import, a complete quotation can prepare a draft purchase order with those terms. You decide whether to confirm the order.
+
+### Sent purchase orders
+
+A purchase order tells a supplier what you want to buy. If you email the order and enable the Google Workspace Sent import, Purchasing can match the email to an existing order or create a draft from its lines. The supplier’s later request for payment belongs in Finance as a supplier bill.
+
 ## Common tasks
 
 ### Prepare and confirm supplier terms

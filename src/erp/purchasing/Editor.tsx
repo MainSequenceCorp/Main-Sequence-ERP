@@ -1,12 +1,27 @@
 import {useEffect,useRef,useState} from "react";
-import {Button,Field,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
+import {Button,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
 import {ApplicationCard,ApplicationPageStack} from "@dev-mainsequence/command-center-sdk/layout";
 import {EntitySummary,ResourceActionConfirmationDialog,ResourceDetailShell} from "@dev-mainsequence/command-center-sdk/views";
+import {FormField} from "../FormField";
+import {normalizeDisplayName} from "../reference-display";
 import {ApiError,PurchasingApi,ROOT,type PurchasingRecord,type PurchasingLine} from "./api";
 import {Reference} from "./Reference";
 import {Fulfillment} from "./Fulfillment";
-const labels:Record<string,string>={name:"Reference",supplier_reference:"Supplier reference",expected_on:"Expected delivery"};
-const refs=[['supplier_uid','Supplier','suppliers'],['operating_company_uid','Operating company','companies'],['currency_uid','Currency','currencies']] as const;
+const fieldCopy = {
+ name: { label: "Reference", help: "Use a unique internal reference so you can find this order later.", placeholder: "e.g. PO-2026-0042" },
+ supplier_reference: { label: "Supplier reference", help: "Enter the number on the supplier's quotation or order acknowledgment.", placeholder: "e.g. SUP-QUOTE-581" },
+ expected_on: { label: "Expected delivery", help: "Choose the date the supplier expects to deliver. Leave it blank if the date is unknown.", placeholder: undefined },
+} as const;
+const refs = [
+ ['supplier_uid', 'supplier_name', 'Supplier', 'suppliers', 'Choose the supplier that will provide the products or services.'],
+ ['operating_company_uid', 'company_name', 'Operating company', 'companies', 'Choose the company placing this purchase order.'],
+ ['currency_uid', 'currency_code', 'Currency', 'currencies', 'Choose the currency agreed with the supplier.'],
+] as const;
+const lineFields = [
+ ['quantity', 'Quantity', "Enter the amount in the item's purchase unit.", 'e.g. 12'],
+ ['unit_price', 'Unit price', 'Enter the agreed price for one purchase unit, before discount and tax.', 'e.g. 18.50'],
+ ['discount', 'Discount (%)', 'Enter the percentage the supplier deducts. Use 0 for no discount.', 'e.g. 10'],
+] as const;
 const actions:Record<string,string>={rfq:"Mark RFQ ready",confirm:"Confirm order",cancel:"Cancel order",reopen:"Return to draft",close:"Close order"};
 type Draft={name:string;supplier_uid:string;operating_company_uid:string;currency_uid:string;supplier_reference:string;expected_on:string;notes:string;lines:PurchasingLine[]};
 const empty=():Draft=>({name:"",supplier_uid:"",operating_company_uid:"",currency_uid:"",supplier_reference:"",expected_on:"",notes:"",lines:[]});
@@ -31,14 +46,18 @@ export function Editor({api,uid,canWrite,capabilities,inventoryEnabled,financeEn
  {error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&(record?<Button onClick={()=>setReload(n=>n+1)}>Reload saved purchase order</Button>:<Button onClick={()=>void checkCreated()}>Check saved purchase order</Button>)}</ApplicationCard>}
  {record&&canWrite&&available.length>0&&<ApplicationCard><ApplicationPageStack>{available.map(key=><Button key={key} disabled={dirty||pending||blocked} onClick={()=>setAction(key)}>{actions[key]}</Button>)}</ApplicationPageStack></ApplicationCard>}
  <ApplicationCard header={<h2>{record?"Commercial terms":"New purchase order"}</h2>}><form onSubmit={event=>{event.preventDefault();void run();}}><ApplicationPageStack>
- {Object.entries(labels).map(([key,label])=><Field key={key} label={label} required={key==="name"} disabled={locked}><Input type={key==="expected_on"?"date":"text"} value={draft[key as keyof Draft] as string} maxLength={key==="name"?64:200} required={key==="name"} onChange={event=>change({[key]:event.target.value})}/></Field>)}
- {refs.map(([key,label,resource])=><Field key={key} label={label} required disabled={locked}>{record&&record.state!=="draft"?<p>{String(record[key==="supplier_uid"?"supplier_name":key==="currency_uid"?"currency_code":"company_name"])}</p>:<Reference api={api} resource={resource} label={label} value={draft[key]} selectedLabel={String(record?.[key==="supplier_uid"?"supplier_name":key==="currency_uid"?"currency_code":"company_name"]??"")} onChange={value=>change({[key]:value})}/>}</Field>)}
- <Field label="Terms and notes" disabled={locked}><Textarea value={draft.notes} maxLength={4000} onChange={event=>change({notes:event.target.value})}/></Field>
+ {Object.entries(fieldCopy).map(([key,copy])=><FormField key={key} label={copy.label} help={copy.help} required={key==="name"} disabled={locked}><Input type={key==="expected_on"?"date":"text"} placeholder={copy.placeholder} value={draft[key as keyof Draft] as string} maxLength={key==="name"?64:200} required={key==="name"} onChange={event=>change({[key]:event.target.value})}/></FormField>)}
+ {refs.map(([key,nameKey,label,resource,help])=><FormField key={key} label={label} help={help} required disabled={locked}>
+  {record&&record.state!=="draft"
+   ?<p>{normalizeDisplayName(record[nameKey],draft[key])??`${label} unavailable`}</p>
+   :<Reference api={api} resource={resource} label={label} value={draft[key]} selectedLabel={record?.[key]===draft[key]?record?.[nameKey]:undefined} onChange={value=>change({[key]:value})}/>}
+ </FormField>)}
+ <FormField label="Terms and notes" help="Record payment terms, delivery instructions or other details agreed with your supplier." disabled={locked}><Textarea value={draft.notes} placeholder="e.g. Deliver to the north loading dock between 9 and 12" maxLength={4000} onChange={event=>change({notes:event.target.value})}/></FormField>
  <h3>Order lines</h3><p>Prices and amounts exclude tax. Quantities use each item's purchase unit. Save to calculate the net amount.</p>
  {draft.lines.map((line,index)=><ApplicationCard key={index} header={<h3>Line {index+1}</h3>}><ApplicationPageStack>
- <Field label={`Item ${index+1}`} required disabled={locked}>{record&&record.state!=="draft"?<p>{line.snapshot?.item_name}</p>:<Reference api={api} resource="items" label={`Item ${index+1}`} value={line.item_uid} selectedLabel={line.snapshot?.item_name} onChange={value=>lineChange(index,{item_uid:value})}/>}</Field>
- <Field label={`Description ${index+1}`} disabled={locked}><Input value={line.description} maxLength={4000} onChange={event=>lineChange(index,{description:event.target.value})}/></Field>
- {(['quantity','unit_price','discount'] as const).map(key=><Field key={key} label={`${key==="quantity"?"Quantity":key==="unit_price"?"Unit price":"Discount (%)"} ${index+1}`} required disabled={locked}><Input value={line[key]} inputMode="decimal" required onChange={event=>lineChange(index,{[key]:event.target.value})}/></Field>)}
+ <FormField label={`Item ${index+1}`} help="Choose the catalog product or service you want to buy." required disabled={locked}>{record&&record.state!=="draft"?<p>{normalizeDisplayName(line.snapshot?.item_name,line.item_uid)??"Item unavailable"}</p>:<Reference api={api} resource="items" label={`Item ${index+1}`} value={line.item_uid} selectedLabel={line.snapshot?.item_name} onChange={value=>{if(value!==line.item_uid)lineChange(index,{item_uid:value,snapshot:undefined});}}/>}</FormField>
+ <FormField label={`Description ${index+1}`} help="Add line-specific instructions or leave blank to use the catalog description." disabled={locked}><Input value={line.description} placeholder="e.g. Pack in cartons of 12" maxLength={4000} onChange={event=>lineChange(index,{description:event.target.value})}/></FormField>
+ {lineFields.map(([key,label,help,placeholder])=><FormField key={key} label={`${label} ${index+1}`} help={help} required disabled={locked}><Input value={line[key]} placeholder={placeholder} inputMode="decimal" required onChange={event=>lineChange(index,{[key]:event.target.value})}/></FormField>)}
  {line.snapshot&&<p>Unit: {line.snapshot.unit_name}</p>}{record?.lines[index]?.net_total&&<p>Saved net amount: {record.lines[index].net_total} {record.currency_code}</p>}
  {!locked&&<Button onClick={()=>change({lines:draft.lines.filter((_,i)=>i!==index)})}>Remove line {index+1}</Button>}
  </ApplicationPageStack></ApplicationCard>)}

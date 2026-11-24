@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Button, Field, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
+import { normalizeDisplayName } from "../../reference-display";
 import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { EntitySummary, ResourceDetailShell, ResourceIconLabelCell, ResourceListPage, ResourceStatusCell } from "@dev-mainsequence/command-center-sdk/views";
 import { CrmApiError, type CrmApi } from "../api";
 import type { Bootstrap } from "../models";
-import { campaignApi, campaignDefinition, formatDate, humanize, pagePath, shortUid } from "./api";
+import { campaignApi, campaignDefinition, formatDate, humanize, pagePath } from "./api";
 import { GraphDesigner } from "./GraphDesigner";
 import { EnrollForm, ParticipantDetail, ParticipantList } from "./ParticipantPages";
 import { StepPromptsRoute } from "./StepPromptPages";
@@ -19,6 +21,7 @@ function OutreachSequencesHelp() {
 }
 
 function CampaignForm({ api, bootstrap, record, onSaved, onCancel }: { api: CrmApi; bootstrap: Bootstrap; record: Campaign | null; onSaved: (item: Campaign) => void; onCancel: () => void }) {
+  const userName = normalizeDisplayName(bootstrap.current_user.display_name, bootstrap.current_user.uid);
   const [name, setName] = useState(record?.name ?? "");
   const [objective, setObjective] = useState(record?.objective ?? "");
   const [context, setContext] = useState(record ? JSON.stringify(record.context, null, 2) : "{\n  \"offer\": \"\"\n}");
@@ -49,10 +52,10 @@ function CampaignForm({ api, bootstrap, record, onSaved, onCancel }: { api: CrmA
   }
   return <form className="campaign-form" onSubmit={submit}>
     <ApplicationCard header={<h2>{record ? "Edit outreach sequence" : "New outreach sequence"}</h2>}>
-      <Field disabled={pending} label="Name" required><Input onChange={event => setName(event.target.value)} required value={name} /></Field>
-      <Field description="Markdown: the intended business outcome and success criteria." disabled={pending} label="Objective" required><Textarea onChange={event => setObjective(event.target.value)} required rows={5} value={objective} /></Field>
-      <Field description="JSON object of user-supplied facts (audience, offer terms, language, channel). Prompts read it as campaign.context.<key>." disabled={pending} label="Shared context"><Textarea onChange={event => setContext(event.target.value)} rows={6} value={context} /></Field>
-      {!record ? <p className="campaign-muted">You ({bootstrap.current_user.display_name}) become the owner and default task owner. Outreach sequences start as drafts.</p> : null}
+      <FormField help="Use a name that identifies the audience or purpose of this outreach sequence." disabled={pending} label="Name" required><Input placeholder="Retail onboarding outreach" onChange={event => setName(event.target.value)} required value={name} /></FormField>
+      <FormField help="Describe what the sequence should achieve and how you will recognize success." description="Markdown: the intended business outcome and success criteria." disabled={pending} label="Objective" required><Textarea placeholder="Schedule discovery calls with five new retailers." onChange={event => setObjective(event.target.value)} required rows={5} value={objective} /></FormField>
+      <FormField help="Enter facts that apply to every participant and can be reused in step prompts." description="JSON object of user-supplied facts (audience, offer terms, language, channel). Prompts read it as campaign.context.<key>." disabled={pending} label="Shared context"><Textarea placeholder={"{\"audience\": \"Independent retailers\", \"language\": \"English\"}"} onChange={event => setContext(event.target.value)} rows={6} value={context} /></FormField>
+      {!record ? <p className="campaign-muted">{userName ? `You (${userName})` : "You"} become the owner and default task owner. Outreach sequences start as drafts.</p> : null}
     </ApplicationCard>
     {error ? <p className="campaign-alert" role="alert">{error}</p> : null}
     <div className="campaign-form__actions"><Button disabled={pending} onClick={onCancel} type="button">Cancel</Button><Button disabled={pending || conflict} pending={pending} type="submit" variant="primary">{record ? "Save changes" : "Create outreach sequence"}</Button></div>
@@ -60,7 +63,9 @@ function CampaignForm({ api, bootstrap, record, onSaved, onCancel }: { api: CrmA
 }
 
 function ComparisonsPanel({ campaign }: { campaign: Campaign }) {
-  const title = (uid: string | null) => campaign.steps.find(step => step.uid === uid)?.title ?? shortUid(uid);
+  const title = (uid: string | null) => uid
+    ? normalizeDisplayName(campaign.steps.find(step => step.uid === uid)?.title, uid) ?? "Step name unavailable"
+    : "—";
   if (!campaign.comparisons.length) return <p className="campaign-muted">No A/B assignments yet. Comparisons appear once a step with two variants has created tasks.</p>;
   return <div className="campaign-stack">{campaign.comparisons.map(report => <ApplicationCard header={<h3>{title(report.step_uid)} · {report.comparison_key}{report.current ? "" : " (earlier comparison)"}</h3>} key={`${report.step_uid}:${report.comparison_key}`}>
     <p className="campaign-muted">Metric: {title(report.metric_step_uid)} reaching {report.success_outcome_keys.join(", ") || "—"} within {report.observation_window_seconds ? `${Math.round(report.observation_window_seconds / 86400)} days` : "—"} of assignment. Control: {report.control_variant_key ?? "—"}. Counts are descriptive; no winner is declared.</p>
@@ -114,7 +119,7 @@ function CampaignDetail({ api, bootstrap, navigate, uid, initialTab }: Omit<Prop
     {item ? <div className="campaign-stack">
       {notice ? <p className="campaign-notice" role="status">{notice}</p> : null}
       {tab === "designer" ? <>
-        {!item.validation.runnable ? <ApplicationCard header={<h3>Graph status</h3>}><ul className="campaign-diagnostics">{item.validation.diagnostics.map((diagnostic, index) => <li key={index}><strong>{diagnostic.code}</strong>: {diagnostic.message}{diagnostic.step_uid ? ` (${item.steps.find(step => step.uid === diagnostic.step_uid)?.title ?? shortUid(diagnostic.step_uid)})` : ""}</li>)}</ul></ApplicationCard> : null}
+        {!item.validation.runnable ? <ApplicationCard header={<h3>Graph status</h3>}><ul className="campaign-diagnostics">{item.validation.diagnostics.map((diagnostic, index) => <li key={index}><strong>{diagnostic.code}</strong>: {diagnostic.message}{diagnostic.step_uid ? ` (${normalizeDisplayName(item.steps.find(step => step.uid === diagnostic.step_uid)?.title, diagnostic.step_uid) ?? "Step name unavailable"})` : ""}</li>)}</ul></ApplicationCard> : null}
         <GraphDesigner api={api} bootstrap={bootstrap} campaign={item} onReload={() => setRefresh(value => value + 1)} onSaved={saved => { setItem(saved); setNotice("Graph saved."); }} />
       </> : null}
       {tab === "participants" ? <>
@@ -123,7 +128,7 @@ function CampaignDetail({ api, bootstrap, navigate, uid, initialTab }: Omit<Prop
       </> : null}
       {tab === "comparisons" ? <ComparisonsPanel campaign={item} /> : null}
       {tab === "settings" ? <>
-        <div className="campaign-overview"><dl><div><dt>Owner</dt><dd>{item.owner_uid === bootstrap.current_user.uid ? bootstrap.current_user.display_name : shortUid(item.owner_uid)}</dd></div><div><dt>Objective</dt><dd>{item.objective}</dd></div><div><dt>Shared context</dt><dd><pre className="campaign-markdown">{JSON.stringify(item.context, null, 2)}</pre></dd></div></dl></div>
+        <div className="campaign-overview"><dl><div><dt>Owner</dt><dd>{item.owner_uid === bootstrap.current_user.uid ? normalizeDisplayName(bootstrap.current_user.display_name, item.owner_uid) ?? "Current user" : "Owner name unavailable"}</dd></div><div><dt>Objective</dt><dd>{item.objective}</dd></div><div><dt>Shared context</dt><dd><pre className="campaign-markdown">{JSON.stringify(item.context, null, 2)}</pre></dd></div></dl></div>
         {canEdit && !item.archived_at ? <CampaignForm api={api} bootstrap={bootstrap} key={item.version} onCancel={() => setTab("designer")} onSaved={saved => { setItem(saved); setNotice("Outreach sequence saved."); }} record={item} /> : null}
       </> : null}
     </div> : null}

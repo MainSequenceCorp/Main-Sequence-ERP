@@ -1,11 +1,25 @@
 import {useEffect,useRef,useState} from "react";
-import {Button,Field,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
+import {Button,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
 import {ApplicationCard,ApplicationPageStack} from "@dev-mainsequence/command-center-sdk/layout";
 import {EntitySummary,ResourceActionConfirmationDialog,ResourceDetailShell} from "@dev-mainsequence/command-center-sdk/views";
+import {FormField} from "../FormField";
 import {ApiError,SalesApi,ROOT,type SalesRecord,type SalesLine} from "./api";
 import {Reference} from "./Reference";
-const labels:Record<string,string>={name:"Reference",customer_reference:"Customer reference",valid_until:"Valid until"};
-const refs=[['customer_uid','Customer','customers'],['operating_company_uid','Operating company','companies'],['currency_uid','Currency','currencies']] as const;
+const fieldCopy = {
+ name: { label: "Reference", help: "Use a unique internal reference so you can find this quotation later.", placeholder: "e.g. QUO-2026-0042" },
+ customer_reference: { label: "Customer reference", help: "Enter the reference your customer gave you, if they provided one.", placeholder: "e.g. RFQ-581" },
+ valid_until: { label: "Valid until", help: "Choose the last day the customer can accept this quotation. Leave it blank if it has no expiry.", placeholder: undefined },
+} as const;
+const refs = [
+ ['customer_uid', 'Customer', 'customers', 'Choose the customer receiving this quotation.'],
+ ['operating_company_uid', 'Operating company', 'companies', 'Choose the company issuing the quotation.'],
+ ['currency_uid', 'Currency', 'currencies', 'Choose the currency the customer will see on the quotation.'],
+] as const;
+const lineFields = [
+ ['quantity', 'Quantity', "Enter the amount in the item's default unit.", 'e.g. 3'],
+ ['unit_price', 'Unit price', 'Enter the price for one unit, before discount and tax.', 'e.g. 125.00'],
+ ['discount', 'Discount (%)', 'Enter the percentage to deduct. Use 0 for no discount.', 'e.g. 10'],
+] as const;
 const actions:Record<string,string>={quoted:"Mark quoted",confirm:"Confirm order",cancel:"Cancel order",reopen:"Return to draft"};
 type Draft={name:string;customer_uid:string;operating_company_uid:string;currency_uid:string;customer_reference:string;valid_until:string;notes:string;crm_deal_uid:string;lines:SalesLine[]};
 const empty=():Draft=>({name:"",customer_uid:"",operating_company_uid:"",currency_uid:"",customer_reference:"",valid_until:"",notes:"",crm_deal_uid:"",lines:[]});
@@ -29,18 +43,18 @@ export function Editor({api,uid,canWrite,navigate}:{api:SalesApi;uid:string;canW
  {error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&(record?<Button onClick={()=>setReload(n=>n+1)}>Reload saved quotation</Button>:<Button onClick={()=>void checkCreated()}>Check saved quotation</Button>)}</ApplicationCard>}
  {record&&canWrite&&<ApplicationCard><ApplicationPageStack>{available.map(key=><Button key={key} disabled={dirty||pending||blocked} onClick={()=>setAction(key)}>{actions[key]}</Button>)}</ApplicationPageStack></ApplicationCard>}
  <ApplicationCard header={<h2>{record?"Commercial terms":"New quotation"}</h2>}><form onSubmit={event=>{event.preventDefault();void run();}}><ApplicationPageStack>
- {Object.entries(labels).map(([key,label])=><Field key={key} label={label} required={key==="name"} disabled={locked}><Input type={key==="valid_until"?"date":"text"} value={draft[key as keyof Draft] as string} maxLength={key==="name"?64:200} required={key==="name"} onChange={event=>change({[key]:event.target.value})}/></Field>)}
- {refs.map(([key,label,resource])=><Field key={key} label={label} required disabled={locked}><Reference api={api} resource={resource} label={label} value={draft[key]} selectedLabel={String(record?.[key==="customer_uid"?"customer_name":key==="currency_uid"?"currency_code":"company_name"]??"")} onChange={value=>change({[key]:value})}/></Field>)}
- <Field label="Terms and notes" disabled={locked}><Textarea value={draft.notes} maxLength={4000} onChange={event=>change({notes:event.target.value})}/></Field>
+ {Object.entries(fieldCopy).map(([key,copy])=><FormField key={key} label={copy.label} help={copy.help} required={key==="name"} disabled={locked}><Input type={key==="valid_until"?"date":"text"} placeholder={copy.placeholder} value={draft[key as keyof Draft] as string} maxLength={key==="name"?64:200} required={key==="name"} onChange={event=>change({[key]:event.target.value})}/></FormField>)}
+ {refs.map(([key,label,resource,help])=><FormField key={key} label={label} help={help} required disabled={locked}><Reference api={api} resource={resource} label={label} value={draft[key]} selectedLabel={record?.[key]===draft[key]?record?.[key==="customer_uid"?"customer_name":key==="currency_uid"?"currency_code":"company_name"]:undefined} onChange={value=>change({[key]:value})}/></FormField>)}
+ <FormField label="Terms and notes" help="Record payment terms, delivery promises or other details to keep with this quotation." disabled={locked}><Textarea placeholder="e.g. Delivery within five business days of confirmation" value={draft.notes} maxLength={4000} onChange={event=>change({notes:event.target.value})}/></FormField>
  {!linkCrm&&!locked&&<Button onClick={()=>setLinkCrm(true)}>Link CRM opportunity</Button>}
- {linkCrm&&<Field label="CRM opportunity" disabled={locked}><Reference api={api} resource="opportunities" label="CRM opportunity" value={draft.crm_deal_uid} selectedLabel={String(record?.crm_deal_name??"")} onChange={value=>change({crm_deal_uid:value})} optional/></Field>}
+ {linkCrm&&<FormField label="CRM opportunity" help="Link the related deal so the team can find this quotation from CRM." disabled={locked}><Reference api={api} resource="opportunities" label="CRM opportunity" value={draft.crm_deal_uid} selectedLabel={record?.crm_deal_uid===draft.crm_deal_uid?record?.crm_deal_name:undefined} onChange={value=>change({crm_deal_uid:value})} optional/></FormField>}
  {record?.crm_deal_uid&&<Button onClick={()=>navigate(`/deals/${record.crm_deal_uid}`)}>Open CRM opportunity</Button>}
  {record&&Object.keys(record.downstream as Record<string,boolean>??{}).filter(key=>key.startsWith('commerce:')).map(key=><Button key={key} onClick={()=>navigate(`/commerce/checkouts/${key.slice(9)}`)}>Open customer checkout</Button>)}
  <h3>Order lines</h3><p>Prices and amounts exclude tax. Quantities use each item's default unit. Save to calculate the net amount.</p>
  {draft.lines.map((line,index)=><ApplicationCard key={index} header={<h3>Line {index+1}</h3>}><ApplicationPageStack>
- <Field label={`Item ${index+1}`} required disabled={locked}><Reference api={api} resource="items" label={`Item ${index+1}`} value={line.item_uid} selectedLabel={line.snapshot?.item_name} onChange={value=>lineChange(index,{item_uid:value})}/></Field>
- <Field label={`Description ${index+1}`} disabled={locked}><Input value={line.description} maxLength={4000} onChange={event=>lineChange(index,{description:event.target.value})}/></Field>
- {(['quantity','unit_price','discount'] as const).map(key=><Field key={key} label={`${key==="quantity"?"Quantity":key==="unit_price"?"Unit price":"Discount (%)"} ${index+1}`} required disabled={locked}><Input value={line[key]} inputMode="decimal" required onChange={event=>lineChange(index,{[key]:event.target.value})}/></Field>)}
+ <FormField label={`Item ${index+1}`} help="Choose the catalog product or service you are quoting." required disabled={locked}><Reference api={api} resource="items" label={`Item ${index+1}`} value={line.item_uid} selectedLabel={line.snapshot?.item_name} onChange={value=>{if(value!==line.item_uid)lineChange(index,{item_uid:value,snapshot:undefined});}}/></FormField>
+ <FormField label={`Description ${index+1}`} help="Add line-specific details or leave blank to use the catalog description." disabled={locked}><Input value={line.description} placeholder="e.g. Oak chair with a natural finish" maxLength={4000} onChange={event=>lineChange(index,{description:event.target.value})}/></FormField>
+ {lineFields.map(([key,label,help,placeholder])=><FormField key={key} label={`${label} ${index+1}`} help={help} required disabled={locked}><Input value={line[key]} placeholder={placeholder} inputMode="decimal" required onChange={event=>lineChange(index,{[key]:event.target.value})}/></FormField>)}
  {line.snapshot&&<p>Unit: {line.snapshot.unit_name}</p>}{record?.lines[index]?.net_total&&<p>Saved net amount: {record.lines[index].net_total} {record.currency_code}</p>}
  {!locked&&<Button onClick={()=>change({lines:draft.lines.filter((_,i)=>i!==index)})}>Remove line {index+1}</Button>}
  </ApplicationPageStack></ApplicationCard>)}

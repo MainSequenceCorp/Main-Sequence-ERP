@@ -134,7 +134,7 @@ try {
   }, {erp, site, erpApi, childApi, user, siteUid, erpApiUid, childApiUid});
   const app = page.frameLocator('iframe[title="ERP"]');
   const configure = app.getByRole("button", {name: "Configure " + name, exact: true});
-  const dialog = app.getByRole("dialog", {name: name + " configuration"});
+  const dialog = app.getByRole("dialog", {name, exact: true});
   for (const mode of ["deny", "mismatch"]) {
     await page.evaluate(mode => { window.launchMode = mode; }, mode);
     await configure.click();
@@ -150,7 +150,9 @@ try {
     await configure.click();
     await loaded;
     const child = dialog.frameLocator("iframe");
-    await child.getByRole("heading", {name: scenario?.heading, exact: true}).first().waitFor();
+    await (scenario?.ready ? scenario.ready(child) : child.locator(".erp-connector-content")).waitFor();
+    assert.equal(await dialog.getByRole("heading", {name, exact: true}).count(), 1);
+    assert.equal(await child.getByText(name, {exact: true}).count(), 0);
     if (scenario && !turnOff) await scenario.exercise(child, backend);
     const appFrame = page.frames().find(frame => frame.parentFrame() === page.mainFrame());
     assert.equal(appFrame.url(), erp + "/connectors");

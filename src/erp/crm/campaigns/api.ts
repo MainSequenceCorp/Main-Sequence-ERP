@@ -62,5 +62,4 @@ export const campaignApi = {
 };
 
 export const formatDate = (value: unknown): string => typeof value === "string" && value ? new Date(value).toLocaleString() : "—";
-export const shortUid = (value: string | null | undefined): string => value ? `${value.slice(0, 8)}…` : "—";
 export const humanize = (value: string): string => value.replaceAll("_", " ");

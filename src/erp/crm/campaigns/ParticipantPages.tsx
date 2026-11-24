@@ -1,17 +1,32 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Button, Field, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
+import { normalizeDisplayName } from "../../reference-display";
 import { ApplicationCard, ApplicationPage, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { EntitySummary, ResourceDetailShell, ResourceIconLabelCell, ResourceListPage, ResourceStatusCell } from "@dev-mainsequence/command-center-sdk/views";
 import { CrmApiError, type CrmApi } from "../api";
 import type { Bootstrap } from "../models";
-import { ReferenceField } from "../records/fields";
-import { campaignApi, campaignDefinition, formatDate, humanize, pagePath, shortUid } from "./api";
-import type { Briefing, Campaign, Evidence, Participant, ProgressRecord, ValueField } from "./types";
+import { ReferenceField, SelectControl } from "../records/fields";
+import { campaignApi, campaignDefinition, formatDate, humanize, pagePath } from "./api";
+import type { Briefing, Campaign, Evidence, Participant, ProgressRecord, ValueField, ValueType } from "./types";
 
 type Navigate = (href: string) => void;
 interface Props { api: CrmApi; bootstrap: Bootstrap; navigate: Navigate }
 
 const stateTone = (state: string): "success" | "warning" | "danger" | "neutral" => state === "completed" ? "success" : state === "blocked" ? "danger" : state === "cancelled" ? "neutral" : "warning";
+
+const resultFormat: Record<ValueType, { help: string; example: string }> = {
+  string: { help: "Enter the result as plain text.", example: "The Contact asked for a product demo." },
+  boolean: { help: "Enter true for yes or false for no.", example: "true" },
+  number: { help: "Enter a number without units or grouping separators.", example: "25" },
+  datetime: { help: "Include the date, time, and timezone in ISO 8601 format.", example: "2026-09-15T10:00:00Z" },
+  object: { help: "Enter named values as a JSON object.", example: '{"reply": "interested"}' },
+  array: { help: "Enter the items as a JSON list.", example: '["demo", "pricing"]' },
+};
+
+function resultHelp(field: ValueField): string {
+  return [field.description, resultFormat[field.type].help].filter(Boolean).join(" ");
+}
 
 function Fact({ label, value }: { label: string; value: ReactNode }) {
   return <div><dt>{label}</dt><dd>{value || "—"}</dd></div>;
@@ -39,7 +54,7 @@ export function EnrollForm({ api, campaign, onEnrolled }: { api: CrmApi; campaig
   }
   return <form className="campaign-form" onSubmit={submit}>
     <ReferenceField api={api} description="One enrollment per Contact and outreach sequence. Enrolling schedules the entry step; it creates no task and sends nothing." disabled={pending} label="Contact" onChange={setContactUid} resource="contacts" value={contactUid} />
-    <Field description="Optional JSON object of participant-specific values available to prompts as participant.context.<key>." disabled={pending} label="Participant context"><Textarea onChange={event => setContext(event.target.value)} rows={2} value={context} /></Field>
+    <FormField help="Add facts about this participant that step prompts can use." description="Optional JSON object of participant-specific values available to prompts as participant.context.<key>." disabled={pending} label="Participant context"><Textarea placeholder={"{\"region\": \"Europe\", \"preferred_channel\": \"email\"}"} onChange={event => setContext(event.target.value)} rows={2} value={context} /></FormField>
     {error ? <p className="campaign-alert" role="alert">{error}</p> : null}
     <div className="campaign-form__actions"><Button disabled={pending} pending={pending} type="submit" variant="primary">Enroll contact</Button></div>
   </form>;
@@ -50,7 +65,7 @@ export function ParticipantList({ api, campaign, navigate, refreshKey }: { api: 
   const definition = useMemo(() => campaignDefinition<Participant>(api, "participants", "Participants", "Participant", [
     { id: "contact", header: "Contact", importance: "primary", renderCell: item => <ResourceIconLabelCell label={item.contact_display_name} /> },
     { id: "status", header: "Status", importance: "secondary", renderCell: item => <ResourceStatusCell label={humanize(item.status)} tone={item.status === "active" ? "success" : item.status === "withdrawn" ? "danger" : "neutral"} /> },
-    { id: "current", header: "Current step", importance: "secondary", renderCell: item => item.next_step_uid ? steps.get(item.next_step_uid) ?? shortUid(item.next_step_uid) : item.status === "completed" ? "Finished" : "—" },
+    { id: "current", header: "Current step", importance: "secondary", renderCell: item => item.next_step_uid ? normalizeDisplayName(steps.get(item.next_step_uid), item.next_step_uid) ?? "Step name unavailable" : item.status === "completed" ? "Finished" : "—" },
     { id: "attention", header: "Needs attention", importance: "secondary", renderCell: item => { const blocked = item.progress.filter(record => record.state === "blocked"); return blocked.length ? <ResourceStatusCell label={blocked.map(record => humanize(record.blocked_reason ?? "blocked")).join(", ")} tone="danger" /> : "—"; } },
     { id: "updated", header: "Updated", importance: "tertiary", renderCell: item => formatDate(item.updated_at) },
   ]), [api, steps]);
@@ -61,7 +76,7 @@ export function ParticipantList({ api, campaign, navigate, refreshKey }: { api: 
 function EvidenceFields({ items, onChange, disabled, required }: { items: Evidence[]; onChange: (items: Evidence[]) => void; disabled?: boolean; required?: boolean }) {
   return <div className="campaign-stack">
     {items.map((item, index) => <div className="campaign-row" key={index}>
-      <Field disabled={disabled} label={`Evidence ${index + 1}`} required={required && index === 0}><Input onChange={event => onChange(items.map((entry, at) => at === index ? { ...entry, summary: event.target.value } : entry))} placeholder="What was observed or reported" value={item.summary} /></Field>
+      <FormField help="Record a specific observation or what someone reported, including the source when you know it." disabled={disabled} label={`Evidence ${index + 1}`} required={required && index === 0}><Input onChange={event => onChange(items.map((entry, at) => at === index ? { ...entry, summary: event.target.value } : entry))} placeholder="The Contact replied that the April rollout is approved." value={item.summary} /></FormField>
       <Button disabled={disabled || (required && items.length === 1)} onClick={() => onChange(items.filter((_, at) => at !== index))} type="button" variant="ghost">Remove</Button>
     </div>)}
     <div><Button disabled={disabled || items.length >= 50} onClick={() => onChange([...items, { summary: "" }])} type="button" variant="secondary">Add evidence</Button></div>
@@ -126,9 +141,9 @@ function TaskWorkbench({ api, bootstrap, participant, campaign, record, onChange
   const base = { participant_uid: participant.uid, step_uid: record.step_uid, expected_version: participant.version };
   const cleanEvidence = evidence.filter(item => item.summary.trim());
 
-  return <ApplicationCard header={<h3>{step?.title ?? shortUid(record.step_uid)} <ResourceStatusCell label={humanize(record.state)} tone={stateTone(record.state)} /></h3>}>
+  return <ApplicationCard header={<h3>{normalizeDisplayName(step?.title, record.step_uid) ?? "Step name unavailable"} <ResourceStatusCell label={humanize(record.state)} tone={stateTone(record.state)} /></h3>}>
     <div className="campaign-overview"><dl>
-      <Fact label="CRM Task" value={<Link href={`/tasks/${encodeURIComponent(record.task_uid)}`} label={`Task ${shortUid(record.task_uid)}`} navigate={navigate} />} />
+      <Fact label="CRM Task" value={<Link href={`/tasks/${encodeURIComponent(record.task_uid)}`} label="Open task" navigate={navigate} />} />
       <Fact label="Assigned variant" value={`${record.prompt_assignment.variant_key} · prompt v${record.prompt_assignment.assigned_prompt_version}${record.prompt_assignment.comparison ? ` · comparison ${record.prompt_assignment.comparison.key}` : ""}${record.prompt_assignment.comparison_changed ? " · changed exposure" : ""}`} />
       {record.outcome_key ? <Fact label="Outcome" value={record.outcome_key} /> : null}
       {record.blocked_reason ? <Fact label="Blocked" value={humanize(record.blocked_reason)} /> : null}
@@ -156,7 +171,7 @@ function TaskWorkbench({ api, bootstrap, participant, campaign, record, onChange
         <Fact label="Task" value={briefing.step.task_text} />
         <Fact label="Completion criteria" value={briefing.step.completion_criteria} />
         <Fact label="Allowed outcomes" value={briefing.step.outcomes.map(item => `${item.label} (${item.key})`).join(", ")} />
-        <Fact label="Next steps" value={briefing.transitions.map(item => `${item.outcome_key} → ${item.to_step_uid ? campaign.steps.find(s => s.uid === item.to_step_uid)?.title ?? shortUid(item.to_step_uid) : "Finish"}${item.delay_seconds ? ` after ${Math.round(item.delay_seconds / 3600)}h` : ""}`).join("\n")} />
+        <Fact label="Next steps" value={briefing.transitions.map(item => `${item.outcome_key} → ${item.to_step_uid ? normalizeDisplayName(campaign.steps.find(s => s.uid === item.to_step_uid)?.title, item.to_step_uid) ?? "Step name unavailable" : "Finish"}${item.delay_seconds ? ` after ${Math.round(item.delay_seconds / 3600)}h` : ""}`).join("\n")} />
         <Fact label="Inputs" value={Object.keys(briefing.inputs).length ? <pre className="campaign-markdown">{JSON.stringify(briefing.inputs, null, 2)}</pre> : "None"} />
         <Fact label="Contact" value={String(briefing.contact.display_name ?? participant.contact_display_name)} />
       </dl></div>
@@ -164,35 +179,35 @@ function TaskWorkbench({ api, bootstrap, participant, campaign, record, onChange
     </div> : null}
     {action === "complete" && briefing?.prepared_with ? <form className="campaign-form" onSubmit={event => { event.preventDefault(); const parsed = parseResult(briefing.prompt?.result_fields ?? [], raw); if (!outcome) { setError("Choose the outcome."); return; } if (parsed.issue) { setError(parsed.issue); return; } if (!cleanEvidence.length) { setError("Record at least one evidence item."); return; } void run(() => campaignApi.complete(api, { ...base, task_expected_version: briefing.task.version, outcome_key: outcome, result: parsed.result, evidence: cleanEvidence, prepared_with: briefing.prepared_with! }), "Outcome accepted and the participant routed."); }}>
       <h3>Submit outcome</h3>
-      <Field label="Outcome" required><select aria-label="Outcome" className="cc-control cc-input campaign-select" onChange={event => setOutcome(event.target.value)} value={outcome}><option value="">Choose…</option>{briefing.step.outcomes.map(item => <option key={item.key} value={item.key}>{item.label} ({item.key})</option>)}</select></Field>
-      {(briefing.prompt?.result_fields ?? []).map(field => <Field description={`${field.type}${field.required ? ", required" : ""}${field.description ? ` · ${field.description}` : ""}`} key={field.key} label={field.key} required={field.required}>{field.type === "object" || field.type === "array" ? <Textarea onChange={event => setRaw({ ...raw, [field.key]: event.target.value })} rows={3} value={raw[field.key] ?? ""} /> : <Input onChange={event => setRaw({ ...raw, [field.key]: event.target.value })} value={raw[field.key] ?? ""} />}</Field>)}
+      <FormField help="Choose the observed outcome that determines where this participant goes next." label="Outcome" required><SelectControl aria-label="Outcome" className="campaign-select" onChange={event => setOutcome(event.target.value)} value={outcome}><option value="">Choose…</option>{briefing.step.outcomes.map(item => <option key={item.key} value={item.key}>{item.label} ({item.key})</option>)}</SelectControl></FormField>
+      {(briefing.prompt?.result_fields ?? []).map(field => <FormField help={resultHelp(field)} key={field.key} label={field.key} required={field.required}>{field.type === "object" || field.type === "array" ? <Textarea placeholder={resultFormat[field.type].example} onChange={event => setRaw({ ...raw, [field.key]: event.target.value })} rows={3} value={raw[field.key] ?? ""} /> : <Input placeholder={resultFormat[field.type].example} onChange={event => setRaw({ ...raw, [field.key]: event.target.value })} value={raw[field.key] ?? ""} />}</FormField>)}
       <EvidenceFields items={evidence} onChange={setEvidence} required />
       <div className="campaign-form__actions"><Button onClick={() => setAction(null)} type="button">Cancel</Button><Button pending={pending} type="submit" variant="primary">Complete step</Button></div>
     </form> : null}
     {action === "wait" ? <form className="campaign-form" onSubmit={event => { event.preventDefault(); if (!wakeAt) { setError("Choose when to reconsider the task."); return; } void run(() => campaignApi.wait(api, { ...base, wake_at: new Date(wakeAt).toISOString(), evidence: cleanEvidence }), "Wait recorded."); }}>
-      <h3>Wait</h3><Field description="The task stays open; the wake time never infers an outcome." label="Reconsider at" required><Input onChange={event => setWakeAt(event.target.value)} type="datetime-local" value={wakeAt} /></Field>
+      <h3>Wait</h3><FormField help="Set the date and time to review this still-open task again." description="The task stays open; the wake time never infers an outcome." label="Reconsider at" required><Input onChange={event => setWakeAt(event.target.value)} type="datetime-local" value={wakeAt} /></FormField>
       <EvidenceFields items={evidence} onChange={setEvidence} />
       <div className="campaign-form__actions"><Button onClick={() => setAction(null)} type="button">Cancel</Button><Button pending={pending} type="submit" variant="primary">Record wait</Button></div>
     </form> : null}
     {action === "block" ? <form className="campaign-form" onSubmit={event => { event.preventDefault(); if (!reason.trim()) { setError("Describe what blocks the task."); return; } void run(() => campaignApi.block(api, { ...base, blocked_reason: reason.trim(), evidence: cleanEvidence }), "Block recorded."); }}>
-      <h3>Block</h3><Field label="Blocked reason" required><Input maxLength={500} onChange={event => setReason(event.target.value)} value={reason} /></Field>
+      <h3>Block</h3><FormField help="Describe what stops work and what would let it resume." label="Blocked reason" required><Input placeholder="Waiting for the Contact to confirm a meeting time" maxLength={500} onChange={event => setReason(event.target.value)} value={reason} /></FormField>
       <EvidenceFields items={evidence} onChange={setEvidence} />
       <div className="campaign-form__actions"><Button onClick={() => setAction(null)} type="button">Cancel</Button><Button pending={pending} type="submit" variant="primary">Record block</Button></div>
     </form> : null}
     {action === "report" ? <form className="campaign-form" onSubmit={event => { event.preventDefault(); if (!cleanEvidence.length) { setError("Record at least one evidence item."); return; } const parsed = parseResult((briefing?.prompt?.result_fields ?? []).map(field => ({ ...field, required: false })), raw); if (parsed.issue) { setError(parsed.issue); return; } void run(() => campaignApi.report(api, { ...base, evidence: cleanEvidence, result: Object.keys(parsed.result).length ? parsed.result : null }), "Facts recorded."); }}>
       <h3>Report facts</h3><p className="campaign-muted">Record what actually happened without completing or routing. Partial result fields are merged into the stored result.</p>
-      {(briefing?.prompt?.result_fields ?? []).map(field => <Field key={field.key} label={field.key}><Input onChange={event => setRaw({ ...raw, [field.key]: event.target.value })} value={raw[field.key] ?? ""} /></Field>)}
+      {(briefing?.prompt?.result_fields ?? []).map(field => <FormField help={resultHelp(field)} key={field.key} label={field.key}><Input placeholder={resultFormat[field.type].example} onChange={event => setRaw({ ...raw, [field.key]: event.target.value })} value={raw[field.key] ?? ""} /></FormField>)}
       <EvidenceFields items={evidence} onChange={setEvidence} required />
       <div className="campaign-form__actions"><Button onClick={() => setAction(null)} type="button">Cancel</Button><Button pending={pending} type="submit" variant="primary">Record facts</Button></div>
     </form> : null}
     {action === "reconcile" ? <form className="campaign-form" onSubmit={event => { event.preventDefault(); void run(() => campaignApi.reconcile(api, { ...base, action: reconcile, ...(reconcile === "cancel" ? (reroute === "finish" ? { finish: true } : { next_step_uid: reroute }) : {}) }), "Reconciled."); }}>
       <h3>Reconcile</h3>
-      <Field label="Action" required><select aria-label="Action" className="cc-control cc-input campaign-select" onChange={event => setReconcile(event.target.value as typeof reconcile)} value={reconcile}>
+      <FormField help="Choose how to resolve the task after the sequence changed." label="Action" required><SelectControl aria-label="Action" className="campaign-select" onChange={event => setReconcile(event.target.value as typeof reconcile)} value={reconcile}>
         <option value="reopen">Reopen: refresh the briefing and continue</option>
         {record.state === "blocked" && record.outcome_key ? <option value="resume">Resume: accept the stored result against the current graph</option> : null}
         {canArchive ? <option value="cancel">Cancel: archive the task and reroute or finish</option> : null}
-      </select></Field>
-      {reconcile === "cancel" ? <Field label="Then" required><select aria-label="Then" className="cc-control cc-input campaign-select" onChange={event => setReroute(event.target.value)} value={reroute}><option value="finish">Finish the participant</option>{unvisited.map(item => <option key={item.uid} value={item.uid}>Continue at {item.title}</option>)}</select></Field> : null}
+      </SelectControl></FormField>
+      {reconcile === "cancel" ? <FormField help="Choose what happens to the participant once this task is cancelled." label="Then" required><SelectControl aria-label="Then" className="campaign-select" onChange={event => setReroute(event.target.value)} value={reroute}><option value="finish">Finish the participant</option>{unvisited.map(item => <option key={item.uid} value={item.uid}>Continue at {item.title}</option>)}</SelectControl></FormField> : null}
       <div className="campaign-form__actions"><Button onClick={() => setAction(null)} type="button">Cancel</Button><Button pending={pending} type="submit" variant="primary">Apply</Button></div>
     </form> : null}
   </ApplicationCard>;
@@ -225,7 +240,7 @@ export function ParticipantDetail({ api, bootstrap, navigate, uid }: Props & { u
     catch (cause) { setError(cause instanceof Error ? `${cause.message} Read the saved participant before trying again.` : "The command failed."); }
     finally { setPending(false); }
   }
-  const stepTitle = (stepUid: string | null) => stepUid ? campaign?.steps.find(step => step.uid === stepUid)?.title ?? shortUid(stepUid) : "—";
+  const stepTitle = (stepUid: string | null) => stepUid ? normalizeDisplayName(campaign?.steps.find(step => step.uid === stepUid)?.title, stepUid) ?? "Step name unavailable" : "—";
   const current = participant?.next_step_uid ? participant.progress.find(record => record.step_uid === participant.next_step_uid) : undefined;
   const dueNow = !!participant && participant.status === "active" && !!participant.next_step_uid && !current;
   const unvisited = campaign?.steps.filter(step => !step.archived_at && !participant?.progress.some(record => record.step_uid === step.uid)) ?? [];
@@ -243,7 +258,7 @@ export function ParticipantDetail({ api, bootstrap, navigate, uid }: Props & { u
           {canEdit && canArchive && ["active", "paused"].includes(participant.status) ? <Button disabled={pending} onClick={() => { if (window.confirm("Withdraw this participant? Open sequence tasks are archived.")) void command(() => campaignApi.patchParticipant(api, participant.uid, participant.version, { status: "withdrawn" }), "Participant withdrawn."); }} type="button" variant="danger">Withdraw</Button> : null}
         </div>
         {canEdit && ["active", "paused"].includes(participant.status) && unvisited.length ? <div className="campaign-inline">
-          <Field description="Explicit reroute after a live edit; only steps without an instance can be chosen." label="Reroute to step"><select aria-label="Reroute to step" className="cc-control cc-input campaign-select" onChange={event => setReroute(event.target.value)} value={reroute}><option value="">Choose…</option>{unvisited.map(step => <option key={step.uid} value={step.uid}>{step.title}</option>)}</select></Field>
+          <FormField help="Choose the next unused active step for this participant." description="Explicit reroute after a live edit; only steps without an instance can be chosen." label="Reroute to step"><SelectControl aria-label="Reroute to step" className="campaign-select" onChange={event => setReroute(event.target.value)} value={reroute}><option value="">Choose…</option>{unvisited.map(step => <option key={step.uid} value={step.uid}>{step.title}</option>)}</SelectControl></FormField>
           <Button disabled={pending || !reroute} onClick={() => void command(() => campaignApi.patchParticipant(api, participant.uid, participant.version, { next_step_uid: reroute }), "Participant rerouted.")} type="button">Reroute</Button>
         </div> : null}
       </ApplicationCard>

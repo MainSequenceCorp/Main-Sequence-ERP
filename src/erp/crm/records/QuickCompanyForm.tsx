@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Button, Field, Input } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
 import { ApplicationCard } from "@dev-mainsequence/command-center-sdk/layout";
 import { API_ROOT, type CrmApi } from "../api";
 import type { Company } from "../models";
@@ -31,7 +32,7 @@ export function QuickCompanyForm({ api, onCreated, onCancel, returnTo = "Deal" }
   return <form className="solution-editor" onSubmit={submit}>
     <ApplicationCard header={<h2 id="crm-quick-add-heading">Quick add Company</h2>}>
       <p>Create the Company first, then return to the {returnTo} you were preparing. The {returnTo} is not saved yet.</p>
-      <Field label="Company name" required><Input autoFocus maxLength={255} onChange={event => setName(event.target.value)} required value={name} /></Field>
+      <FormField help="Use the name your team recognizes when searching for this company." label="Company name" required><Input placeholder="Northwind Studio" autoFocus maxLength={255} onChange={event => setName(event.target.value)} required value={name} /></FormField>
       {error ? <p role="alert">{error}</p> : null}
     </ApplicationCard>
     <div className="solution-editor__actions"><Button disabled={pending} onClick={onCancel} type="button">Back to {returnTo}</Button><Button pending={pending} type="submit" variant="primary">Create Company and select</Button></div>

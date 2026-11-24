@@ -37,6 +37,9 @@ const modules=projection.modules.items.map(module=>{
     items:pages.map(page=>prefix(page,module.source))};
 });
 export default {userGuideSidebar:[
-  {type:"category",label:projection.general.label,collapsible:false,items:[{type:"doc",id:"index",label:projection.general.overviewLabel}]},
+  {type:"category",label:projection.general.label,collapsible:false,items:[
+    {type:"doc",id:"index",label:projection.general.overviewLabel},
+    {type:"doc",id:"relationship-map/index",label:"ERP relationship map"},
+  ]},
   {type:"category",label:projection.modules.label,collapsible:false,items:modules},
 ]};

@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Button, Field, Input } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
+import { normalizeDisplayName } from "../../reference-display";
 import { ApplicationCard } from "@dev-mainsequence/command-center-sdk/layout";
 import { API_ROOT, type CrmApi } from "../api";
 import type { Bootstrap, Company, Deal, PipelineStages, Stage } from "../models";
@@ -84,13 +86,13 @@ export function QuickDealForm({ api, bootstrap, initialCompanyUid, onCreated, on
   return <form className="solution-editor" onSubmit={submit}>
     <ApplicationCard header={<h2 id="crm-quick-add-heading">Quick add Deal</h2>}>
       <p>Your opportunity assessment stays open behind this dialog. After the Deal is created, it will be selected automatically.</p>
-      <Field label="Deal name" required><Input autoFocus maxLength={255} onChange={event => setName(event.target.value)} required value={name} /></Field>
-      <ReferenceField api={api} createAction={bootstrap.capabilities.includes("crm.create") ? { label: "New Company", onSelect: () => setAddingCompany(true) } : undefined} label="Company" onChange={value => { setCompanyUid(value); setCreatedCompany(null); }} resource="companies" selectedOption={createdCompany ? { value: createdCompany.uid, label: createdCompany.name } : undefined} value={companyUid} />
+      <FormField help="Use a short name that identifies the sales opportunity." label="Deal name" required><Input placeholder="Northwind annual renewal" autoFocus maxLength={255} onChange={event => setName(event.target.value)} required value={name} /></FormField>
+      <ReferenceField api={api} createAction={bootstrap.capabilities.includes("crm.create") ? { label: "New Company", onSelect: () => setAddingCompany(true) } : undefined} help="Choose the company the deal belongs to. You can create it from this form if it is missing." label="Company" onChange={value => { setCompanyUid(value); setCreatedCompany(null); }} resource="companies" selectedOption={createdCompany ? { value: createdCompany.uid, label: createdCompany.name } : undefined} value={companyUid} />
       {loadingStages ? <p role="status">Loading pipeline stages…</p> : null}
       {stageError ? <p role="alert">{stageError} <Button onClick={() => setRetry(value => value + 1)} type="button" variant="ghost">Retry</Button></p> : null}
-      {stages.length ? <ChoiceField label="Stage" onChange={setStageUid} options={stages.map(stage => ({ value: stage.uid, label: stage.label }))} value={stageUid} /> : null}
-      <Field description="Optional; enter a decimal amount, not a formatted number." label="Amount"><Input inputMode="decimal" onChange={event => setAmount(event.target.value)} value={amount} /></Field>
-      <Field label="Currency" required><Input autoCapitalize="characters" maxLength={3} minLength={3} onChange={event => setCurrency(event.target.value)} required value={currency} /></Field>
+      {stages.length ? <ChoiceField help="Choose the starting stage from the active deal pipeline." label="Stage" onChange={setStageUid} options={stages.map(stage => ({ value: stage.uid, label: normalizeDisplayName(stage.label, stage.uid) ?? "Stage name unavailable" }))} value={stageUid} /> : null}
+      <FormField help="Enter the expected deal value in the currency selected below." description="Optional; enter a decimal amount, not a formatted number." label="Amount"><Input placeholder="12500.00" inputMode="decimal" onChange={event => setAmount(event.target.value)} value={amount} /></FormField>
+      <FormField help="Enter the three-letter currency code for this amount." label="Currency" required><Input placeholder="USD" autoCapitalize="characters" maxLength={3} minLength={3} onChange={event => setCurrency(event.target.value)} required value={currency} /></FormField>
       {error ? <p role="alert">{error}</p> : null}
     </ApplicationCard>
     <div className="solution-editor__actions"><Button disabled={pending} onClick={onCancel} type="button">Cancel</Button><Button disabled={loadingStages || !!stageError || !stages.length} pending={pending} type="submit" variant="primary">Create Deal and select</Button></div>

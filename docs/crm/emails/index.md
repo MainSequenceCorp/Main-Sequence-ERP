@@ -20,25 +20,11 @@ Gmail link still requires access to that mailbox.
 
 ## Common tasks
 
-### Add conversation history to a Lead
+### Share one Gmail message
 
-1. Open the Lead and choose **Email conversations → Add email conversation**.
-2. Check the Lead and Contact. Choose optional Company, Deal or an existing email
-   Interaction with matching context.
-3. Open the Google Workspace configuration from **Settings → Connectors** if you need to connect your account. Search
-   with a narrow query and a date range of at most 90 days.
-4. Choose a conversation to review. Search dates apply to finding the message;
-   the reviewed conversation may contain older history. Inspect the dated messages
-   and move only the wanted ones to **Selected messages**. Nothing starts selected.
-5. Confirm **Share selected messages with CRM readers**, check the selected count,
-   and import. A review page contains at most 25 messages; another page requires
-   another selection and import. A changed context clears the review.
-6. Read the stored message or return to the linked Lead. Lead, Contact, Interaction
-   and Deal sections show the same saved history, with the recorded associations.
-
-Import saves only the reviewed message IDs. Connecting, searching, previewing or
-reconnecting imports nothing. An import does not change Lead status or next Task.
-A Gmail link in an older Task is only a reference until you import the messages.
+1. Open **Settings → Connectors → Google Workspace → Configure**. In Gmail, search for the message and select **Review email**.
+2. Select **Choose CRM destination**, choose its Contact, and check any Company or Deal.
+3. Select **Publish email to shared CRM readers** to save the reviewed content. Open **CRM → Emails** to read the published record.
 
 ### Choose future reply sync separately
 

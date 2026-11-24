@@ -17,12 +17,16 @@ sections within CRM, with all established URLs preserved. Future modules add
 an entry through their own navigation definition and views.
 
 `src/erp/base/navigation.tsx` defines both navigation groups. Business Directory
-contains parties, affiliations, addresses and personal preferences. Settings
-contains operating companies, number sequences, shared defaults, countries,
-subdivisions, languages and currencies. These groups share Base's existing API
-and resource URLs; they do not create another backend module or change permissions.
+contains separate People and Business entities lists, affiliations and addresses. Settings contains User Preferences,
+operating companies, number sequences, shared defaults, countries, subdivisions,
+languages and currencies. User Preferences displays the Base language and time
+zone form alongside ERP menu choices. Bookmarks for `/directory/preferences`
+and its record routes open `/user-preferences`.
 `Workspace.tsx` renders lists and `Editor.tsx` renders record management. Their
-routes use `/directory/<resource>/<uid?>`; internal API routes remain
+routes use `/directory/<resource>/<uid?>`. The People and Business entities
+routes scope the shared Party collection by type and set the type in their
+create forms. Existing Party detail URLs resolve to the corresponding
+directory route. Internal API routes remain
 `/api/base/v1/`. The backend owns models, migrations, validation, permissions,
 concurrency, audit and reference data. The frontend owns presentation and drafts.
 

@@ -5,10 +5,10 @@ name = "Main Sequence ERP"
 script = ""
 
 [[actions]]
-name = "Launch ERP locally"
+name = "Launch full ERP locally"
 icon = "run"
-command = '''
-ERP_NODE="${ERP_LOCAL_NODE:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node}"
-if [ ! -x "$ERP_NODE" ]; then ERP_NODE=node; fi
-exec "$ERP_NODE" scripts/erp/crm/dev-stack.mjs
-'''
+command = "bash scripts/erp/crm/codex-dev-stack.sh"
+
+[[actions]]
+name = "Stop local ERP"
+command = "bash scripts/erp/crm/codex-dev-stack.sh stop"

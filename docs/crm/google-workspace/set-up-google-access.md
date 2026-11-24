@@ -15,12 +15,12 @@ You need access to Google Workspace in **Settings → Connectors**.
 ## Steps
 
 1. Ask an ERP administrator to turn on Google Workspace in your Environment.
-2. Open **Configure** to manage your own account. Follow the **Setup guide** in the Google Workspace configuration dialog guide for provider configuration and access.
+2. Open **Configure**, connect your account and grant the source access you need.
 
 ## Expected result
 
-The connector lets you submit selected records to CRM. Open **CRM → Submitted records** to review them.
+Select and review records inside the connector. CRM displays the records after you finish the import.
 
 ## If something goes wrong
 
-Check installation access with your ERP administrator. For a Google authorization or callback issue, follow the connector's setup guide.
+Check installation access with your ERP administrator. For a Google authorization or callback issue, review the status beside the account controls.

@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Badge, Button } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationCard, ApplicationCardGrid, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { ActivityIndicator, ApplicationStatusScreen } from "@dev-mainsequence/command-center-sdk/feedback";
+import { LocalePreferences } from "../erp/base/LocalePreferences";
+import type { BaseApi } from "../erp/base/api";
 import { ErpSettingsApi, ErpSettingsError, isOptionalModule, type ErpBootstrap, type ModulePreflight, type ModuleSettings } from "./erp-settings-api";
 
 interface Props { api: ErpSettingsApi; bootstrap: ErpBootstrap; refresh: () => Promise<void> }
 const message = (cause: unknown) => cause instanceof Error ? cause.message : "Settings could not be saved.";
 
-export function UserPreferencesPage({ api, bootstrap, refresh }: Props) {
+export function UserPreferencesPage({ api, baseApi, bootstrap, refresh }: Props & { baseApi: BaseApi }) {
   const [hidden, setHidden] = useState(bootstrap.preferences.hidden_module_keys);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,9 +29,20 @@ export function UserPreferencesPage({ api, bootstrap, refresh }: Props) {
     finally { setBusy(false); }
   }
   return <ApplicationPage maxWidth="wide">
-    <ApplicationPageHeader eyebrow="Settings" title="User Preferences" description="Choose the optional modules shown in your left menu. Your choices apply only to you in this environment." actions={<><Button onClick={() => window.location.assign("/docs/settings/user-preferences/")}>Help</Button><Button pending={busy} variant="primary" onClick={() => void save()}>Save preferences</Button></>} />
+    <ApplicationPageHeader eyebrow="Settings" title="User Preferences" description="Your preferences apply only to you in this environment." actions={<Button onClick={() => window.location.assign("/docs/settings/user-preferences/")}>Help</Button>} />
     <ApplicationPageStack>
-      <ApplicationCard><p>Hiding a module keeps authorized direct links usable. Business Directory and Settings stay in your menu.</p>{error ? <p role="alert">{error} Reload the latest settings before trying again.</p> : null}{notice ? <p role="status">{notice}</p> : null}<Button disabled={busy} onClick={() => void reload()}>Reload latest settings</Button></ApplicationCard>
+      <LocalePreferences api={baseApi} />
+      <ApplicationCard header={<h2>Menu preferences</h2>}>
+        <ApplicationPageStack>
+          <p>Choose the optional modules shown in your left menu. Hiding a module keeps authorized direct links usable.</p>
+          {error ? <p role="alert">{error} Reload the latest settings before trying again.</p> : null}
+          {notice ? <p role="status">{notice}</p> : null}
+          <div>
+            <Button pending={busy} variant="primary" onClick={() => void save()}>Save menu preferences</Button>{" "}
+            <Button disabled={busy} onClick={() => void reload()}>Reload menu preferences</Button>
+          </div>
+        </ApplicationPageStack>
+      </ApplicationCard>
       <ApplicationCardGrid>{modules.map(module => <ApplicationCard key={module.key} header={<h2>{module.title}</h2>}>
         <p><Badge variant={!module.active ? "neutral" : module.can_access ? "success" : "warning"}>{!module.provisioned ? "Unavailable" : !module.active ? "Inactive" : !module.can_access ? "Access restricted" : hidden.includes(module.key) ? "Hidden from my menu" : "Shown in my menu"}</Badge></p>
         <Button disabled={busy} aria-pressed={hidden.includes(module.key)} onClick={() => { setNotice(null); setHidden(current => current.includes(module.key) ? current.filter(key => key !== module.key) : [...current, module.key]); }}>{hidden.includes(module.key) ? `Show ${module.title}` : `Hide ${module.title}`}</Button>

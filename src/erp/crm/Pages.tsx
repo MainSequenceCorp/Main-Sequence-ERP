@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Button, Field, Input } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../FormField";
+import { normalizeDisplayName } from "../reference-display";
 import { ApplicationStatusScreen } from "@dev-mainsequence/command-center-sdk/feedback";
 import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { ResourceStatusCell } from "@dev-mainsequence/command-center-sdk/views";
@@ -51,7 +53,7 @@ export function PipelinePage({ api, bootstrap, navigate }: PageProps) {
       actions={<>{mode === "board" ? <Button onClick={refresh} variant="secondary">Refresh</Button> : null}<Button onClick={() => setMode(current => current === "board" ? "list" : "board")} variant="primary">{mode === "board" ? "List view" : "Board view"}</Button></>}
     />
     <ApplicationPageStack>
-      {mode === "list" ? <ResourceCollection api={api} resource="deals" navigate={navigate} embedded /> : error ? <ApplicationStatusScreen action={{ label: "Retry", onSelect: refresh }} message={error} state="error" title="Pipeline could not load" variant="contained" /> : board === null ? <ApplicationStatusScreen message="Reading the active pipeline and its stages." state="loading" title="Loading pipeline" variant="contained" /> : <>
+      {mode === "list" ? <ResourceCollection api={api} bootstrap={bootstrap} resource="deals" navigate={navigate} embedded /> : error ? <ApplicationStatusScreen action={{ label: "Retry", onSelect: refresh }} message={error} state="error" title="Pipeline could not load" variant="contained" /> : board === null ? <ApplicationStatusScreen message="Reading the active pipeline and its stages." state="loading" title="Loading pipeline" variant="contained" /> : <>
         <section aria-label="Pipeline summary" className="pipeline-summary">
           <div><span>Active deals</span><strong>{totals.toLocaleString()}</strong></div>
           <div><span>Pipeline stages</span><strong>{board.columns.length.toLocaleString()}</strong></div>
@@ -103,12 +105,12 @@ export function SettingsPage({ api, bootstrap }: PageProps) {
     <ApplicationPageStack>
       <ApplicationCard header={<div className="card-heading"><h2>Regional defaults</h2><p>Applied to new records and date displays in this CRM.</p></div>}>
         <form onSubmit={submit}>
-          <Field description="Three-letter ISO currency code used as the default for new deal values." label="Default currency" required>
-            <Input autoCapitalize="characters" maxLength={3} minLength={3} onChange={event => setCurrency(event.target.value)} required value={currency} />
-          </Field>
-          <Field description="IANA timezone used for CRM dates." label="Timezone" required>
-            <Input onChange={event => setTimezone(event.target.value)} required value={timezone} />
-          </Field>
+          <FormField help="New deals start with this currency unless a different one is selected." description="Three-letter ISO currency code used as the default for new deal values." label="Default currency" required>
+            <Input placeholder="USD" autoCapitalize="characters" maxLength={3} minLength={3} onChange={event => setCurrency(event.target.value)} required value={currency} />
+          </FormField>
+          <FormField help="Use a region and city so CRM dates follow local daylight saving time." description="IANA timezone used for CRM dates." label="Timezone" required>
+            <Input placeholder="Europe/Vienna" onChange={event => setTimezone(event.target.value)} required value={timezone} />
+          </FormField>
           {error ? <p role="alert">{error}</p> : null}
           {message ? <p role="status">{message}</p> : null}
           <Button pending={pending} type="submit" variant="primary">Save settings</Button>
@@ -116,7 +118,7 @@ export function SettingsPage({ api, bootstrap }: PageProps) {
       </ApplicationCard>
       <ApplicationCard header={<div className="card-heading"><h2>CRM access</h2><p>Identity and permissions are supplied by Main Sequence.</p></div>}>
         <dl className="settings-facts">
-          <div><dt>Signed in as</dt><dd>{bootstrap.current_user.display_name}</dd></div>
+          <div><dt>Signed in as</dt><dd>{normalizeDisplayName(bootstrap.current_user.display_name, bootstrap.current_user.uid) ?? "Account name unavailable"}</dd></div>
           <div><dt>Configuration</dt><dd>Version {settings.configuration_version}</dd></div>
           <div><dt>Access</dt><dd><ResourceStatusCell label={`${bootstrap.capabilities.length} capabilities`} tone="success" /></dd></div>
         </dl>

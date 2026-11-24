@@ -1,0 +1,183 @@
+.explorer { margin: 1.25rem 0 2rem; }
+.toolbar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .6rem .85rem;
+  margin-bottom: .75rem;
+}
+.toolbar label {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: .2rem;
+  font-weight: 600;
+}
+.toolbar input, .toolbar select, .toolbar button {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: .4rem;
+  padding: .4rem .65rem;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  font-weight: 400;
+}
+.toolbar button { width: auto; cursor: pointer; }
+.toolbar button:disabled { opacity: .5; cursor: default; }
+.legend { margin: .75rem 0; font-size: .9rem; }
+.legend ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .4rem 1rem;
+  list-style: none;
+  margin: .3rem 0 0;
+  padding: 0;
+}
+.legend li { display: flex; align-items: baseline; gap: .5rem; line-height: 1.35; }
+.legend li + li { margin: 0; }
+.legend b { display: block; }
+.dashedArrow, .solidArrow, .solidLine {
+  position: relative;
+  flex: 0 0 2rem;
+  align-self: start;
+  margin-top: .6em;
+  border-top: 2px solid currentColor;
+}
+.dashedArrow { border-top-style: dashed; }
+.dashedArrow::after, .solidArrow::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -5px;
+  border-block: 4px solid transparent;
+  border-left: 7px solid currentColor;
+}
+.canvas {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(33rem, 75vh, 60rem);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: .6rem;
+  overflow: hidden;
+  background: var(--ifm-background-color);
+}
+.diagram { scroll-margin-top: calc(var(--ifm-navbar-height) + .5rem); }
+.flowSurface { position: relative; flex: 1; min-height: 0; }
+.canvas[data-mobile-overview="true"] :global(.react-flow__pane) { touch-action: pan-y; }
+.zoomControls { display: flex; gap: .25rem; align-items: center; padding: .25rem; border-top: 1px solid var(--ifm-color-emphasis-300); }
+.zoomControls button { height: 34px; min-width: 38px; cursor: pointer; background: var(--ifm-background-surface-color); color: var(--ifm-font-color-base); border: 1px solid var(--ifm-color-emphasis-300); border-radius: .3rem; font: inherit; }
+.canvas :global(.react-flow__edgelabel-renderer) { z-index: 6; pointer-events: none; }
+.foregroundLabel, .hoverTip {
+  position: absolute;
+  pointer-events: none;
+  color: var(--ifm-font-color-base);
+  background-color: var(--ifm-background-color);
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: .3rem;
+}
+.foregroundLabel { padding: 2px 5px; font-size: 14px; white-space: nowrap; }
+.hoverTip {
+  z-index: 10;
+  width: max-content;
+  max-width: min(21rem, calc(100% - 12px));
+  padding: .45rem .65rem;
+  box-shadow: var(--ifm-global-shadow-md);
+  font-size: .9rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.hoverTip strong { display: block; }
+.canvas :global(.react-flow) {
+  --xy-controls-button-background-color: var(--ifm-background-surface-color);
+  --xy-controls-button-background-color-hover: var(--ifm-color-emphasis-200);
+  --xy-controls-button-color: var(--ifm-font-color-base);
+  --xy-controls-button-border-color: var(--ifm-color-emphasis-300);
+  --xy-attribution-background-color: var(--ifm-background-color);
+}
+.canvas :global(.react-flow__controls-button) { width: 36px; height: 36px; }
+.canvas :global(.react-flow__handle) { opacity: 0; pointer-events: none; }
+.moduleIndex { display: flex; flex-wrap: wrap; gap: .3rem .4rem; margin: .5rem 0 1rem; }
+.moduleIndex button, .mapHeader button {
+  cursor: pointer;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  font-size: .84rem;
+  border-radius: .35rem;
+  padding: .25rem .55rem;
+}
+.moduleIndex button[aria-pressed="true"], .moduleIndex button:hover, .mapHeader button:hover {
+  color: var(--ifm-link-color);
+  border-color: var(--ifm-link-color);
+}
+.mapHeader { display: flex; gap: .3rem .8rem; align-items: center; flex-wrap: wrap; margin: .5rem 0; }
+.mapHeader span { color: var(--ifm-color-emphasis-700); font-size: .85rem; }
+.mapHeader button { margin-inline-start: auto; }
+.moduleFrame {
+  width: 100%; height: 100%; border-radius: 11px;
+  border: 2px solid color-mix(in srgb, var(--module-accent) 64%, var(--ifm-background-color));
+  background: color-mix(in srgb, var(--module-accent) 9%, var(--ifm-background-color));
+}
+.moduleHeader, .record {
+  display: flex; width: 100%; height: 100%;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  border: 1.5px solid var(--ifm-color-emphasis-400);
+  border-radius: 5px;
+}
+.moduleHeader {
+  background: var(--module-accent); color: white;
+  border: none; border-radius: 10px 10px 4px 4px;
+}
+.mapNode, .fold {
+  text-align: start; cursor: pointer; border: 0; background: transparent;
+  color: inherit; font: inherit; padding: 2px 8px; line-height: 1.1;
+}
+.mapNode { flex: 1; min-width: 0; }
+.mapNode strong { display: block; font-size: 14px; }
+.moduleHeader .mapNode { padding-inline-start: 12px; }
+.moduleHeader strong { font-size: 24px; line-height: 1; }
+.moduleHeader small { font-size: 13px; }
+.fold { border-inline-start: 1px solid #ffffff66; padding: 0 10px; font-size: 25px; }
+.record[data-neighbor="true"] { border-color: var(--ifm-color-primary); }
+.record[data-active="true"], .moduleHeader[data-active="true"], .mapNode:focus-visible, .fold:focus-visible {
+  outline: 3px solid var(--ifm-color-primary); outline-offset: 2px;
+}
+.record:hover { border-color: var(--ifm-color-primary); }
+.results small, .index small { display: block; font-size: .8rem; color: var(--ifm-color-emphasis-700); }
+.inspector, .index, .results { margin-top: 1rem; }
+.inspector h2 { margin: 0 0 .5rem; font-size: 1.35rem; }
+.inspector h3 { font-size: 1.05rem; margin: 1rem 0 .35rem; }
+.relatedList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .75rem 1rem; padding: 0; list-style: none; }
+.relatedList > li { border-inline-start: 2px solid var(--ifm-color-emphasis-300); padding-inline-start: .65rem; }
+.relatedList small { color: var(--ifm-color-emphasis-700); }
+.relatedList ul { font-size: .9rem; padding-inline-start: 1.1rem; }
+.inspector ul, .index ul { margin: .5rem 0; }
+.inspector button, .index button, .results button {
+  padding: .2rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--ifm-link-color);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.inspector button:hover, .index button:hover, .results button:hover { text-decoration: underline; }
+.chips, .results ul { display: flex; gap: .35rem .75rem; flex-wrap: wrap; list-style: none; padding: 0; }
+.results ul { max-height: 13rem; overflow: auto; }
+.results p { margin-bottom: .3rem; }
+.chips li + li, .results li + li { margin-top: 0; }
+.chips button { border: 1px solid var(--ifm-color-emphasis-300); border-radius: .4rem; padding: .35rem .65rem; }
+.index summary, .inspector summary { cursor: pointer; }
+@media (max-width: 640px) {
+  .toolbar label { flex-basis: 100%; }
+  .toolbar button { min-height: 2rem; }
+  .canvas { height: clamp(35rem, 80svh, 50rem); }
+  .canvas :global(.react-flow__controls-button) { width: 40px; height: 40px; }
+}

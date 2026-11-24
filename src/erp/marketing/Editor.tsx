@@ -1,7 +1,8 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {Button,Field,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
+import {Button,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
 import {ApplicationCard,ApplicationPageStack} from "@dev-mainsequence/command-center-sdk/layout";
 import {EntitySummary,ResourceActionConfirmationDialog,ResourceDetailShell,ResourceListPage} from "@dev-mainsequence/command-center-sdk/views";
+import {FormField} from "../FormField";
 import {ApiError,MarketingApi,ROOT,type MarketingRecord} from "./api";
 import {Reference} from "./Reference";
 type Draft={name:string;subject:string;body:string;sender_email:string;source_label:string;party_uid:string;email:string;evidence:string};
@@ -30,18 +31,55 @@ export function Editor({api,resource,uid,canWrite,canManage,captureAvailable,nav
  {!loading&&(creating||record)&&<ApplicationPageStack>
  {error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&(uncertain?<Button disabled={pending} onClick={()=>void check()}>Check saved record</Button>:record?<Button onClick={()=>{setDialog(null);clear();setReload(n=>n+1);}}>Reload saved record</Button>:null)}</ApplicationCard>}
  <ApplicationCard header={<h2>{subscriber?'Subscription details':'Mailing details'}</h2>}><form onSubmit={event=>{event.preventDefault();void save();}}><ApplicationPageStack>
- {subscriber?<><Field label="Person" required disabled={locked}><Reference api={api} resource="people" label="Person" value={draft.party_uid} selectedLabel={record?.name} onChange={value=>change({party_uid:value,email:''})}/></Field><Field label="Email" required disabled={locked}><Input type="email" required maxLength={320} value={draft.email} onChange={event=>change({email:event.target.value})}/></Field>{creating&&<p>{emails.length?`Recorded addresses: ${emails.join(', ')}`:'Choose a person with a saved email address.'}</p>}<Field label="Subscription evidence" required disabled={locked}><Textarea required maxLength={2000} value={draft.evidence} onChange={event=>change({evidence:event.target.value})}/></Field><p>Record the basis for this subscription. Subscribing here does not create a CRM Contact or send an email.</p></>:<><Field label="Mailing name" required disabled={locked}><Input required maxLength={200} value={draft.name} onChange={event=>change({name:event.target.value})}/></Field><Field label="Subject" required disabled={locked}><Input required maxLength={200} value={draft.subject} onChange={event=>change({subject:event.target.value})}/></Field><Field label="Sender email" required disabled={locked}><Input type="email" required maxLength={320} value={draft.sender_email} onChange={event=>change({sender_email:event.target.value})}/></Field><Field label="Message text" required disabled={locked}><Textarea required maxLength={8000} value={draft.body} onChange={event=>change({body:event.target.value})}/></Field><Field label="Source label" disabled={locked}><Input maxLength={200} value={draft.source_label} onChange={event=>change({source_label:event.target.value})}/></Field><p>Queueing freezes content and audience. The sender is a preview value, not a verified outbound identity.</p></>}
+ {subscriber?<>
+  <FormField label="Person" help="Choose the Business Directory person whose subscription you’re recording." required disabled={locked}>
+   <Reference api={api} resource="people" label="Person" value={draft.party_uid} selectedLabel={record?.party_uid===draft.party_uid?record?.name:undefined} onChange={value=>change({party_uid:value,email:''})}/>
+  </FormField>
+  <FormField label="Email" help="Use an email address saved on this person in Business Directory." required disabled={locked}>
+   <Input placeholder="e.g. robin@example.com" type="email" required maxLength={320} value={draft.email} onChange={event=>change({email:event.target.value})}/>
+  </FormField>
+  {creating&&<p>{emails.length?`Recorded addresses: ${emails.join(', ')}`:'Choose a person with a saved email address.'}</p>}
+  <FormField label="Subscription evidence" help="Record how and when this person subscribed at this address." required disabled={locked}>
+   <Textarea placeholder="e.g. Subscribed through the event registration form on 12 May." required maxLength={2000} value={draft.evidence} onChange={event=>change({evidence:event.target.value})}/>
+  </FormField>
+  <p>Subscribing here does not create a CRM Contact or send an email.</p>
+ </>:<>
+  <FormField label="Mailing name" help="Give the mailing an internal name you can recognize in the list." required disabled={locked}>
+   <Input placeholder="e.g. May customer update" required maxLength={200} value={draft.name} onChange={event=>change({name:event.target.value})}/>
+  </FormField>
+  <FormField label="Subject" help="Enter the subject line shown in the captured message preview." required disabled={locked}>
+   <Input placeholder="e.g. What’s new this month" required maxLength={200} value={draft.subject} onChange={event=>change({subject:event.target.value})}/>
+  </FormField>
+  <FormField label="Sender email" help="Enter the address to show as the sender in the preview." required disabled={locked}>
+   <Input placeholder="e.g. updates@example.com" type="email" required maxLength={320} value={draft.sender_email} onChange={event=>change({sender_email:event.target.value})}/>
+  </FormField>
+  <FormField label="Message text" help="Write the full message in plain text as it should appear in the preview." required disabled={locked}>
+   <Textarea placeholder="e.g. Thanks for joining us. Here’s what changed this month." required maxLength={8000} value={draft.body} onChange={event=>change({body:event.target.value})}/>
+  </FormField>
+  <FormField label="Source label" help="Add an internal label to identify where this mailing originated." disabled={locked}>
+   <Input placeholder="e.g. Spring webinar" maxLength={200} value={draft.source_label} onChange={event=>change({source_label:event.target.value})}/>
+  </FormField>
+  <p>Queueing freezes content and audience. The sender address is used in the preview only.</p>
+ </>}
  {!locked&&<Button type="submit" variant="primary" pending={pending} disabled={subscriber&&!draft.party_uid}>Save record</Button>}
  </ApplicationPageStack></form></ApplicationCard>
  {actions.length>0&&<ApplicationCard><ApplicationPageStack>{actions.map(action=><Button key={action} disabled={pending||blocked||dirty} onClick={()=>{setNote('');setDialog(action);}}>{labels[action]}</Button>)}</ApplicationPageStack></ApplicationCard>}
  {!subscriber&&record&&<><ApplicationCard header={<h2>Local results</h2>}><ApplicationPageStack><p>Captured: {record.results.captured??0} · Pending: {record.results.pending??0} · Suppressed: {record.results.suppressed??0} · Cancelled: {record.results.cancelled??0}</p><p>Simulated engagement — Opened: {record.simulated_engagement.opened??0} · Clicked: {record.simulated_engagement.clicked??0} · Replied: {record.simulated_engagement.replied??0} · Bounced: {record.simulated_engagement.bounced??0}</p></ApplicationPageStack></ApplicationCard>
- {record.state==='draft'&&canWrite&&<ApplicationCard header={<h2>Add audience member</h2>}><ApplicationPageStack><Field label="Subscriber" disabled={pending||blocked||dirty}><Reference api={api} resource="subscribers" label="Subscriber" value={selected} onChange={setSelected}/></Field><Button disabled={!selected||pending||blocked||dirty} onClick={()=>void add()}>Add recipient</Button><p>Up to 100 unique subscribers per mailing. Subscriptions are checked again when capturing.</p></ApplicationPageStack></ApplicationCard>}
+ {record.state==='draft'&&canWrite&&<ApplicationCard header={<h2>Add audience member</h2>}><ApplicationPageStack>
+  <FormField label="Subscriber" help="Choose an existing subscriber to include in this draft mailing." disabled={pending||blocked||dirty}>
+   <Reference api={api} resource="subscribers" label="Subscriber" value={selected} onChange={setSelected}/>
+  </FormField>
+  <Button disabled={!selected||pending||blocked||dirty} onClick={()=>void add()}>Add recipient</Button>
+  <p>Up to 100 unique subscribers per mailing. Subscriptions are checked again when capturing.</p>
+ </ApplicationPageStack></ApplicationCard>}
  <ResourceListPage key={record.version} definition={audience} tablePresentation="auto" searchable refreshable pageSize={25} navigation={{open:intent=>navigate(`/marketing/recipients/${intent.uid}`)}}/></>}
  </ApplicationPageStack>}
  </ResourceDetailShell>
  <ResourceActionConfirmationDialog open={!!leave} title="Discard unsaved changes?" actionLabel="Discard changes" confirmButtonLabel="Discard and leave" confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>setLeave(null)} onConfirm={()=>{const intent=leave;clear();setLeave(null);intent?.resume();}} description="Unsaved mailing or subscription details will be lost."/>
  <ResourceActionConfirmationDialog open={!!dialog} title={labels[dialog??'']??''} actionLabel={labels[dialog??'']??''} confirmButtonLabel="Continue" confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>{if(!pending)setDialog(null);}} onConfirm={confirm} pending={pending} confirmDisabled={blocked||subscriber&&!note.trim()} error={error||undefined} description={subscriber?'Record this subscription decision with its supporting evidence. Existing mailing history remains.':dialog==='queue'?'Freeze this content and audience for local capture only. No email will be sent.':dialog==='capture'?'Capture at most ten pending recipients locally. Withdrawn subscriptions and unavailable addresses are suppressed. No email will be sent.':'Cancel remaining pending recipients. Completed local captures remain in history.'}>
- {subscriber&&<Field label="Decision evidence" required disabled={pending}><Textarea required maxLength={2000} value={note} onChange={event=>setNote(event.target.value)}/></Field>}
+ {subscriber&&<FormField label="Decision evidence" help="Record when and how the subscriber asked to change their subscription." required disabled={pending}>
+  <Textarea placeholder={dialog==='unsubscribed'?'e.g. Requested to unsubscribe by email on 12 May.':'e.g. Asked to rejoin through the event form on 12 May.'} required maxLength={2000} value={note} onChange={event=>setNote(event.target.value)}/>
+ </FormField>}
  </ResourceActionConfirmationDialog>
  </>;
 }

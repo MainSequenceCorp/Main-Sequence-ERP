@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@dev-mainsequence/command-center-sdk/controls";
+import { ConnectorWindow } from "@dev-mainsequence/erp-connector-base/window";
 import type { StaticSiteIframeClient } from "@dev-mainsequence/command-center-sdk/embed";
 import { StaticSiteIframe, type StaticSiteIframeProps } from "@dev-mainsequence/command-center-sdk/embed/react";
 import type { ConnectorSite } from "./erp-settings-api";
@@ -69,7 +69,7 @@ function HostedSite({ host, site, title }: { host: StaticSiteIframeClient; site:
   return <>
     {state === "failed" && <p role="alert">Could not open this configuration site. Close it and try again.</p>}
     {state === "opening" && <p role="status">Opening configuration…</p>}
-    <iframe hidden={state !== "attached"} ref={frame} title={title} className="erp-connector-frame"
+    <iframe hidden={state !== "attached"} ref={frame} title={title}
       sandbox={sandbox} referrerPolicy="no-referrer" />
   </>;
 }
@@ -78,29 +78,28 @@ export function ConnectorSiteModal({ site, host, title, context, returnFocusId, 
   site: ConnectorSite; host: StaticSiteIframeClient | null; title: string; context: SiteContext;
   returnFocusId: string; onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => {
-      element?.close();
-      document.getElementById(returnFocusId)?.focus();
-    };
-  }, [returnFocusId]);
   const local = import.meta.env.DEV && window.parent === window;
   const url = new URL(site.origin);
   const loopback = ["127.0.0.1", "localhost"].includes(url.hostname) &&
     ["127.0.0.1", "localhost"].includes(window.location.hostname);
   const valid = site.origin !== window.location.origin &&
     (local ? loopback : (url.protocol === "https:" || loopback));
-  return <dialog ref={dialog} className="erp-site-dialog" aria-label={title}
-    onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header><h2>{title}</h2><Button onClick={onClose}>Close</Button></header>
+  useEffect(() => {
+    if (!valid) return;
+    function shareDocsOrigin(event: MessageEvent) {
+      if (event.origin !== site.origin || event.data !== "erp.requestDocumentationOrigin") return;
+      const child = Array.from(window.frames).find(frame => frame === event.source);
+      child?.postMessage("erp.documentationOrigin", site.origin);
+    }
+    window.addEventListener("message", shareDocsOrigin);
+    return () => window.removeEventListener("message", shareDocsOrigin);
+  }, [site.origin, valid]);
+  return <ConnectorWindow title={title} returnFocusId={returnFocusId} onClose={onClose}>
     {valid && local
       ? <StaticSiteIframe {...context} src={site.origin} allowedOrigin={site.origin} title={title}
-          className="erp-connector-frame" sandbox={sandbox} />
+          sandbox={sandbox} />
       : valid && host
         ? <HostedSite site={site} host={host} title={title} />
         : <p role="alert">The approved configuration site is unavailable.</p>}
-  </dialog>;
+  </ConnectorWindow>;
 }

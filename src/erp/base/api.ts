@@ -1,8 +1,12 @@
 import { defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
 import { createStaticCollectionAdapter } from "../collections";
+import { recordDisplayName } from "../reference-display";
 import type { ResourceHttpRequest } from "@dev-mainsequence/command-center-sdk/resource";
+import type { PartyDirectory } from "./directory-routes";
 export const ROOT="/api/base/v1";
-export interface BaseRecord { uid: string; name: string; version: number; archived_at: string|null;[key: string]: unknown; }
+// The API and database use "organization" for the Business entity kind.
+export const BUSINESS_ENTITY_KIND = "organization";
+export interface BaseRecord { uid: string; name: string; display_name?: string; version: number; archived_at: string|null;[key: string]: unknown; }
 export interface FieldSchema { title?: string; type?: string; format?: string; enum?: string[]; default?: unknown; anyOf?: FieldSchema[]; minLength?: number; maxLength?: number; minimum?: number; maximum?: number; }
 export interface ResourceInfo { key: string; label: string; input_schema: { properties: Record<string,FieldSchema>; required?: string[]; }; can_write: boolean; can_archive: boolean; can_allocate: boolean; }
 export class ApiError extends Error { constructor(message: string,public status: number) { super(message); } }
@@ -20,9 +24,34 @@ export class BaseApi {
     }
     return payload as T;
   }
-  definition(info: ResourceInfo) {
-    const path=`${ROOT}/${info.key}/`;
-    const adapter=createStaticCollectionAdapter<BaseRecord,string,ResourceListResult<BaseRecord>>({ client: this,endpoints: { list: path,discovery: `${path}discovery/`,detail: uid => `${path}${uid}/` },normalizeList: response => response,serializeListQuery: request => ({ page_index: request.pageIndex,page_size: request.pageSize,search: request.search,...request.filters }) });
-    return defineResourceApplication({ id: info.key,label: info.label,itemLabel: "record",getId: (item: BaseRecord) => item.uid,adapter,columns: [{ id: "name",header: "Name",importance: "primary",getValue: (item: BaseRecord) => item.name }],activation: { resolve: (item: BaseRecord) => ({ resource: info.key,uid: item.uid }) } });
+  definition(info: ResourceInfo, directory?: PartyDirectory) {
+    const path = `${ROOT}/${info.key}/`;
+    const adapter = createStaticCollectionAdapter<BaseRecord, string, ResourceListResult<BaseRecord>>({
+      client: this,
+      endpoints: { list: path, discovery: `${path}discovery/`, detail: uid => `${path}${uid}/` },
+      normalizeList: response => response,
+      serializeListQuery: request => ({
+        page_index: request.pageIndex, page_size: request.pageSize, search: request.search,
+        ...request.filters, ...(directory && { kind: directory.kind }),
+      }),
+    });
+    const label = directory?.label ?? info.label;
+    const itemLabel = directory?.itemLabel ?? "record";
+    const discover = adapter.discover;
+    return defineResourceApplication({
+      id: directory?.key ?? info.key,
+      label,
+      itemLabel,
+      getId: (item: BaseRecord) => item.uid,
+      adapter: directory && discover ? {
+        ...adapter,
+        async discover(...args: Parameters<typeof discover>) {
+          const result = await discover(...args);
+          return { ...result, resource: { ...result.resource, label, item_label: itemLabel } };
+        },
+      } : adapter,
+      columns: [{ id: "name", header: "Name", importance: "primary", getValue: item => recordDisplayName(item) ?? "Unnamed record" }],
+      activation: { resolve: item => ({ resource: info.key, uid: item.uid }) },
+    });
   }
 }

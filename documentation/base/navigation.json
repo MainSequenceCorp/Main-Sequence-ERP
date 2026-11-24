@@ -49,10 +49,16 @@
       "applicationRoute": "/directory/currencies"
     },
     {
-      "id": "parties",
-      "label": "People and organizations",
+      "id": "people",
+      "label": "People",
       "kind": "feature",
-      "applicationRoute": "/directory/parties"
+      "applicationRoute": "/directory/people"
+    },
+    {
+      "id": "business-entities",
+      "label": "Business entities",
+      "kind": "feature",
+      "applicationRoute": "/directory/business-entities"
     },
     {
       "id": "affiliations",
@@ -83,12 +89,6 @@
       "label": "Shared defaults",
       "kind": "feature",
       "applicationRoute": "/directory/settings"
-    },
-    {
-      "id": "preferences",
-      "label": "My preferences",
-      "kind": "feature",
-      "applicationRoute": "/directory/preferences"
     }
   ]
 }

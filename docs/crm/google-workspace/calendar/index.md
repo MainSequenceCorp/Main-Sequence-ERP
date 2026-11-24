@@ -10,22 +10,22 @@ slug: /google-workspace/calendar/
 
 ## Open this page
 
-Open **CRM → Submitted records** with CRM import access after submitting an event from Google Workspace.
+Open **Settings → Connectors → Google Workspace → Configure** and grant access to the source.
 
 ## What you can do
 
-Review the event as a proposed CRM Interaction. Creating it requires CRM create access.
+Select a Calendar event and review it in the connector.
 
 ## Common tasks
 
-1. Refresh the submissions and select **Review interaction** on the event.
-2. Review the meeting subject and select a CRM participant where appropriate.
-3. Select **Create interaction** and open **CRM → Interactions** to work with the saved record.
+1. Select **Review available records**, then **Review selected record**.
+2. Review the meeting subject and optionally select a participant.
+3. Choose **Create interaction** or link the selection to an existing record.
 
 ## Understand what you see
 
-The proposed meeting comes from a selected event. CRM reports an existing source link as **Already recorded**.
+If the source already has a CRM association, the connector reports the existing result. Pending decisions are available in the connector when you reopen it with the same account.
 
 ## If something goes wrong
 
-If the review has expired, select and submit the event again. For calendar selection and provider access, see the **Setup guide** in the Google Workspace configuration dialog.
+If the source or grant has changed, reconnect if needed and select the current record again.

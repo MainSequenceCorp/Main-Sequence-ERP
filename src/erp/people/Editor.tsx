@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState} from "react";
-import {Button,Field,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
+import {Button,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
 import {ApplicationCard,ApplicationPageStack} from "@dev-mainsequence/command-center-sdk/layout";
 import {EntitySummary,ResourceActionConfirmationDialog,ResourceDetailShell} from "@dev-mainsequence/command-center-sdk/views";
+import {FormField} from "../FormField";
 import {ApiError,PeopleApi,ROOT,type WorkforceRecord,type DeliveryTask} from "./api";
 import {Reference} from "./Reference";
 
@@ -45,17 +46,54 @@ export function Editor({api,resource,uid,canWrite,canManage,projectsEnabled,acto
  {record&&actions.length>0&&<ApplicationCard><ApplicationPageStack>{actions.map(action=><Button key={action} disabled={pending||blocked||dirty} onClick={()=>{setError('');setDialog(action);}}>{actionLabels[action]}</Button>)}</ApplicationPageStack></ApplicationCard>}
  {absence&&record?.state==='submitted'&&record.created_by_uid===actorUid&&<ApplicationCard><p>A different authorized person must approve or reject this request.</p></ApplicationCard>}
  <ApplicationCard header={<h2>{employee?'Employee details':department?'Department details':'Absence details'}</h2>}><form onSubmit={event=>{event.preventDefault();void save();}}><ApplicationPageStack>
- {employee?<Field label="Person" required disabled={locked||!!record}><Reference api={api} resource="people" label="Person" value={draft.person_uid} selectedLabel={record?.name} onChange={value=>change({person_uid:value})}/></Field>:<Field label={department?'Department name':'Request description'} required disabled={locked}><Input required maxLength={200} value={draft.name} onChange={event=>change({name:event.target.value})}/></Field>}
- {!absence&&<Field label="Operating company" required disabled={locked||!!record}><Reference api={api} resource="companies" label="Operating company" value={draft.operating_company_uid} selectedLabel={record?.company_name} onChange={value=>change({operating_company_uid:value,department_uid:''})}/></Field>}
- {department&&<Field label="Description" disabled={locked}><Textarea maxLength={2000} value={draft.description} onChange={event=>change({description:event.target.value})}/></Field>}
- {employee&&<><Field label="Department" disabled={locked||!draft.operating_company_uid}><Reference api={api} resource="departments" label="Department" optional companyUid={draft.operating_company_uid} value={draft.department_uid} selectedLabel={record?.department_name} onChange={value=>change({department_uid:value})}/></Field><Field label="Job title" disabled={locked}><Input maxLength={200} value={draft.job_title} onChange={event=>change({job_title:event.target.value})}/></Field><p>This employment record does not create a login or grant access.</p></>}
- {absence&&<><Field label="Employee" required disabled={locked||!!record}><Reference api={api} resource="employees" label="Employee" value={draft.employee_uid} selectedLabel={record?.employee_name??parent?.name} onChange={value=>change({employee_uid:value})}/></Field><p>Dates count inclusive calendar days. No leave balance or working-day entitlement is calculated. Avoid private or medical details in the description.</p></>}
- {!department&&<><Field label="Start date" required disabled={locked}><Input type="date" required value={draft.start_date} onChange={event=>change({start_date:event.target.value})}/></Field><Field label="End date" required={absence} disabled={locked}><Input type="date" required={absence} value={draft.end_date} onChange={event=>change({end_date:event.target.value})}/></Field></>}
+ {employee?<FormField label="Person" help="Choose the employee’s existing person record in Business Directory." required disabled={locked||!!record}>
+  <Reference api={api} resource="people" label="Person" value={draft.person_uid} selectedLabel={record?.person_uid===draft.person_uid?record?.name:undefined} onChange={value=>change({person_uid:value})}/>
+ </FormField>:<FormField label={department?'Department name':'Request description'}
+  help={department?'Enter the department name as it should appear in employee records.':'Give the request a short, neutral title. Keep personal and medical details out.'}
+  required disabled={locked}>
+  <Input placeholder={department?'e.g. Customer Support':'e.g. Annual leave'} required maxLength={200} value={draft.name} onChange={event=>change({name:event.target.value})}/>
+ </FormField>}
+ {!absence&&<FormField label="Operating company" help={employee?'Choose the company that employs this person.':'Choose the company this department belongs to.'} required disabled={locked||!!record}>
+  <Reference api={api} resource="companies" label="Operating company" value={draft.operating_company_uid} selectedLabel={record?.operating_company_uid===draft.operating_company_uid?record?.company_name:undefined} onChange={value=>change({operating_company_uid:value,department_uid:''})}/>
+ </FormField>}
+ {department&&<FormField label="Description" help="Briefly describe what this department does." disabled={locked}>
+  <Textarea placeholder="e.g. Handles customer questions and support requests." maxLength={2000} value={draft.description} onChange={event=>change({description:event.target.value})}/>
+ </FormField>}
+ {employee&&<>
+  <FormField label="Department" help="Choose an active department in the selected operating company, if applicable." disabled={locked||!draft.operating_company_uid}>
+   <Reference api={api} resource="departments" label="Department" optional companyUid={draft.operating_company_uid} value={draft.department_uid} selectedLabel={record?.department_uid===draft.department_uid?record?.department_name:undefined} onChange={value=>change({department_uid:value})}/>
+  </FormField>
+  <FormField label="Job title" help="Enter the person’s role with this operating company." disabled={locked}>
+   <Input placeholder="e.g. Support specialist" maxLength={200} value={draft.job_title} onChange={event=>change({job_title:event.target.value})}/>
+  </FormField>
+  <p>This employment record does not create a login or grant access.</p>
+ </>}
+ {absence&&<>
+  <FormField label="Employee" help="Choose the employment record for the person who will be away." required disabled={locked||!!record}>
+   <Reference api={api} resource="employees" label="Employee" value={draft.employee_uid} selectedLabel={record?.employee_uid===draft.employee_uid?record?.employee_name:parent?.uid===draft.employee_uid?parent?.name:undefined} onChange={value=>change({employee_uid:value})}/>
+  </FormField>
+  <p>Dates count inclusive calendar days. No leave balance or working-day entitlement is calculated. Avoid private or medical details in the description.</p>
+ </>}
+ {!department&&<>
+  <FormField label="Start date" help={absence?'Choose the first calendar day the employee will be away.':'Choose the first day of employment with this company.'} required disabled={locked}>
+   <Input type="date" required value={draft.start_date} onChange={event=>change({start_date:event.target.value})}/>
+  </FormField>
+  <FormField label="End date" help={absence?'Choose the last calendar day away. Use the start date for a one-day absence.':'Enter the last day of employment if known. Leave blank for ongoing employment.'} required={absence} disabled={locked}>
+   <Input type="date" required={absence} value={draft.end_date} onChange={event=>change({end_date:event.target.value})}/>
+  </FormField>
+ </>}
  {!locked&&<Button type="submit" variant="primary" pending={pending} disabled={absence?!parent:employee?!draft.person_uid||!draft.operating_company_uid:!draft.operating_company_uid}>Save record</Button>}
  </ApplicationPageStack></form></ApplicationCard>
  {employee&&record&&<ApplicationCard header={<h2>Workforce actions</h2>}><ApplicationPageStack>
  {canWrite&&record.state==='active'&&<Button disabled={pending||blocked} onClick={()=>navigate(`/people/absences/new?employee=${uid}`)}>New absence request</Button>}
- {canManage&&projectsEnabled&&record.state==='active'&&<><Field label="Delivery task" disabled={pending||blocked||dirty}><Reference api={api} resource="tasks" label="Delivery task" value={taskUid} selectedLabel={task?.name} onChange={setTaskUid}/></Field>{task&&<p>{task.project_name} · {task.name} · Current assignee: {task.assignee_name||'Unassigned'}</p>}<Button disabled={pending||blocked||dirty||!task} onClick={()=>{setError('');setDialog('staff');}}>Assign delivery task</Button><p>Choose editable delivery work in the employing company. This assigns the person; it does not reserve capacity or check absence dates.</p></>}
+ {canManage&&projectsEnabled&&record.state==='active'&&<>
+  <FormField label="Delivery task" help="Choose an editable task in the employee’s operating company." disabled={pending||blocked||dirty}>
+   <Reference api={api} resource="tasks" label="Delivery task" value={taskUid} selectedLabel={task?.uid===taskUid?task?.name:undefined} onChange={setTaskUid}/>
+  </FormField>
+  {task&&<p>{task.project_name} · {task.name} · Current assignee: {task.assignee_name||'Unassigned'}</p>}
+  <Button disabled={pending||blocked||dirty||!task} onClick={()=>{setError('');setDialog('staff');}}>Assign delivery task</Button>
+  <p>Assignment does not reserve capacity or check absence dates.</p>
+ </>}
  {lastTask&&<><p>Task assignment: {lastTask.assignee_name||'Unassigned'}</p><Button onClick={()=>navigate(`/projects/tasks/${lastTask.uid}`)}>Open delivery task {lastTask.name}</Button></>}
  </ApplicationPageStack></ApplicationCard>}
  {absence&&record&&<ApplicationCard header={<h2>Decision history</h2>}><ApplicationPageStack>{record.decision_at?<><p>Decision recorded {new Date(record.decision_at).toLocaleString()}</p><p>{record.decision_note||'No decision note entered.'}</p></>:<p>No approval or rejection recorded.</p>}{record.cancellation_reason&&<p>Cancellation reason: {record.cancellation_reason}</p>}<Button onClick={()=>navigate(`/people/employees/${record.employee_uid}`)}>Open employee {record.employee_name}</Button></ApplicationPageStack></ApplicationCard>}
@@ -63,7 +101,9 @@ export function Editor({api,resource,uid,canWrite,canManage,projectsEnabled,acto
  </ResourceDetailShell>
  <ResourceActionConfirmationDialog open={!!leave} title="Discard unsaved changes?" actionLabel="Discard changes" confirmButtonLabel="Discard and leave" confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>setLeave(null)} onConfirm={()=>{const intent=leave;state.current.dirty=false;setDirty(false);setLeave(null);intent?.resume();}} description="Your unsaved workforce details will be lost."/>
  <ResourceActionConfirmationDialog open={!!dialog} title={dialog?actionLabels[dialog]:''} actionLabel={dialog?actionLabels[dialog]:''} confirmButtonLabel="Continue" confirmationValue="" onConfirmationValueChange={()=>{}} onClose={()=>{if(!pending)setDialog(null);}} onConfirm={confirm} pending={pending} confirmDisabled={blocked||dialog==='staff'&&!task||['reject','cancel'].includes(dialog??'')&&!note.trim()} error={error||undefined} description={dialog==='staff'?'Assign this employee’s person to the selected delivery task. Both saved records must still match the versions shown.':dialog==='submit'?'Submit the saved dates for another authorized person to decide. Submitted requests cannot be edited.':'Apply this action to the saved workforce record.'}>
- {absence&&dialog&&dialog!=='submit'&&<Field label="Decision or cancellation note" required={dialog==='reject'||dialog==='cancel'} disabled={pending}><Textarea maxLength={1000} value={note} onChange={event=>setNote(event.target.value)}/></Field>}
+ {absence&&dialog&&dialog!=='submit'&&<FormField label="Decision or cancellation note" help="Explain the decision in a short note for the request history." required={dialog==='reject'||dialog==='cancel'} disabled={pending}>
+  <Textarea placeholder={dialog==='cancel'?'e.g. The employee requested different dates.':dialog==='reject'?'e.g. Please request different dates to allow coverage.':'e.g. Coverage confirmed with the team.'} maxLength={1000} value={note} onChange={event=>setNote(event.target.value)}/>
+ </FormField>}
  {dialog==='staff'&&task&&<p>{task.project_name} · {task.name} · Current assignee: {task.assignee_name||'Unassigned'}</p>}
  </ResourceActionConfirmationDialog>
  </>;

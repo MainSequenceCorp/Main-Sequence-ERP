@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
-import {Button,Field,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
+import {Button,Input,Textarea} from "@dev-mainsequence/command-center-sdk/controls";
 import {ApplicationCard,ApplicationPageStack} from "@dev-mainsequence/command-center-sdk/layout";
+import {FormField} from "../FormField";
 import {ManufacturingApi,ROOT,type ManufacturingRecord,type WorkStep} from "./api";
 function Operation({step,available,disabled,run,markDirty}:{step:WorkStep;available:boolean;disabled:boolean;run:(command:string,extra?:Record<string,unknown>)=>Promise<void>;markDirty:()=>void}) {
  const [minutes,setMinutes]=useState('0'),[evidence,setEvidence]=useState('');
@@ -8,8 +9,8 @@ function Operation({step,available,disabled,run,markDirty}:{step:WorkStep;availa
  {step.state==='done'&&<><p>Recorded time: {step.minutes} minutes</p><p>{step.evidence}</p></>}
  {available&&step.state==='pending'&&<Button disabled={disabled} onClick={()=>void run(`steps/${step.uid}/start`,{expected_step_version:step.version})}>Start {step.name}</Button>}
  {available&&step.state==='progress'&&<form onSubmit={e=>{e.preventDefault();void run(`steps/${step.uid}/finish`,{expected_step_version:step.version,minutes:Number(minutes),evidence});}}><ApplicationPageStack>
- <Field label={`Actual minutes — ${step.name}`} required disabled={disabled}><Input type="number" min={0} max={600000} step={1} required value={minutes} onChange={e=>{setMinutes(e.target.value);markDirty();}}/></Field>
- <Field label={`Completion evidence — ${step.name}`} required disabled={disabled}><Textarea required maxLength={2000} value={evidence} onChange={e=>{setEvidence(e.target.value);markDirty();}}/></Field>
+ <FormField label={`Actual minutes — ${step.name}`} help="Enter the actual time spent on this step in whole minutes." required disabled={disabled}><Input type="number" min={0} max={600000} step={1} required value={minutes} placeholder="e.g. 45" onChange={e=>{setMinutes(e.target.value);markDirty();}}/></FormField>
+ <FormField label={`Completion evidence — ${step.name}`} help="Record what confirms that this production step is complete." required disabled={disabled}><Textarea required maxLength={2000} value={evidence} placeholder="e.g. All 24 units passed the final inspection" onChange={e=>{setEvidence(e.target.value);markDirty();}}/></FormField>
  <Button type="submit" variant="primary" disabled={disabled}>Finish {step.name}</Button></ApplicationPageStack></form>}
  </ApplicationPageStack></ApplicationCard>;
 }

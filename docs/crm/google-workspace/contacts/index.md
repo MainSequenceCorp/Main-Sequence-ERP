@@ -10,22 +10,22 @@ slug: /google-workspace/contacts/
 
 ## Open this page
 
-Open **CRM → Submitted records** with CRM import access after submitting a saved Google contact from Google Workspace.
+Open **Settings → Connectors → Google Workspace → Configure** and grant access to the source.
 
 ## What you can do
 
-Review the submitted person, link them to a matching CRM Contact, or create a Contact when you have creation access.
+Select a saved person and review it in the connector.
 
 ## Common tasks
 
-1. Select **Refresh** to load new submissions and find the person.
-2. Select **Review contact**. Check the identity before choosing a suggested match or saving the new Contact form.
-3. Open **CRM → Contacts** to work with the saved record.
+1. Select **Review available records**, then **Review selected record**.
+2. Check the name and any matching Contacts.
+3. Choose **Create contact** or link the selection to an existing record.
 
 ## Understand what you see
 
-**Already recorded** indicates that the source already has a CRM record. Email matches are suggestions for review. A submitted person and a saved CRM Contact have different visibility until the record is created or linked.
+If the source already has a CRM association, the connector reports the existing result. Pending decisions are available in the connector when you reopen it with the same account.
 
 ## If something goes wrong
 
-If the selection has expired, select the source again in the connector. If the expected item is missing, check that you submitted it under the same account and have CRM import access. See the **Setup guide** in the Google Workspace configuration dialog for source selection.
+If the source or grant has changed, reconnect if needed and select the current record again.

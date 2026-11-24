@@ -12,6 +12,10 @@
     "apiReleaseUid": "00000000-0000-4000-8000-000000000003",
     "siteReleaseUid": "00000000-0000-4000-8000-000000000013",
     "siteRevisionUid": "00000000-0000-4000-8000-000000000023",
-    "workflows": ["crm.contacts-import", "crm.calendar-import", "crm.gmail-review-and-sync"]
+    "workflows": [
+      "crm.contacts-import", "crm.calendar-import", "crm.gmail-review-and-sync",
+      "finance.mail-import",
+      "purchasing.mail-import"
+    ]
   }
 }

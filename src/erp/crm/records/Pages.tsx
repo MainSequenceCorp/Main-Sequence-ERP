@@ -1,4 +1,5 @@
 import { EmailCollection } from "../emails/EmailCollection";
+import { normalizeDisplayName } from "../../reference-display";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
@@ -30,15 +31,21 @@ const field = (item: ModuleRecord, key: string): string => {
   return typeof value === "string" && value.trim() ? value : "—";
 };
 const date = (value: unknown): string => typeof value === "string" && value ? new Date(value).toLocaleString() : "—";
-const short = (value: string) => value.length > 16 ? `${value.slice(0, 8)}…` : value;
 type Person = { contact_uid?: string | null; email?: string | null; display_name?: string | null; role?: string };
 const people = (item: ModuleRecord): Person[] => Array.isArray(raw(item).participants) ? raw(item).participants as Person[] : [];
-const personLabel = (person: Person): string => person.display_name || person.email || (person.contact_uid ? `Contact ${short(person.contact_uid)}` : "Unknown person");
+const personLabel = (person: Person): string => normalizeDisplayName(person.display_name, person.contact_uid ?? undefined)
+  ?? normalizeDisplayName(person.email, person.contact_uid ?? undefined) ?? (person.contact_uid ? "Contact name unavailable" : "Unknown person");
+
+function relatedName(item: ModuleRecord, nameKey: string, uidKey: string, unavailable: string): string {
+  const data = raw(item);
+  const uid = typeof data[uidKey] === "string" ? data[uidKey] : undefined;
+  return normalizeDisplayName(data[nameKey], uid) ?? (uid ? unavailable : "—");
+}
 
 function title(resource: ModuleResource, item: ModuleRecord): string {
   return resource === "interactions" ? field(item, "subject")
     : resource === "leads" ? field(item, "contact_display_name")
-      : resource === "assessments" ? `Opportunity · ${short(field(item, "deal_uid"))}`
+      : resource === "assessments" ? normalizeDisplayName(raw(item).display_name) ?? "Opportunity assessment"
         : resource === "diagnoses" ? field(item, "business_issue")
           : field(item, "name");
 }
@@ -51,8 +58,8 @@ function columns(resource: ModuleResource): ResourceApplicationDefinition<Module
     case "leads": return [{ ...identity, header: "Contact" }, { id: "company", header: "Company", importance: "secondary", renderCell: item => field(item, "company_name") === "—" ? "No company" : field(item, "company_name") }, { id: "status", header: "Status", importance: "secondary", renderCell: item => <ResourceStatusCell label={field(item, "status").replaceAll("_", " ")} /> }, { id: "next-task", header: "Next Task", importance: "secondary", renderCell: item => field(item, "next_task_uid") === "—" ? "No next action" : (field(item, "next_task_text") === "—" ? "Open next Task" : field(item, "next_task_text")) }, updated];
     case "prospecting-profiles": return [identity, { id: "role", header: "Role", importance: "secondary", getValue: item => field(item, "role") }, { id: "market", header: "Market context", importance: "secondary", getValue: item => field(item, "market_context") }, { id: "pain", header: "Potential pain", importance: "tertiary", getValue: item => field(item, "potential_pain") }];
     case "prompters": return [identity, { id: "kind", header: "Kind", importance: "secondary", getValue: item => field(item, "kind") }, updated];
-    case "assessments": return [identity, { id: "company", header: "Company", importance: "secondary", renderCell: item => short(field(item, "company_uid")) }, { id: "pain", header: "Pain summary", importance: "secondary", getValue: item => field(item, "pain_summary") }, updated];
-    case "diagnoses": return [identity, { id: "contact", header: "Contact", importance: "secondary", renderCell: item => short(field(item, "contact_uid")) }, { id: "interaction", header: "Interaction", importance: "secondary", renderCell: item => short(field(item, "interaction_uid")) }, updated];
+    case "assessments": return [identity, { id: "company", header: "Company", importance: "secondary", renderCell: item => relatedName(item, "company_name", "company_uid", "Company name unavailable") }, { id: "pain", header: "Pain summary", importance: "secondary", getValue: item => field(item, "pain_summary") }, updated];
+    case "diagnoses": return [identity, { id: "contact", header: "Contact", importance: "secondary", renderCell: item => relatedName(item, "contact_display_name", "contact_uid", "Contact name unavailable") }, { id: "interaction", header: "Interaction", importance: "secondary", renderCell: item => relatedName(item, "interaction_subject", "interaction_uid", "Interaction subject unavailable") }, updated];
   }
 }
 
@@ -62,7 +69,7 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
 
 function RecordLink({ uid, href, label, navigate, displayLabel }: { uid: string | null; href: string; label: string; navigate: Navigate; displayLabel?: string }) {
   if (!uid) return <>—</>;
-  return <a href={`${href}/${encodeURIComponent(uid)}`} onClick={event => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); navigate(`${href}/${encodeURIComponent(uid)}`); } }}>{displayLabel ?? `${label} ${short(uid)}`}</a>;
+  return <a href={`${href}/${encodeURIComponent(uid)}`} onClick={event => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); navigate(`${href}/${encodeURIComponent(uid)}`); } }}>{normalizeDisplayName(displayLabel, uid) ?? `Open ${label.toLowerCase()}`}</a>;
 }
 
 function MatrixSummary({ matrix }: { matrix: DiagnosisMatrix }) {
@@ -75,10 +82,10 @@ function MatrixSummary({ matrix }: { matrix: DiagnosisMatrix }) {
   </div>;
 }
 
-function Overview({ item, resource, navigate }: { item: ModuleRecord; resource: ModuleResource; navigate: Navigate }) {
+function Overview({ item, resource, navigate, bootstrap }: { item: ModuleRecord; resource: ModuleResource; navigate: Navigate; bootstrap: Bootstrap }) {
   const data = raw(item);
   if (resource === "interactions") return <div className="solution-overview"><dl>
-    <Fact label="People" value={people(item).length ? <ul>{people(item).map((person, index) => <li key={index}>{person.contact_uid ? <RecordLink href="/contacts" label={personLabel(person)} navigate={navigate} uid={person.contact_uid} /> : personLabel(person)}{person.role === "organizer" ? " · Organizer" : ""}</li>)}</ul> : "No people recorded"} />
+    <Fact label="People" value={people(item).length ? <ul>{people(item).map((person, index) => <li key={index}>{person.contact_uid ? <RecordLink href="/contacts" label="Contact" displayLabel={personLabel(person)} navigate={navigate} uid={person.contact_uid} /> : personLabel(person)}{person.role === "organizer" ? " · Organizer" : ""}</li>)}</ul> : "No people recorded"} />
     <Fact label="Company" value={<RecordLink href="/companies" label="Company" navigate={navigate} uid={data.company_uid as string | null} />} />
     <Fact label="Deal" value={<RecordLink href="/deals" label="Deal" navigate={navigate} uid={data.deal_uid as string | null} />} />
     <Fact label="Kind" value={field(item, "kind")} /><Fact label="Status" value={field(item, "status")} />
@@ -90,7 +97,11 @@ function Overview({ item, resource, navigate }: { item: ModuleRecord; resource: 
     <Fact label="Contact" value={<RecordLink displayLabel={title(resource, item)} href="/contacts" label="Contact" navigate={navigate} uid={data.contact_uid as string} />} />
     <Fact label="Company" value={data.company_uid ? <RecordLink displayLabel={field(item, "company_name")} href="/companies" label="Company" navigate={navigate} uid={data.company_uid as string} /> : "No company"} />
     <Fact label="Prospecting profile" value={<RecordLink href="/solution-selling/prospecting-profiles" label="Profile" navigate={navigate} uid={data.profile_uid as string | null} />} />
-    <Fact label="Owner" value={data.owner_uid ? short(String(data.owner_uid)) : "Unassigned"} />
+    <Fact label="Owner" value={data.owner_uid ? (
+      data.owner_uid === bootstrap.current_user.uid
+        ? normalizeDisplayName(bootstrap.current_user.display_name, bootstrap.current_user.uid) ?? "Current user"
+        : relatedName(item, "owner_display_name", "owner_uid", "Owner name unavailable")
+    ) : "Unassigned"} />
     <Fact label="Status" value={field(item, "status").replaceAll("_", " ")} />
     <Fact label="Next Task" value={<RecordLink href="/tasks" label="Task" navigate={navigate} uid={data.next_task_uid as string | null} />} />
     <Fact label="Notes" value={field(item, "notes")} />
@@ -107,6 +118,7 @@ function Overview({ item, resource, navigate }: { item: ModuleRecord; resource: 
   }
   if (resource === "assessments") {
     const assessment = item as SolutionSelling;
+    const playerLabels = new Map(assessment.key_players.map((player, index) => [player.contact_uid, `Key player ${index + 1}`]));
     return <div className="solution-overview"><dl>
       <Fact label="Deal" value={<RecordLink href="/deals" label="Deal" navigate={navigate} uid={assessment.deal_uid} />} />
       <Fact label="Company" value={<RecordLink href="/companies" label="Company" navigate={navigate} uid={assessment.company_uid} />} />
@@ -114,8 +126,8 @@ function Overview({ item, resource, navigate }: { item: ModuleRecord; resource: 
       <Fact label="Power summary" value={assessment.power_summary} /><Fact label="Power Contact" value={<RecordLink href="/contacts" label="Contact" navigate={navigate} uid={assessment.power_contact_uid} />} />
       <Fact label="Sponsor Contact" value={<RecordLink href="/contacts" label="Contact" navigate={navigate} uid={assessment.sponsor_contact_uid} />} />
       <Fact label="Vision summary" value={assessment.vision_summary} /><Fact label="Value summary" value={assessment.value_summary} /><Fact label="Control summary" value={assessment.control_summary} /><Fact label="Evaluation plan" value={assessment.evaluation_plan} />
-    </dl><h2>Key players</h2>{assessment.key_players.length ? <ul>{assessment.key_players.map(player => <li key={player.contact_uid}><RecordLink href="/contacts" label="Contact" navigate={navigate} uid={player.contact_uid} />: {player.pain ?? "Pain not yet known"} ({player.status}){player.reasons.length ? ` · Reasons: ${player.reasons.join("; ")}` : ""}</li>)}</ul> : <p>No key players recorded.</p>}
-      <h2>Pain chain</h2>{assessment.pain_chain.length ? <ul>{assessment.pain_chain.map((link, index) => <li key={index}>{short(link.from_contact_uid)} → {short(link.to_contact_uid)}: {link.explanation} ({link.status})</li>)}</ul> : <p>No links recorded.</p>}
+    </dl><h2>Key players</h2>{assessment.key_players.length ? <ul>{assessment.key_players.map(player => <li key={player.contact_uid}><RecordLink href="/contacts" label="Contact" displayLabel={playerLabels.get(player.contact_uid)} navigate={navigate} uid={player.contact_uid} /> · {player.pain ?? "Pain not yet known"} ({player.status}){player.reasons.length ? ` · Reasons: ${player.reasons.join("; ")}` : ""}</li>)}</ul> : <p>No key players recorded.</p>}
+      <h2>Pain chain</h2>{assessment.pain_chain.length ? <ul>{assessment.pain_chain.map((link, index) => <li key={index}>{playerLabels.get(link.from_contact_uid) ?? "Key player unavailable"} → {playerLabels.get(link.to_contact_uid) ?? "Key player unavailable"} · {link.explanation} ({link.status})</li>)}</ul> : <p>No links recorded.</p>}
     </div>;
   }
   const matrix = data.matrix as DiagnosisMatrix;
@@ -159,7 +171,7 @@ function DetailPage({ api, bootstrap, navigate, resource, uid, initialRecord }: 
       headerActions={resource === "prompters" && canEdit && item && !loading && !error && tab !== "edit" ? <Button onClick={() => setTab("edit")} type="button" variant="primary">Edit prompter</Button> : undefined}>
       {item && tab === "emails" && resource === "interactions" ? <EmailCollection api={api} navigate={navigate} embedded filters={{ interaction_uid: item.uid }} /> : null}
       {item && tab === "emails" && resource === "leads" ? <EmailCollection api={api} navigate={navigate} embedded filters={{ lead_uid: item.uid }} /> : null}
-      {item && tab === "overview" ? <Overview item={item} navigate={navigate} resource={resource} /> : null}
+      {item && tab === "overview" ? <Overview item={item} navigate={navigate} resource={resource} bootstrap={bootstrap} /> : null}
       {item && tab === "edit" ? <ModuleEditor api={api} bootstrap={bootstrap} key={`${item.uid}:${item.version}`} onCancel={() => setTab("overview")} onSaved={saved => { setItem(saved); setTab("overview"); }} record={item} resource={resource} /> : null}
       {item && tab === "render" && resource === "prompters" ? <PrompterRender api={api} uid={item.uid} /> : null}
     </ResourceDetailShell>

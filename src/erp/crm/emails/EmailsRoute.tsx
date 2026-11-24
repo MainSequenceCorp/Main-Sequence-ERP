@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Button, Field, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { FormField } from "../../FormField";
 import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { EntitySummary, ResourceDetailShell } from "@dev-mainsequence/command-center-sdk/views";
 import { API_ROOT, CrmApiError, type CrmApi } from "../api";
@@ -42,10 +43,10 @@ function ContextFields({ api, contact, setContact, company, setCompany, deal, se
   deal: string | null; setDeal: (v: string | null) => void; interaction: string | null; setInteraction: (v: string | null) => void;
 }) {
   return <>
-    <ReferenceField api={api} resource="contacts" label="CRM Contact" value={contact} onChange={setContact} />
-    <ReferenceField api={api} resource="companies" label="Company" optional value={company} onChange={v => { setCompany(v); setDeal(null); }} />
-    <ReferenceField api={api} resource="deals" label="Deal" optional value={deal} onChange={setDeal} description="If selected, choose its Company as well." />
-    <ReferenceField api={api} resource="interactions" label="Existing email Interaction" optional value={interaction} onChange={setInteraction} description="Optional: attach to a manually logged email conversation with this Contact and the same Company/Deal context." />
+    <ReferenceField api={api} resource="contacts" help="Choose the contact whose timeline should show this email." label="CRM Contact" value={contact} onChange={setContact} />
+    <ReferenceField api={api} resource="companies" help="Choose the company this message concerns, especially when linking it to a deal." label="Company" optional value={company} onChange={v => { setCompany(v); setDeal(null); }} />
+    <ReferenceField api={api} resource="deals" help="Link the message to the relevant opportunity to show it in the Deal’s history." label="Deal" optional value={deal} onChange={setDeal} description="If selected, choose its Company as well." />
+    <ReferenceField api={api} resource="interactions" help="Attach to a manually logged email conversation with this Contact and the same Company and Deal." label="Existing email Interaction" optional value={interaction} onChange={setInteraction} />
   </>;
 }
 function useEmailContext() {
@@ -73,12 +74,12 @@ function ManualEmailPage({ api, navigate }: Props) {
   return <ApplicationPage maxWidth="wide"><ApplicationPageHeader title="Record email" description="Store a manually recorded email in CRM. Source details are entered by you." /><ApplicationPageStack>
     <ApplicationCard><form className="crm-email-form" onSubmit={event => void submit(event)}>
       <ContextFields api={api} {...context} />
-      <Field label="Sender email" required><Input type="email" required value={sender} onChange={event => setSender(event.target.value)} /></Field>
-      <Field label="To" description="Separate email addresses with commas."><Input value={to} onChange={event => setTo(event.target.value)} /></Field>
-      <Field label="Subject"><Input maxLength={2000} value={subject} onChange={event => setSubject(event.target.value)} /></Field>
-      <Field label="Sent at"><Input type="datetime-local" value={sent} onChange={event => setSent(event.target.value)} /></Field>
-      <Field label="Email body"><Textarea rows={12} maxLength={100000} value={body} onChange={event => setBody(event.target.value)} /></Field>
-      <Field label="Original email link" description="Optional HTTPS link. It remains dependent on source access."><Input type="url" value={url} onChange={event => setUrl(event.target.value)} /></Field>
+      <FormField help="Enter the address that appears in the original message’s From line." label="Sender email" required><Input placeholder="alex@example.com" type="email" required value={sender} onChange={event => setSender(event.target.value)} /></FormField>
+      <FormField help="Enter the recipients shown in the original message." label="To" description="Separate email addresses with commas."><Input placeholder="sam@example.com, lee@example.com" value={to} onChange={event => setTo(event.target.value)} /></FormField>
+      <FormField help="Use the original subject so the email is easy to find in CRM." label="Subject"><Input placeholder="Follow-up on the rollout plan" maxLength={2000} value={subject} onChange={event => setSubject(event.target.value)} /></FormField>
+      <FormField help="Use the date and time the original message was sent." label="Sent at"><Input type="datetime-local" value={sent} onChange={event => setSent(event.target.value)} /></FormField>
+      <FormField help="Paste the message text you want to keep with this CRM record." label="Email body"><Textarea placeholder="Hi Sam, here is the rollout plan we discussed." rows={12} maxLength={100000} value={body} onChange={event => setBody(event.target.value)} /></FormField>
+      <FormField help="Paste a link to open the original message in your email provider." label="Original email link" description="Optional HTTPS link. It remains dependent on source access."><Input placeholder="https://mail.example.com/message/123" type="url" value={url} onChange={event => setUrl(event.target.value)} /></FormField>
       <p>This email will become visible under CRM access rules. Recording it does not send anything or enable sync.</p>
       {error && <p role="alert">{error}</p>}
       <div className="crm-email-actions"><Button type="submit" variant="primary" pending={pending} disabled={blocked || !context.contact}>Save email</Button><Button disabled={pending} onClick={() => navigate("/emails")}>Back to Emails</Button></div>
@@ -128,8 +129,8 @@ function FollowUpForm({ api, bootstrap, email, onClose, onSaved }: { api: CrmApi
   return <QuickAddModal onClose={() => { if (!pending) onClose(); }}><form className="crm-email-form" onSubmit={event => void submit(event)}>
     <h2 id="crm-quick-add-heading">Email follow-up</h2>
     <ReferenceField api={api} resource="tasks" label="Reuse existing Task" optional value={task} onChange={(value, record) => { setTask(value); setTaskVersion(record?.version ? Number(record.version) : null); }} description="Must be open and belong to this Contact. Its wording, owner and due date are preserved." />
-    {!task && <><Field label="Task" required><Input required maxLength={100000} value={text} onChange={event => setText(event.target.value)} /></Field>
-      <Field label="Due"><Input type="datetime-local" value={due} onChange={event => setDue(event.target.value)} /></Field><p>Assigned to you. You can change ownership in CRM later.</p></>}
+    {!task && <><FormField help="Describe the next action to take after reading this email." label="Task" required><Input placeholder="Send the revised proposal to Sam" required maxLength={100000} value={text} onChange={event => setText(event.target.value)} /></FormField>
+      <FormField help="Set the date and time for completing the follow-up." label="Due"><Input type="datetime-local" value={due} onChange={event => setDue(event.target.value)} /></FormField><p>Assigned to you. You can change ownership in CRM later.</p></>}
     {bootstrap.modules?.solution_selling && <ReferenceField api={api} resource="leads" label="Lead next action" optional value={lead} onChange={(value, record) => { setLead(value); setLeadVersion(record?.version ? Number(record.version) : null); }} description="Optional. Must concern the same Contact; the Lead status stays unchanged." />}
     {error && <p role="alert">{error}</p>}
     <div className="crm-email-actions"><Button type="submit" variant="primary" pending={pending} disabled={blocked || (!!task && !taskVersion) || (!!lead && !leadVersion)}>Save follow-up</Button><Button disabled={pending} onClick={onClose}>Cancel</Button></div>

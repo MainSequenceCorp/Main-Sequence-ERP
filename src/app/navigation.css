@@ -1,0 +1,13 @@
+.erp-navigation :is(
+  .cc-application-rail__icon,
+  .cc-application-navigation-panel__application-icon,
+  .cc-application-navigation-panel__section-icon,
+  .cc-application-navigation-panel__destination-icon
+) {
+  color: var(--sidebar-foreground);
+  stroke-width: 1.8;
+
+  & [stroke-width] {
+    stroke-width: inherit;
+  }
+}

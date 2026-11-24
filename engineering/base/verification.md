@@ -98,3 +98,29 @@ passed. The read-only application browser check passed on desktop and phone,
 including Administration's direct URLs, submenu-only clicks, the separation of
 configuration from directory pages, and history/reload. Existing resource URLs
 are preserved. No platform deployment was performed.
+
+## People and Business entities
+
+The live local ERP uses two directory views over the shared Party collection.
+The shell browser check passed on desktop and mobile, including independent
+Base readiness, the two directory destinations and Back/Forward navigation.
+The shared app and help site built successfully. The relationship map browser
+check opened the updated Business entities guide on desktop and mobile.
+The relationship browser suite used verified local SQLite to create both
+identity types, check filtered searches and bookmark redirects, and select an
+operating company's business entity by name. It also resolved that name on
+edit when the saved entity was outside the picker page. The suite archived
+its write fixtures. A separate touch-browser check excluded both a person
+and an unnamed business entity from the operating-company picker.
+
+## User Preferences
+
+Settings → User Preferences now contains the language, time zone and menu
+controls. Desktop and touch-browser checks exercised the legacy URL redirect,
+language choices, field help and layout against the ready local MetaTables
+SQLite source `b51f7302-3572-519b-afef-d4ff6beb0726`. Browser fixtures verified
+the first save, versioned updates, reload and the menu save. The local data
+checks were read-only. The app build, unit tests, documentation checks and
+Base theme audit passed. The full Settings browser suite timed out when it
+reached Connectors. The site-wide theme audit flagged five declarations in
+the connector frame stylesheet.

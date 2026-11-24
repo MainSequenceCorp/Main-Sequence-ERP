@@ -117,7 +117,7 @@ try {
   for (const [status, message] of [[403, "Fixture Directory route denied"], [404, "Fixture Directory route unavailable"]]) {
     directoryStatus = status;
     await frame.getByRole("link", { name: "Business Directory", exact: true }).click();
-    await frame.getByRole("link", { name: "People and organizations", exact: true }).click();
+    await frame.locator('a[data-cc-navigation-destination][href="/directory/people"]').click();
     await frame.getByText(message, { exact: true }).waitFor();
     await assertCommandCenterApplicationShell(frame, { phase: "ready", navigationDepth: 2 });
     await frame.getByRole("link", { name: "CRM", exact: true }).click();

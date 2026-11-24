@@ -20,7 +20,7 @@ configured Main Sequence Agent and your existing Main Sequence sign-in.
 
 ## What you can do
 
-Ask the assistant to find a person or organization in Business Directory, look
+Ask the assistant to find a person or business entity in Business Directory, look
 up a Catalog item, or convert quantities between units. Directory and Catalog
 lookups are available with CRM disabled if you have access to those modules.
 

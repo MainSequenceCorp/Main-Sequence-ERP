@@ -1,6 +1,6 @@
 ---
 title: Affiliations
-description: Record when a person belongs to an organization and their role.
+description: Record a person’s role at a business entity.
 audience: end-user
 pageType: feature
 slug: /directory/affiliations/
@@ -14,9 +14,9 @@ Select **Affiliations** under **Business Directory** in the main left navigation
 
 ## What you can do
 
-Record when a person belongs to an organization and their role.
+Record a person’s role at a business entity.
 
-Choose a Person and Organization, enter the Role and optionally Starts on and Ends on. The end date cannot precede the start date. Create the person and organization first if they are absent from the choices.
+Choose a **Person** and a **Business entity**, then enter their role and any known dates. The end date cannot precede the start date. If either record is missing, create it under [People](../people/index.md) or [Business entities](../business-entities/index.md) first.
 
 For employment history, **Started period** and **Ended period** preserve the precision known: `2020`, `2020-06` or `2020-06-15`. Do not invent an exact day. Status may be current, former or unknown, and job title preserves the recorded title. A primary CRM employment must be changed through CRM before it can be ended or archived here.
 

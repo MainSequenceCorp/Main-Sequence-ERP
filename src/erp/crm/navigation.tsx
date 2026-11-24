@@ -43,7 +43,7 @@ function SolutionSellingIcon({ className }: IconProps) {
 export function buildCrmApplication(capabilities: readonly Capability[]) {
   const destinations: NavigationDestinationDefinition[] = [
     { id: "contacts", label: "Contacts", description: "People and relationship history", href: "/contacts", icon: PeopleIcon },
-    { id: "companies", label: "Companies", description: "Organizations and linked contacts", href: "/companies", icon: CompanyIcon },
+    { id: "companies", label: "Companies", description: "Companies and linked contacts", href: "/companies", icon: CompanyIcon },
     { id: "emails", label: "Emails", description: "Selected email history and follow-ups", href: "/emails", icon: ActivityIcon },
     { id: "interactions", label: "Interactions", description: "Calls, meetings, workshops, and email conversations", href: "/interactions", icon: ActivityIcon },
     { id: "deals", label: "Deals", description: "Pipeline board and deal records", href: "/deals", icon: DealsIcon },
@@ -51,7 +51,6 @@ export function buildCrmApplication(capabilities: readonly Capability[]) {
     { id: "activity", label: "Activity", description: "CRM event timeline", href: "/activity", icon: ActivityIcon },
     { id: "prompts", label: "Prompts", description: "Reusable fixed Markdown instructions", href: "/prompts", icon: TasksIcon },
   ];
-  if (capabilities.includes("crm.transfer.import")) destinations.push({ id: "submitted-records", label: "Submitted records", href: "/submitted-records", icon: TransferIcon });
   if (capabilities.includes("crm.transfer.import") || capabilities.includes("crm.transfer.export")) destinations.push({ id: "data-transfer", label: "Data transfer", description: "Imports and durable run history", href: "/data-transfer", icon: TransferIcon });
   if (capabilities.includes("crm.configure")) destinations.push({ id: "settings", label: "Settings", description: "CRM configuration", href: "/settings", icon: SettingsIcon });
   return defineNavigationApplication({ id: "crm", label: "CRM", description: "Customer relationships and sales", href: "/contacts", icon: CrmIcon, defaultDestinationId: "contacts", subApplications: [{ id: "crm.main", label: "CRM", destinations }] });

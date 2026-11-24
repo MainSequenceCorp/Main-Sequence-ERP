@@ -31,6 +31,11 @@ try {
     if (url.origin !== origin) return route.abort();
     if (!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/extensions/')) return route.continue();
     const send = data => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
+    if (url.pathname === '/api/erp/v1/bootstrap/') return send({
+      modules: [{ key: 'crm', title: 'CRM', provisioned: true, active: true, can_access: true, prerequisites: ['base'] }],
+      preferences: { hidden_module_keys: [], version: 1 }, policy_version: 1,
+      can_manage: false, organization_environment_uid: actor,
+    });
     if (url.pathname === '/api/crm/v1/bootstrap/') return send({
       application_version: 'fixture', current_user: { uid: actor, display_name: 'Fixture owner', selectable: true }, capabilities: ['crm.read'],
       settings: { configuration_version: 1, default_currency: 'EUR', timezone: 'UTC', company_sectors: [], contact_statuses: [], deal_categories: [], task_types: [] },

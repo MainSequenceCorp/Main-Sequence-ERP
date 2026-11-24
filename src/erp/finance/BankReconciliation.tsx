@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Field, Input } from "@dev-mainsequence/command-center-sdk/controls";
-import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
+import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack, useCommandCenterViewport } from "@dev-mainsequence/command-center-sdk/layout";
 import { ResourcePicker } from "@dev-mainsequence/command-center-sdk/views";
+import { recordDisplayName } from "../reference-display";
 import { ApiError, FinanceApi, ROOT } from "./api";
 import { Reference } from "./Reference";
 import "./bank-reconciliation.css";
@@ -13,7 +14,7 @@ type Transaction = {
   structured_reference?: string; end_to_end_reference?: string; counterparty_fingerprint?: string | null;
 };
 type Invoice = { uid: string; version: number; party_uid: string; name: string; remaining: string };
-type Payment = { uid: string; name: string };
+type Payment = { uid: string; name: string; display_name?: string; total?: string; currency_code?: string };
 type Movement = {
   uid: string; state: string; payment_uid: string | null; party_uid: string | null;
   booking_date: string; currency_code: string; signed_amount: string; evidence: Transaction;
@@ -35,7 +36,7 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
   const [revision, setRevision] = useState(0);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountUid, setAccountUid] = useState("");
-  const [mappingAccount, setMappingAccount] = useState("");
+  const actionSize = useCommandCenterViewport().coarsePointer ? "medium" : "small";
   const [duplicate, setDuplicate] = useState("");
   const [separateReason, setSeparateReason] = useState("");
   const [movements, setMovements] = useState<Movement[]>([]);
@@ -66,7 +67,9 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
 
   useEffect(() => {
     const controller = new AbortController();
-    readSubmitted(controller.signal).then(data => { if (!controller.signal.aborted) setSubmissions(data.items); })
+    readSubmitted(controller.signal).then(data => {
+      if (!controller.signal.aborted) setSubmissions(data.items.filter(item => item.kind === "resolve"));
+    })
       .catch(cause => { if (!controller.signal.aborted) setError(message(cause)); });
     return () => controller.abort();
   }, [readSubmitted, revision]);
@@ -162,23 +165,12 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
       </p>
       {result.payment_uid && <a href={"/finance/payments/" + result.payment_uid}>Open recorded payment</a>}
     </ApplicationCard>}
-    <ApplicationCard header={<h2>Submitted for Finance review</h2>}>
-      <Button disabled={busy} onClick={() => setRevision(value => value + 1)}>Refresh submissions</Button>
-      {!submissions.length && <p>No current submissions.</p>}
-      {canConfigure && submissions.some(item => item.kind === "source") && <Field label="Account for source mapping">
-        <ResourcePicker ariaLabel="Account for source mapping" value={mappingAccount || "new"}
-          onValueChange={value => setMappingAccount(value === "new" ? "" : value)}
-          options={[{ value: "new", label: "Create a Finance account" }, ...accounts.map(account => ({ value: account.uid, label: account.masked_label }))]} />
-      </Field>}
-      {submissions.map(item => <div key={item.binding + item.reference + item.kind}>
-        {item.kind === "source" ? <>{item.evidence.masked_label}
-          {canConfigure && <Button disabled={busy || (!!item.evidence.requires_existing_account && !mappingAccount)} onClick={() => void run(async () => {
-            await api.request({ path: ROOT + "/bank-accounts/source-mappings/", method: "POST",
-              body: { binding: item.binding, source_account_uid: item.reference, bank_account_uid: mappingAccount || null } });
-            setRevision(value => value + 1);
-          })}>{mappingAccount ? "Map to selected Finance account" : "Create Finance account"}</Button>}</> :
-          <>{item.evidence.transaction?.booking_date} · {item.evidence.transaction?.signed_amount} {item.evidence.transaction?.currency_code}
-            <Button disabled={busy} onClick={() => void run(() => startReview({ submitted: item }))}>Review submitted booking</Button></>}
+    <ApplicationCard header={<h2>Transactions to review</h2>}>
+      <div><Button size={actionSize} disabled={busy} onClick={() => setRevision(value => value + 1)}>Refresh</Button></div>
+      {!submissions.length && <p>No transactions to review.</p>}
+      {submissions.map(item => <div key={item.binding + item.reference}>
+        {item.evidence.transaction?.booking_date} · {item.evidence.transaction?.signed_amount} {item.evidence.transaction?.currency_code}
+        <Button disabled={busy} onClick={() => void run(() => startReview({ submitted: item }))}>Review transaction</Button>
       </div>)}
     </ApplicationCard>
     <ApplicationCard header={<h2>Saved movements</h2>}>
@@ -218,7 +210,11 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
           {review?.review_uid && canWrite && !("movement" in selection && selection.movement.payment_uid) && <>
             {review.outcome === "duplicate_candidate" && <>
               <Field label="Possible duplicate"><ResourcePicker ariaLabel="Possible duplicate" value={duplicate} onValueChange={setDuplicate}
-                options={review.candidate_movements.map(row => ({ value: row.uid, label: row.uid + " · " + row.state }))} /></Field>
+                options={review.candidate_movements.map(row => ({
+                  value: row.uid,
+                  label: `${row.booking_date} · ${row.signed_amount} ${row.currency_code}`,
+                  subtitle: row.evidence?.counterparty_name || row.state,
+                }))} /></Field>
               <Button disabled={busy || !duplicate} onClick={() => void run(() => commit("link_duplicate"))}>Link duplicate movement</Button>
               <Field label="Reason for recording a separate movement"><Input value={separateReason} maxLength={500}
                 onChange={event => setSeparateReason(event.target.value)} /></Field>
@@ -227,7 +223,11 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
             {canPost && !evidenceOnly && <>
               {review.candidate_payments.length > 0 && <>
                 <Field label="Existing payment"><ResourcePicker fullWidth ariaLabel="Existing payment" value={existingPayment}
-                  onValueChange={setExistingPayment} options={review.candidate_payments.map(item => ({ value: item.uid, label: item.name }))} /></Field>
+                  onValueChange={setExistingPayment} options={review.candidate_payments.map(item => ({
+                    value: item.uid,
+                    label: recordDisplayName(item) ?? "Unnamed payment",
+                    subtitle: item.total && item.currency_code ? `${item.total} ${item.currency_code}` : undefined,
+                  }))} /></Field>
                 <Button disabled={!existingPayment || busy || (review.outcome === "duplicate_candidate" && !separateReason.trim())} onClick={() => void run(() => commit("link_existing_payment"))}>Link existing payment</Button>
               </>}
               {currentParty.map(invoice => <Field key={invoice.uid} label={invoice.name + " · outstanding " + invoice.remaining}>

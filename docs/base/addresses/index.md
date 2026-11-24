@@ -1,6 +1,6 @@
 ---
 title: Addresses
-description: Maintain postal addresses for people and organizations.
+description: Maintain postal addresses for people and business entities.
 audience: end-user
 pageType: feature
 slug: /directory/addresses/
@@ -14,9 +14,9 @@ Select **Addresses** under **Business Directory** in the main left navigation. Y
 
 ## What you can do
 
-Maintain postal addresses for people and organizations.
+Maintain postal addresses for people and business entities.
 
-Choose a Party, Country and optional Subdivision. Enter Street, City and Postal code. A subdivision must belong to the selected country.
+Choose a **Person or business entity**, **Country** and optional **Subdivision**. Enter **Street**, **City** and **Postal code**. A subdivision must belong to the selected country.
 
 ## Common tasks
 

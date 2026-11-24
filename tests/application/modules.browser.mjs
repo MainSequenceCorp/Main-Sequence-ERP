@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {assertCommandCenterApplicationShell} from '@dev-mainsequence/command-center-sdk/navigation/testing';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const origin='http://127.0.0.1:5175';
+const origin=process.env.ERP_MODULE_TEST_ORIGIN || 'http://127.0.0.1:5175';
 const browser=await chromium.launch({headless:true,executablePath:process.env.BASE_TEST_CHROME || '/opt/google/chrome/chrome'});
 try {
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
@@ -15,7 +15,10 @@ try {
   await page.getByRole('link',{name:'Settings',exact:true}).waitFor();
   await page.getByRole('link',{name:'Currencies',exact:true}).waitFor();
   await page.getByRole('link',{name:'Number sequences',exact:true}).waitFor();
-  assert.equal(await page.getByRole('link',{name:'People and organizations',exact:true}).count(),0);
+  const directoryPeople = page.locator('a[data-cc-navigation-destination][href="/directory/people"]');
+  const directoryEntities = page.locator('a[data-cc-navigation-destination][href="/directory/business-entities"]');
+  assert.equal(await directoryPeople.count(),0);
+  assert.equal(await directoryEntities.count(),0);
   await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'ready'});
   assert.equal(await page.getByText('ERP Base',{exact:true}).count(),0);
   await page.getByRole('link',{name:'Reporting and automation',exact:true}).click();
@@ -45,7 +48,7 @@ try {
   await page.unroute('**/api/crm/v1/bootstrap/');
   await assertCommandCenterApplicationShell(page,{navigationDepth:2,phase:'ready'});
   // The established CRM work areas stay inside the CRM module with their URLs.
-  for(const label of ['Solution Selling','Outreach Sequences','Google Workspace']) {
+  for(const label of ['Solution Selling','Outreach Sequences']) {
     assert.ok(await page.locator('nav').filter({hasText:'Contacts'}).getByText(label,{exact:true}).count());
   }
   await page.getByRole('link',{name:'Companies',exact:true}).click();
@@ -56,24 +59,26 @@ try {
   await page.getByRole('heading',{name:'Companies',exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'Currencies',exact:true}).count(),0);
   assert.equal(await page.getByRole('link',{name:'Number sequences',exact:true}).count(),0);
-  await page.getByRole('link',{name:'My preferences',exact:true}).waitFor();
-  await page.getByRole('link',{name:'People and organizations',exact:true}).click();
-  await page.getByRole('heading',{name:'People and organizations',exact:true}).waitFor();
-  assert.equal(new URL(page.url()).pathname,'/directory/parties');
+  assert.equal(await page.getByRole('link',{name:'My preferences',exact:true}).count(),0);
+  await directoryEntities.waitFor();
+  await directoryPeople.click();
+  await page.getByRole('heading',{name:'People',exact:true}).waitFor();
+  assert.equal(new URL(page.url()).pathname,'/directory/people');
   await page.getByRole('link',{name:'Settings',exact:true}).click();
-  assert.equal(new URL(page.url()).pathname,'/directory/parties','Opening Settings only opens its submenu');
+  assert.equal(new URL(page.url()).pathname,'/directory/people','Opening Settings only opens its submenu');
   await page.getByRole('link',{name:'Currencies',exact:true}).waitFor();
   await page.getByRole('link',{name:'Number sequences',exact:true}).waitFor();
+  await page.getByRole('link',{name:'User Preferences',exact:true}).waitFor();
   await page.getByRole('link',{name:'Countries',exact:true}).click();
   await page.getByText('Austria',{exact:true}).waitFor();
   await page.goBack();
-  await page.getByRole('heading',{name:'People and organizations',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'People',exact:true}).waitFor();
   await page.goBack();
   await page.getByRole('heading',{name:'Companies',exact:true}).waitFor();
   await page.goForward();
-  await page.getByRole('heading',{name:'People and organizations',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'People',exact:true}).waitFor();
   await page.reload();
-  await page.getByRole('heading',{name:'People and organizations',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'People',exact:true}).waitFor();
   assert.equal(new URL(page.url()).origin,origin);
   const mobile=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
   await mobile.goto(`${origin}/directory/countries`);

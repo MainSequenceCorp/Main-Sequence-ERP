@@ -1,13 +1,37 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button, Input, Textarea } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationCard, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { EntitySummary, ResourceActionConfirmationDialog, ResourceDetailShell } from "@dev-mainsequence/command-center-sdk/views";
+import { FormField } from "../FormField";
 import { ApiError, CatalogApi, ROOT, type CatalogRecord, type FieldSchema, type ResourceInfo } from "./api";
 import { Choice, Reference } from "./Fields";
 import { Conversion } from "./Conversion";
 const relations: Record<string, string> = { parent_uid: "categories", category_uid: "categories", group_uid: "unit-groups", unit_uid: "units", purchase_unit_uid: "units" };
 const labels: Record<string, string> = { parent_uid: "Parent category", category_uid: "Product category", group_uid: "Unit group", unit_uid: "Default unit", purchase_unit_uid: "Purchase unit", is_reference: "Reference unit", factor: "Conversion factor", rounding_increment: "Rounding increment", saleable: "Available for sale", purchasable: "Available for purchase", sale_description: "Sales description", purchase_description: "Purchase description" };
-const hints: Record<string, string> = { factor: "How many reference units make one of this unit. For a dozen, enter 12. A reference unit always has factor 1.", is_reference: "Create the group's reference unit first. Each group has one active reference.", rounding_increment: "Quantities round to a multiple of this positive value, for example 0.05 or 1.", purchase_unit_uid: "Use a unit from the default unit's group. Leave blank to use the default unit.", parent_uid: "Only categories without child categories can move to a different parent." };
+const fieldCopy: Record<string, { help: string; placeholder?: string }> = {
+  name: { help: "This name appears in the catalog and in record pickers." },
+  code: { help: "Enter a short identifier using uppercase letters, digits, dots, underscores or hyphens." },
+  description: { help: "Add details that help your team recognize this record.", placeholder: "e.g. For business customers in Europe" },
+  parent_uid: { help: "Choose the broader category, or leave it blank for a top-level category. Only categories without children can move." },
+  category_uid: { help: "Choose the existing category where this product or service belongs." },
+  group_uid: { help: "Choose the unit group that contains comparable units, such as units of weight." },
+  unit_uid: { help: "Choose the usual measuring unit for this item. Stock and sales use this unit." },
+  purchase_unit_uid: { help: "Choose a unit from the default unit's group, or leave this blank to purchase in the default unit." },
+  kind: { help: "Choose Product for a physical item or Service for work you provide or buy." },
+  is_reference: { help: "Create the group's reference unit first. Each group has one active reference." },
+  factor: { help: "Enter how many reference units make one of this unit. A reference unit always uses 1.", placeholder: "e.g. 12" },
+  rounding_increment: { help: "Quantities round to a multiple of this positive value.", placeholder: "e.g. 0.05" },
+  saleable: { help: "Choose Yes if this item can be added to sales documents." },
+  purchasable: { help: "Choose Yes if this item can be added to purchase orders." },
+  sale_description: { help: "Describe what customers receive when they buy this item.", placeholder: "e.g. Includes assembly and delivery" },
+  purchase_description: { help: "Tell suppliers what they should provide for this item.", placeholder: "e.g. Pack in cartons of 12" },
+};
+const recordExamples: Record<string, { name: string; code: string; description: string }> = {
+  items: { name: "e.g. Oak dining chair", code: "e.g. CHAIR-OAK", description: "e.g. Solid oak with a natural finish" },
+  categories: { name: "e.g. Dining furniture", code: "e.g. DINING", description: "e.g. Tables, chairs and benches" },
+  units: { name: "e.g. Dozen", code: "e.g. DOZEN", description: "e.g. Pack of 12 individual items" },
+  "unit-groups": { name: "e.g. Weight", code: "e.g. WEIGHT", description: "e.g. Grams and kilograms" },
+};
 const shape = (schema: FieldSchema) => schema.anyOf?.find(item => item.type !== "null") ?? schema;
 export function Editor({ api, info, uid, navigate }: { api: CatalogApi; info: ResourceInfo; uid: string; navigate: (path: string) => void }) {
   const [record, setRecord] = useState<CatalogRecord | null>(null), [values, setValues] = useState<Record<string, unknown>>({});
@@ -68,9 +92,12 @@ export function Editor({ api, info, uid, navigate }: { api: CatalogApi; info: Re
           const schema = shape(original), label = labels[key] ?? original.title ?? key;
           const required = info.input_schema.required?.includes(key) ?? false;
           const fixed = !!record && (info.key === "units" ? ["group_uid", "factor", "is_reference", "rounding_increment"] : info.key === "items" ? ["kind", "unit_uid", "purchase_unit_uid"] : []).includes(key);
-          return <Field key={key} label={label} required={required} disabled={!info.can_write || !!record?.archived_at || pending || blocked || fixed || key === "factor" && values.is_reference === true} description={fixed ? "This definition is fixed after creation. Create a new record to change it." : hints[key]}>
-            {relations[key] ? <Reference api={api} resource={relations[key]} label={label} value={String(values[key] ?? "")} onChange={value => change(key, value)} optional={!required} excludeUid={key === "parent_uid" ? uid : undefined} /> : schema.enum ? <Choice label={label} value={String(values[key] ?? "")} onChange={value => change(key, value)} options={schema.enum.map(value => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }))} /> : schema.type === "boolean" ? <Choice label={label} value={String(values[key] ?? false)} onChange={value => change(key, value === "true")} options={[{ value: "true", label: "Yes" }, { value: "false", label: "No" }]} /> : key.includes("description") ? <Textarea value={String(values[key] ?? "")} onChange={event => change(key, event.target.value)} maxLength={schema.maxLength} rows={3} /> : <Input value={String(values[key] ?? "")} onChange={event => change(key, event.target.value)} required={required} minLength={schema.minLength} maxLength={schema.maxLength} inputMode={["factor", "rounding_increment"].includes(key) ? "decimal" : undefined} />}
-          </Field>;
+          const copy = fieldCopy[key];
+          const examples = recordExamples[info.key];
+          const placeholder = (key === "name" || key === "code" || key === "description" ? examples?.[key] : undefined) ?? copy?.placeholder;
+          return <FormField key={key} label={label} help={copy?.help} required={required} disabled={!info.can_write || !!record?.archived_at || pending || blocked || fixed || key === "factor" && values.is_reference === true} description={fixed ? "This definition is fixed after creation. Create a new record to change it." : undefined}>
+            {relations[key] ? <Reference api={api} resource={relations[key]} label={label} value={String(values[key] ?? "")} onChange={value => change(key, value)} optional={!required} excludeUid={key === "parent_uid" ? uid : undefined} /> : schema.enum ? <Choice label={label} value={String(values[key] ?? "")} onChange={value => change(key, value)} options={schema.enum.map(value => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }))} /> : schema.type === "boolean" ? <Choice label={label} value={String(values[key] ?? false)} onChange={value => change(key, value === "true")} options={[{ value: "true", label: "Yes" }, { value: "false", label: "No" }]} /> : key.includes("description") ? <Textarea value={String(values[key] ?? "")} placeholder={placeholder} onChange={event => change(key, event.target.value)} maxLength={schema.maxLength} rows={3} /> : <Input value={String(values[key] ?? "")} placeholder={placeholder} onChange={event => change(key, event.target.value)} required={required} minLength={schema.minLength} maxLength={schema.maxLength} inputMode={["factor", "rounding_increment"].includes(key) ? "decimal" : undefined} />}
+          </FormField>;
         })}
         {info.can_write && <Button variant="primary" type="submit" pending={pending} disabled={blocked || !!record?.archived_at}>Save record</Button>}
         {record && info.can_archive && <Button variant={record.archived_at ? "outline" : "danger"} disabled={blocked || dirty || pending} onClick={() => setArchiveConfirm(true)}>{record.archived_at ? "Restore record" : "Archive record"}</Button>}

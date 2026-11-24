@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { concepts, modules, relationships } from "../../documentation/erp/relationship-map/catalog.mjs";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const origin = process.env.ERP_TEST_ARTIFACT_ORIGIN || "http://127.0.0.1:4175";
+const browser = await chromium.launch({ executablePath: process.env.ERP_TEST_CHROME || "/opt/google/chrome/chrome" });
+
+async function hoverLine(page, edge) {
+  // Sample the actual curve. Its bounding-box center may be another line or a card.
+  const point = await edge.evaluate(group => {
+    const path = group.querySelector(".react-flow__edge-path");
+    const canvas = group.closest(".react-flow").getBoundingClientRect();
+    for (let step = 1; step < 30; step++) {
+      const p = path.getPointAtLength(path.getTotalLength() * step / 30).matrixTransform(path.getScreenCTM());
+      if (p.x < canvas.left || p.x > canvas.right || p.y < canvas.top || p.y > canvas.bottom) continue;
+      if (document.elementFromPoint(p.x, p.y)?.closest(".react-flow__edge") === group) return { x: p.x, y: p.y };
+    }
+  });
+  assert.ok(point, "the relationship line has an exposed hover target");
+  await page.mouse.move(point.x, point.y);
+  await page.getByRole("tooltip").waitFor();
+}
+
+try {
+  for (const mobile of [false, true]) {
+    const context = await browser.newContext({
+      viewport: { width: mobile ? 360 : 1280, height: mobile ? 760 : 900 },
+      isMobile: mobile, hasTouch: mobile, colorScheme: mobile ? "dark" : "light",
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    const graph = page.getByLabel("Expandable ERP graph");
+    const nav = page.getByRole("navigation", { name: "Modules on the map" });
+    const button = (scope, name) => scope.getByRole("button", { name, exact: true });
+    const explore = name => button(graph, "Explore " + name);
+    const selected = page.getByRole("region", { name: "Selected node" });
+    const baseName = modules.find(m => m.id === "directory").label;
+    const expected = modules.map(m => "Explore " + m.label).concat([...concepts.values()].map(c => "Explore " + c.name));
+    async function checkFullMap() {
+      await explore("Operating company").waitFor();
+      assert.deepEqual((await graph.getByRole("button", { name: /^Explore / }).evaluateAll(items => items.map(el => el.getAttribute("aria-label")))).sort(), [...expected].sort());
+      assert.equal(await graph.locator('.react-flow__edge[data-id^="relation:"]').count(), relationships.length);
+      assert.equal(await graph.locator('.react-flow__edge[data-id^="member:"]').count(), concepts.size);
+      await page.waitForFunction(() => {
+        const pane = document.querySelector(".react-flow").getBoundingClientRect();
+        return [...document.querySelectorAll(".react-flow__node-concept")].every(el => {
+          const r = el.getBoundingClientRect();
+          return r.width > 15 && r.left >= pane.left - 1 && r.top >= pane.top - 1 && r.right <= pane.right + 1 && r.bottom <= pane.bottom + 1;
+        });
+      }, null, { timeout: 8000 });
+    }
+    for (const suffix of ["", "?open="]) {
+      await page.goto(origin + "/docs/relationship-map/" + suffix);
+      await checkFullMap();
+      for (const module of modules) assert.equal(await button(nav, module.id === "directory" ? "ERP Base" : module.label).count(), 1);
+    }
+    await explore(baseName).click();
+    await selected.getByRole("heading", { name: baseName, exact: true }).waitFor();
+    const baseRecords = [...concepts.values()].filter(c => c.module.id === "directory");
+    for (const c of baseRecords) await explore(c.name).waitFor();
+    await explore("Operating company").click();
+    await selected.getByRole("heading", { name: "Operating company", exact: true }).waitFor();
+    await selected.getByText("Operating company uses a default", { exact: false }).first().waitFor();
+    for (const name of ["Parent company", "Currency", "Employee"]) await button(selected, name).first().waitFor();
+    assert.equal(await graph.getByRole("button", { name: /^Explore / }).count(), expected.length);
+    if (!mobile) {
+      await explore("Operating company").hover({ position: { x: 6, y: 6 } });
+      const tip = page.getByRole("tooltip");
+      await tip.getByText("Operating company", { exact: true }).waitFor();
+      assert.ok(await tip.evaluate(el => {
+        const canvas = el.parentElement.getBoundingClientRect();
+        const card = document.querySelector('[aria-label="Explore Operating company"]');
+        const r = card.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        const box = el.getBoundingClientRect();
+        const previous = el.style.cssText;
+        el.style.left = (x - canvas.left - 8) + "px";
+        el.style.top = (y - canvas.top - 8) + "px";
+        const passesThrough = card.contains(document.elementFromPoint(x, y));
+        el.style.pointerEvents = "auto";
+        const onTop = el.contains(document.elementFromPoint(x, y));
+        el.style.cssText = previous;
+        return passesThrough && onTop && box.left >= canvas.left && box.right <= canvas.right;
+      }));
+      await page.keyboard.press("Escape");
+      await tip.waitFor({ state: "hidden" });
+    }
+    const guide = selected.getByRole("link", { name: "Read the guide" });
+    await guide.click();
+    await page.getByRole("heading", { name: "Operating companies", exact: true }).waitFor();
+    await page.goBack();
+    await button(selected, "Business entity").click();
+    await selected.getByRole("heading", { name: "Business entity", exact: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("concept"), "organization");
+    await guide.click();
+    await page.getByRole("heading", { name: "Business entities", exact: true }).waitFor();
+    await page.goBack();
+    await button(selected, "Operating company").click();
+    await button(selected, "Employee").first().click();
+    await selected.getByRole("heading", {name: "Employee", exact: true}).waitFor();
+    assert.equal(await explore("Operating company").count(), 1);
+    const shareUrl = page.url();
+    await page.reload();
+    await selected.getByRole("heading", {name: "Employee", exact: true}).waitFor();
+    await button(nav, "All modules").click();
+    await checkFullMap();
+    await page.goBack();
+    assert.equal(page.url(), shareUrl);
+    await button(nav, "ERP Base").click();
+    await button(graph, "Collapse " + baseName).click();
+    await button(graph, "Expand " + baseName).waitFor();
+    assert.equal(await explore("Operating company").count(), 0);
+    assert.equal(await explore("Sales order").count(), 1);
+    await page.reload();
+    await button(graph, "Expand " + baseName).click();
+    await explore("Operating company").waitFor();
+    await button(graph, "Collapse " + baseName).click();
+    await button(nav, "All modules").click();
+    await checkFullMap();
+    // Go straight from the full graph into Sales, using the canvas and a keyboard.
+    await explore("Sales").click();
+    await explore("Sales order").focus();
+    await page.keyboard.press("Enter");
+    await selected.getByRole("heading", { name: "Sales order", exact: true }).waitFor();
+    assert.equal(await explore("Operating company").count(), 1);
+    await page.getByRole("searchbox").fill("operating companies");
+    const results = page.getByRole("region", { name: "Search results" });
+    await results.getByRole("button", { name: /Operating company ERP Base/ }).click();
+    await selected.getByRole("heading", { name: "Operating company", exact: true }).waitFor();
+    await button(page, "Browse all concepts").click();
+    assert.equal(await results.getByRole("button").count(), concepts.size);
+    await button(page, "Close results").click();
+    const legend = page.getByRole("region", { name: "Map legend" });
+    for (const key of ["Dashed arrow", "Solid arrow", "Solid line"]) await legend.getByText(key, { exact: true }).waitFor();
+    await page.goto(origin + "/docs/relationship-map/?concept=parent-company");
+    await selected.getByRole("heading", { name: "Parent company", exact: true }).waitFor();
+    if (!mobile) {
+      await graph.scrollIntoViewIfNeeded();
+      const edge = graph.getByRole("img", { name: "Subsidiary belongs to a Parent company", exact: true });
+      await hoverLine(page, edge);
+      assert.equal(await page.getByRole("tooltip").innerText(), "Subsidiary belongs to a Parent company");
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.getByRole("region", {name:"Selected connection"}).getByRole("heading", {name:"Subsidiary and Parent company"}).waitFor();
+    }
+    await button(graph, "Fit full graph").click();
+    await checkFullMap();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  console.log("Verified the complete graph on desktop and mobile, including Base on All modules, every business edge, selection, fold/expand, hover, search, guides and saved links.");
+} finally { await browser.close(); }

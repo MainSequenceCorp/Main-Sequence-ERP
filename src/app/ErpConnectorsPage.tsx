@@ -77,6 +77,15 @@ export function useConnectorCatalog(
   return useConnectorRead(api, policyVersion, routeKey, readConnectorCatalog);
 }
 
+const readConnectorWorkflows = (api: ErpSettingsApi, _policyVersion: number, signal: AbortSignal) => api.integrations(signal);
+
+export function useBankReconciliationWorkflow(api: ErpSettingsApi, policyVersion: number | null) {
+  const { discovery } = useConnectorRead(api, policyVersion, "bank-reconciliation", readConnectorWorkflows);
+  if (discovery.status !== "ready") return undefined;
+  return discovery.settings.integrations.find(item =>
+    item.key === "banking.finance.bank-reconciliation" && item.active && item.can_access);
+}
+
 export function connectorTitle(key: string) {
   return key.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 }
@@ -204,7 +213,7 @@ export function ErpConnectorsPage(props: WorkspaceProps) {
         </> : <ApplicationStatusScreen variant="contained" state="error" title="Connector unavailable"
           message="This connector is unavailable in the current environment." action={{ label: "All connectors", onSelect: () => props.navigate("/connectors") }} />}
     </ApplicationPageStack></ApplicationPage>
-    {selected?.site && <ConnectorSiteModal key={selected.site.release_uid} host={props.host} site={selected.site} title={connectorTitle(selected.key) + " configuration"}
+    {selected?.site && <ConnectorSiteModal key={selected.site.release_uid} host={props.host} site={selected.site} title={connectorTitle(selected.key)}
       context={props.context} returnFocusId={`configure-${selected.key}`} onClose={() => setSelection(undefined)} />}
   </>;
 }

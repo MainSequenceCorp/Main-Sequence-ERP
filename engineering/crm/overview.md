@@ -7,39 +7,51 @@ API repository's MkDocs documentation.
 
 ## Run locally
 
-In the Codex project toolbar, choose **Launch ERP locally**. In VS Code, select
-**ERP local: Vite + API + Tau** and press F5. Both use the same launcher. It starts the shared ERP API on
-`127.0.0.1:38641`, Tau local mode on `127.0.0.1:38642`, the user guide on
-`127.0.0.1:38643`, and Vite on `127.0.0.1:38644`. Vite forwards `/api/` and
-`/extensions/` to FastAPI, `/tau/` to Tau, and `/docs/` to the guide server.
+In the Codex project toolbar, choose **Launch full ERP locally**. It starts the
+ERP frontend, shared API, Banking and Google Workspace APIs and sites, and the
+local Tau assistant. In VS Code, select **ERP local: Vite + API + Tau** and press
+F5. Both use the same stack launcher. Open
+`http://127.0.0.1:38644/` once it prints the frontend URL. The default loopback
+ports are `38641` for the ERP API, `38642` for Tau, `38643` for the user guide and
+`38644` for the ERP frontend. Vite forwards `/api/` and `/extensions/` to FastAPI,
+`/tau/` to Tau, and `/docs/` to the guide server.
 The launcher reuses the configured MetaTables local runtime or starts it on
 `127.0.0.1:38645`. It requires ready SQLite and the configured DataSource UID
 before starting the ERP API.
 
-The launcher reads `config/erp/local-checkouts.json` for synthetic deployment
-identities and the sibling connector checkouts. It starts BankingConnectors on
-`127.0.0.1:38793` and GoogleConnector on `127.0.0.1:38801`. Once their local
-sites and ERP are ready, it registers each site through ERP's scoped catalog
-endpoints. Use **Settings → Connectors → Review** to approve a new local site.
-Set
-`ERP_LOCAL_BANKING_PORT` or `ERP_LOCAL_GOOGLE_CONNECTOR_PORT` to move a
-connector listener. The launcher stores local peer keys under `.local/erp/`
-and keeps the previous keys for the same scope on restart.
+The launcher reads `config/erp/local-checkouts.json` for the sibling connector
+checkouts and their local deployment identities. It starts both the API and
+configuration site for each connector. Banking defaults to API port `38793`
+and site port `38796`. Google Workspace defaults to API port `38801` and site
+port `38795`. Once both sites and ERP are ready, the launcher registers each
+connector through ERP's catalog.
+
+Use `ERP_LOCAL_API_PORT`, `ERP_LOCAL_BANKING_PORT`, or
+`ERP_LOCAL_GOOGLE_CONNECTOR_PORT` in `.local/erp/dev-stack.env` to change the API
+ports. Give each service a distinct port. The launcher passes the configured
+origins to the Vite proxies and reuses the local credentials for the same scope
+on restart.
+
+Open **Settings → Connectors**, turn **Banking** or **Google Workspace** on,
+then select **Configure**. New connectors start off. Restarting the local stack
+preserves the saved switch settings.
 
 Choose the company for each new bank account in **Settings → Connectors →
 Banking → Configure**. Banking lists active operating companies from Business
 Directory. For Google provider access, provision the
 approved local OAuth client for the generated installation and its registered
 loopback callback, then restart. Without a client, GoogleConnector serves its
-manifest and reports setup required for provider access. Enable the desired
-bindings in **Settings → Connectors**.
+manifest and reports setup required for provider access.
 The launcher checks that these ports are free, refreshes the saved Main Sequence
 sign-in with the API repository's SDK, and gives the API, Tau, and Vite platform
-proxy the same user session. A failed or slow bootstrap and platform-proxy probes
-report warnings without stopping the local CRM services. The frontend URL is
-printed before the bootstrap probe completes. A bootstrap failure is not reported
-as a ready stack. Stop the launch with Ctrl+C in the Codex terminal or the VS
-Code debugger's Stop control. The launcher stops the processes it started.
+proxy the same user session. Slow or unsuccessful bootstrap and platform probes
+report warnings in the launch terminal while ERP remains available.
+
+On Linux with a systemd user session, the Codex action starts a user service.
+Clicking the action again shows logs from the running stack. The local settings
+file supplies launch overrides. **Stop local ERP** stops the service. Ctrl+C
+closes the log view. Other Codex launches run in the foreground and stop with
+Ctrl+C. VS Code uses the debugger's Stop control.
 
 Open `http://127.0.0.1:38644/contacts` directly for local development. This
 top-level Vite page calls `/api/crm/v1/` through the same-origin proxy. It does
@@ -92,9 +104,10 @@ starting, and the local Vite proxy renews it when it nears expiry. This uses
 the CLI sign-in stored on this machine; if renewal fails, sign in to Main
 Sequence again and restart the stack.
 
-Before the first launch, run `uv sync --locked` in the sibling API repository
-and `npm ci` here. The launcher needs Main Sequence SDK 9 in that environment
-for `mainsequence refresh-token` and `mainsequence auth token`; sign in once with
+Before the first launch, run `uv sync --locked` in the sibling ERP API and both
+connector repositories. Run `npm ci` here and in both connector repositories.
+The launcher uses Main Sequence SDK 9 from the ERP API environment to refresh
+the saved session and obtain a local access token. Sign in once with
 `mainsequence login`. The configuration uses that API repository's `.venv` and
 the local Node 24 runtime at
 `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node`.
