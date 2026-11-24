@@ -178,8 +178,8 @@ verification.** Prepare the reviewed changes, migration results, tests and
 release scope before requesting approval. Local commits are permitted; a push,
 release tag, workflow reconciliation or other action that can trigger platform
 deployment is not permitted without that approval. Passing CI is not approval.
-Release automation must enforce this approval gate before publishing deployment
-tags; it must not promote changes merely because they passed tests.
+For the shared ERP API, the approved push to `main` starts deployment.
+For the ERP site, approval precedes publishing the UI release tag.
 
 When platform deployment is not approved, finish all authorized local work and
 mark the module locally verified, awaiting approval. Its platform deployment
@@ -363,10 +363,9 @@ The companion API repository owns ADR 0005,
 `engineering/architecture/adr/0005-single-erp-api-deployment.md`. It supersedes
 the previous per-module deployment decision.
 
-1. Release the ERP API through the existing `crm-api.yaml` workflow and
-   `crm` resource. One `v<major>.<minor>.<patch>-erp-api` tag selects
-   the release group. Run the affected-module, dependency and shared API
-   tests before proposing promotion.
+1. Each push to the ERP API repository's `main` branch starts the existing
+   `crm-api.yaml` workflow for the `crm` resource, migration Job and assistant.
+   Run the affected-module, dependency and shared API tests before the push.
 2. Run the coordinated migration Job before API promotion. Module providers,
    version tables and histories remain independent. Use server-owned
    provisioning and the expected governed DataSource to choose the ordered
@@ -393,7 +392,7 @@ belong in that module's engineering documentation.
 | 1. ADR — Architecture Decision Record | Use the documented module functionality review to create the module's own API-extension ADR before development: scope, decisions and rationale, dependencies, model/migration ownership, object-management operations, HTTP contracts, validation/permissions, selected business integrations, compatibility and acceptance criteria. | The module is accompanied by a written ADR defining backend implementation direction and the API contract consumed by the frontend. Agent and MCP design remain deferred. |
 | 2. Development | Implement backend models, migrations, deterministic object management and HTTP API contracts. Develop the companion frontend alongside it against those contracts. Include selected business integrations, maintained concepts/business rules, API examples/errors and model/migration documentation. | Backend and frontend implementations are ready for verification, with each module retaining its own records and migrations. |
 | 3. Testing | Verify fresh installation and upgrades, business rules, permissions, contracts, backend-only use, frontend behavior and selected integrations in confirmed MetaTables local mode. Exercise migration reconciliation, concurrency and recovery where relevant; check existing behavior is preserved. | Local checks and end-to-end scenarios pass, with a reproducible test report, actual runtime/source identity, fixture scope, limitations and separate backend, frontend and migration evidence. |
-| 4. Deployment | Perform the first deployment locally against MetaTables local SQLite. Prepare release evidence and obtain explicit user approval before any platform deployment or triggering push/tag. After approval, run the coordinated migration Job and deploy through the shared ERP API workflow and release tag; verify exact revisions, active schema and live operations. | Local deployment passes first. Platform deployment is either explicitly awaiting approval or approved and verified; maintain setup/launch/recovery instructions and record approval, tags, revisions and migration results. |
+| 4. Deployment | Perform the first deployment locally against MetaTables local SQLite. Prepare release evidence and obtain explicit user approval before pushing to the ERP API repository's `main` branch. The push starts the shared workflow. Verify the coordinated migration Job, serving revisions, active schema and live operations. | Record local deployment results, platform approval, the workflow run and its serving revisions and migration results. |
 | 5. Frontend integration and verification | Verify the companion frontend against the locally running API first. Integrate the module's current user guide into the shared General/Modules documentation structure and verify its built navigation on desktop and mobile. After platform approval and backend readiness, release the compatible shared ERP build through the one frontend workflow and tag, and verify real user workflows, permissions, loading/error states and selected handoffs. | Ship the module-owned guide in the one documentation site and ERP artifact; pass the shared documentation requirements, navigation/link/build checks, and record local integration evidence separately. Module completion requires approved platform deployment and verified hosted frontend/backend integration. |
 
 Frontend design and development use the API ADR's contracts and continue alongside
