@@ -290,7 +290,7 @@ export default function App() {
       setGate("transport");
       return;
     }
-    const trustedOrigin = !!parentOrigin && (/^https:\/\/[^/]+$/.test(parentOrigin) || (allowLoopbackParent && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(parentOrigin)));
+    const trustedOrigin = !!parentOrigin && URL.canParse(parentOrigin) && (/^https:\/\/[^/]+$/.test(parentOrigin) || (allowLoopbackParent && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(parentOrigin)));
     if (!trustedOrigin || window.parent === window) {
       setError("Open Main Sequence ERP from Command Center.");
       return;
