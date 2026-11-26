@@ -142,6 +142,7 @@ test("local launcher publishes fixture deployments and seeds missing workflow bi
   const fixtures = ["existing", "fresh"].map(key => ({
     key, label: key,
     release: `${key}-api`, site: `${key}-site`, siteRevisionUid: `${key}-revision`, workflows: [],
+    requiredModuleKeys: key === "fresh" ? ["finance"] : [],
   }));
   const writes: {path: string; body: unknown}[] = [];
   context.mock.method(console, "log", () => {});
@@ -164,8 +165,8 @@ test("local launcher publishes fixture deployments and seeds missing workflow bi
     "connector-catalog/fresh/deployment/",
     "connector-bindings/fresh/",
   ]);
-  assert.deepEqual(writes[0].body, { site_release_uid: "existing-site", site_revision_uid: "existing-revision" });
-  assert.deepEqual(writes[1].body, { site_release_uid: "fresh-site", site_revision_uid: "fresh-revision" });
+  assert.deepEqual(writes[0].body, { site_release_uid: "existing-site", site_revision_uid: "existing-revision", required_module_keys: [] });
+  assert.deepEqual(writes[1].body, { site_release_uid: "fresh-site", site_revision_uid: "fresh-revision", required_module_keys: ["finance"] });
   assert.deepEqual(writes[2].body, { expected_revision: 5, release_uid: "fresh-api", workflows: [] });
 });
 

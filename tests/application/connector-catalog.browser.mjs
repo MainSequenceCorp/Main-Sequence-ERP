@@ -25,6 +25,12 @@ try {
     const fixtureBankLabel = "Bank account •••• 0042";
     let canManage = true;
     let enabled = false;
+    let financeActive = false;
+    const financeBlocker = {
+      code: "connector_required_modules_inactive",
+      module_keys: ["finance"],
+      message: "This connector requires Finance. Activate the required modules in ERP Settings.",
+    };
     let version = 1;
     let bankingInstalled = false;
     let reconciliationAllowed = false;
@@ -45,7 +51,8 @@ try {
     } }));
     await page.route("**/api/erp/v1/connector-catalog/", route => route.fulfill({ json: {
       can_manage: canManage, connectors: [
-        { key: connectorKey, version, installation_uid: installationUid, enabled, site, mcp: null, agent: null },
+        { key: connectorKey, version, installation_uid: installationUid, enabled, site, mcp: null, agent: null,
+          required_module_keys: ["finance"], activation_blocker: financeActive ? null : financeBlocker },
         ...(bankingInstalled ? [{ key: "banking", version, installation_uid: installationUid, enabled: true, site, mcp: null, agent: null }] : []),
       ],
     } }));
@@ -112,6 +119,12 @@ try {
     assert.equal(await configure.count(), 0);
     assert.equal(await embedded.count(), 0);
     assert.equal(await page.getByRole("button", { name: /^(Review|Approve|Revoke|Enable Bank reconciliation)/ }).count(), 0);
+    await page.getByText(financeBlocker.message, { exact: true }).waitFor();
+    assert.equal(await toggle.isDisabled(), true);
+    assert.equal(activationWrites.length, 0);
+    financeActive = true;
+    await page.reload();
+    await page.locator('[role="switch"][aria-label="Fixture Connector"]:enabled').waitFor();
     await toggle.press("Space");
     await page.getByRole("switch", { name: "Fixture Connector", checked: true }).waitFor();
     assert.equal(await embedded.count(), 0);
@@ -143,6 +156,10 @@ try {
     assert.equal(await configure.count(), 0);
     await toggle.click();
     await configure.waitFor();
+    financeActive = false;
+    await page.evaluate(() => dispatchEvent(new Event("focus")));
+    await page.getByText(financeBlocker.message, { exact: true }).waitFor();
+    assert.equal(await toggle.isEnabled(), true);
     await page.locator('[role="switch"][aria-label="Fixture Connector"]:not([aria-busy="true"])').waitFor();
     await toggle.click();
     await configure.waitFor({ state: "detached" });

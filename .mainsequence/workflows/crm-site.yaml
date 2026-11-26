@@ -24,7 +24,6 @@ resources:
       automatic_deployment: true
       automatic_redeployment:
         enabled: true
-        tag_regex: '^v[0-9]+[.][0-9]+[.][0-9]+-erp-ui$'
       revision_retention_count: 3
       # Main Sequence resolves the existing CRM resource key to the shared ERP
       # API release in this site's Environment at build time. The platform sets

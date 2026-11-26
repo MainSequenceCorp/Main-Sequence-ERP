@@ -85,8 +85,7 @@ archived. No platform writes or deployment are authorized.
 The existing `.mainsequence/workflows/crm-site.yaml` retains the one site identity.
 The site uses `VITE_ERP_FASTAPI_RELEASE_UID` for the shared API in the intended
 Environment. Modules retain their models and migration histories and ship
-through the common ERP API release. The frontend artifact uses its existing
-`-erp-ui` tag.
+through the common ERP API release. Pushes to `main` deploy the frontend artifact.
 
 Prepare the backend binding and validate the shared site declaration before
 requesting platform approval. Local checks do not authorize a triggering push,

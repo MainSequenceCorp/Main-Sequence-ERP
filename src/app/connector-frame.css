@@ -5,6 +5,11 @@
   gap: .5rem;
 }
 
+.erp-connector-blocker {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .erp-connector-switch-track {
   display: inline-flex;
   align-items: center;

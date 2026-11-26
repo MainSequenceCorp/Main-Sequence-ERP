@@ -147,6 +147,13 @@ try {
     }
     await button(graph, "Fit full graph").click();
     await checkFullMap();
+    await page.goto(origin + "/docs/relationship-map/?concept=connector");
+    await selected.getByText("Connector installation can require an active", { exact: false }).waitFor();
+    await button(selected, "ERP module").first().click();
+    await selected.getByText("ERP module can be required by a Connector installation.", { exact: true }).waitFor();
+    await page.goBack();
+    await guide.click();
+    await page.getByRole("heading", { name: "Connectors", exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.deepEqual(errors, []);
     await context.close();

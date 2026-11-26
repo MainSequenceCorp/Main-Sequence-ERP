@@ -16,6 +16,8 @@ Open **Settings → Connectors** to see the catalog for your Environment.
 
 Search by connector name. Administrators can switch an installation on or off. When a site is available to you and the connector is on, **Configure** opens its settings in a dialog.
 
+If a connector's required modules are inactive, its switch shows which modules are needed. Activate them in **Settings → Modules**, then return to **Connectors** and turn the connector on. Banking requires Finance.
+
 ## Common tasks
 
 1. Find the connector in the catalog and check its switch.

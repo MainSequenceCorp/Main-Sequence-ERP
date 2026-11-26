@@ -19,6 +19,10 @@ export async function prepareLocalConnectors({ siteRoot, apiOrigin, env, dataSou
     const { checkout, apiReleaseUid: release, siteReleaseUid: site, siteRevisionUid } = fixture;
     if (!checkout || checkout !== path.basename(checkout)) throw new Error(`Missing local checkout for ${key}`);
     const root = path.resolve(siteRoot, "..", checkout);
+    const declaration = JSON.parse(await readFile(path.join(root, "erp-connector.json"), "utf8"));
+    if (declaration.connector_key !== key || !Array.isArray(declaration.required_module_keys)) {
+      throw new Error(`Missing ERP module declaration for ${key}`);
+    }
     const { development, createCredentials, environment } = await import(pathToFileURL(path.join(root, "scripts/erp-local.mjs")));
     const file = path.join(folder, `${key}-${scope}.env`);
     await mkdir(folder, { recursive: true, mode: 0o700 });
@@ -40,7 +44,8 @@ export async function prepareLocalConnectors({ siteRoot, apiOrigin, env, dataSou
     targets[release] = { origin, token };
     sites[site] = `http://127.0.0.1:${development.sitePort}`;
     catalogSites[site] = { origin: sites[site], revision_uid: siteRevisionUid, connector_key: key };
-    config.push({ ...development, ...fixture, key, release, site, root, python: path.join(root, ".venv/bin/python"),
+    config.push({ ...development, ...fixture, key, release, site, root, requiredModuleKeys: declaration.required_module_keys,
+      python: path.join(root, ".venv/bin/python"),
       port, origin, env: { ...env, ERP_USER_PREFERENCES_LOCAL_SCOPE_UID: scope, ...settings.connector } });
   }
   return { config, env: {
@@ -73,6 +78,7 @@ export async function registerLocalConnectors(apiOrigin, connectors) {
     await save(`${endpoint}/deployment/`, {
       site_release_uid: connector.site,
       site_revision_uid: connector.siteRevisionUid,
+      required_module_keys: connector.requiredModuleKeys,
     });
 
     const registry = await read("connector-registry/");

@@ -138,10 +138,12 @@ function ConnectorControls({ item, canManage, pendingKey, toggle, configure }: {
 }) {
   const title = connectorTitle(item.key);
   const enabled = item.enabled === true;
+  const blocker = item.activation_blocker;
+  const blockerId = `activate-${item.key}-blocker`;
   return <div className="erp-connector-controls">
     {canManage && typeof item.enabled === "boolean" ? <Button
-      role="switch" aria-checked={enabled} aria-label={title}
-      pending={pendingKey === item.key} disabled={pendingKey !== null && pendingKey !== item.key}
+      role="switch" aria-checked={enabled} aria-label={title} aria-describedby={blocker ? blockerId : undefined}
+      pending={pendingKey === item.key} disabled={(!enabled && !!blocker) || (pendingKey !== null && pendingKey !== item.key)}
       onClick={() => toggle(item)}
     ><span className="erp-connector-switch-track" aria-hidden="true" />{enabled ? "On" : "Off"}</Button>
       : <Badge variant={enabled ? "success" : "neutral"}>
@@ -149,6 +151,7 @@ function ConnectorControls({ item, canManage, pendingKey, toggle, configure }: {
       </Badge>}
     {enabled && item.site && <Button id={`configure-${item.key}`} aria-label={`Configure ${title}`}
       disabled={pendingKey === item.key} onClick={() => configure(item)}>Configure</Button>}
+    {blocker && <p id={blockerId} className="erp-connector-blocker">{blocker.message}</p>}
   </div>;
 }
 
@@ -183,6 +186,7 @@ export function ErpConnectorsPage(props: WorkspaceProps) {
 
   async function toggle(item: ConnectorCatalogEntry) {
     if (!canManage || pendingKey !== null || typeof item.enabled !== "boolean") return;
+    if (!item.enabled && item.activation_blocker) return;
     setPendingKey(item.key);
     setFailure(null);
     try {

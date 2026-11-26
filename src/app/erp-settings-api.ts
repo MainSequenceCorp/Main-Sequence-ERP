@@ -63,6 +63,12 @@ export interface ConnectorCatalogEntry {
   installation_uid: string;
   version: number;
   enabled?: boolean;
+  required_module_keys?: string[] | null;
+  activation_blocker?: {
+    code: "connector_module_requirements_missing" | "connector_required_modules_inactive";
+    module_keys: string[];
+    message: string;
+  } | null;
   site: ConnectorSite | null;
   mcp: { resource_release_uid: string; url?: string } | null;
   agent: { uid: string } | null;
