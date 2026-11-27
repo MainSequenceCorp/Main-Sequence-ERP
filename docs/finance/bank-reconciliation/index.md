@@ -11,6 +11,7 @@ slug: /finance/bank-reconciliation/
 ## Open this page
 
 Open **Settings → Connectors**, find **Banking**, and select **Configure**.
+An ERP administrator can turn on Banking once the Finance module is active.
 
 ## What you can do
 

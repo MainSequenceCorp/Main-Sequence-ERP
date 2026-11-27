@@ -79,17 +79,20 @@ export async function registerLocalConnectors(apiOrigin, connectors) {
       site_release_uid: connector.site,
       site_revision_uid: connector.siteRevisionUid,
       required_module_keys: connector.requiredModuleKeys,
+      ...(connector.registerApi ? { api_release_uid: connector.release } : {}),
     });
 
-    const registry = await read("connector-registry/");
     const previouslyRegistered = existing?.pending?.site_release_uid || existing?.approved?.site_release_uid || existing?.site;
-    if (!previouslyRegistered && !registry.bindings.some(binding => binding.connector_key === connector.key)) {
-      await save(`connector-bindings/${encodeURIComponent(connector.key)}/`, {
-        expected_revision: registry.revision,
-        release_uid: connector.release,
-        workflows: connector.workflows,
-        workflow_settings: connector.workflowSettings,
-      });
+    if (!previouslyRegistered && connector.workflows?.length) {
+      const registry = await read("connector-registry/");
+      if (!registry.bindings.some(binding => binding.connector_key === connector.key)) {
+        await save(`connector-bindings/${encodeURIComponent(connector.key)}/`, {
+          expected_revision: registry.revision,
+          release_uid: connector.release,
+          workflows: connector.workflows,
+          workflow_settings: connector.workflowSettings,
+        });
+      }
     }
 
     console.log(`${connector.label}: local site registered in ERP.`);

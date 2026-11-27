@@ -4,8 +4,7 @@
     "apiReleaseUid": "00000000-0000-4000-8000-000000000002",
     "siteReleaseUid": "00000000-0000-4000-8000-000000000012",
     "siteRevisionUid": "00000000-0000-4000-8000-000000000022",
-    "workflows": ["finance.bank-reconciliation"],
-    "workflowSettings": { "finance.bank-reconciliation": { "placement": "module_menu" } }
+    "registerApi": true
   },
   "google-workspace": {
     "checkout": "googleconnector-5d9fa735-92a5-4c94-88b5-2ca6574d4f2d",
