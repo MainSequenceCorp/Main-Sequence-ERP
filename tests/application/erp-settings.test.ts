@@ -138,11 +138,11 @@ test("an OFF connector retains its manager's switch state without exposing surfa
   assert.equal(reads, 0);
 });
 
-test("local launcher publishes fixture deployments and seeds missing workflow bindings", async context => {
-  const fixtures = ["existing", "fresh"].map(key => ({
-    key, label: key,
+test("local launcher registers Banking without using the legacy connector registry", async context => {
+  const fixtures = ["existing", "banking"].map(key => ({
+    key, label: key, registerApi: key === "banking",
     release: `${key}-api`, site: `${key}-site`, siteRevisionUid: `${key}-revision`, workflows: [],
-    requiredModuleKeys: key === "fresh" ? ["finance"] : [],
+    requiredModuleKeys: key === "banking" ? ["finance"] : [],
   }));
   const writes: {path: string; body: unknown}[] = [];
   context.mock.method(console, "log", () => {});
@@ -155,19 +155,16 @@ test("local launcher publishes fixture deployments and seeds missing workflow bi
     if (path === "connector-catalog/") return Response.json({ connectors: [
       { key: "existing", version: 2, site: null, pending: { site_release_uid: "existing-site" }, approved: null },
     ] });
-    if (path === "connector-registry/") return Response.json({ revision: 5, bindings: [] });
     throw new Error(`Unexpected fixture request ${path}`);
   });
 
   await registerLocalConnectors("http://127.0.0.1:38641", fixtures);
   assert.deepEqual(writes.map(item => item.path), [
     "connector-catalog/existing/deployment/",
-    "connector-catalog/fresh/deployment/",
-    "connector-bindings/fresh/",
+    "connector-catalog/banking/deployment/",
   ]);
   assert.deepEqual(writes[0].body, { site_release_uid: "existing-site", site_revision_uid: "existing-revision", required_module_keys: [] });
-  assert.deepEqual(writes[1].body, { site_release_uid: "fresh-site", site_revision_uid: "fresh-revision", required_module_keys: ["finance"] });
-  assert.deepEqual(writes[2].body, { expected_revision: 5, release_uid: "fresh-api", workflows: [] });
+  assert.deepEqual(writes[1].body, { site_release_uid: "banking-site", site_revision_uid: "banking-revision", required_module_keys: ["finance"], api_release_uid: "banking-api" });
 });
 
 test("catalog checks have a longer deadline and retain caller cancellation", async (t) => {

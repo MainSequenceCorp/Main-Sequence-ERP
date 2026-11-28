@@ -1,5 +1,6 @@
 import type { AssistantMetadata, AssistantViewer } from "./assistant/contracts";
 export const ERP_ROOT = "/api/erp/v1";
+export const ERP_BOOTSTRAP_PATH = `${ERP_ROOT}/bootstrap/`;
 const moduleCatalogTimeoutMs = 120_000;
 
 export const optionalModuleKeys = ["crm", "catalog", "sales", "finance", "projects", "people", "collaboration", "marketing", "inventory", "purchasing", "manufacturing", "commerce", "reporting"] as const;
@@ -110,7 +111,7 @@ export class ErpSettingsApi {
     }
     return payload as T;
   }
-  bootstrap(signal?: AbortSignal) { return this.request<ErpBootstrap>(`${ERP_ROOT}/bootstrap/`, "GET", undefined, signal, moduleCatalogTimeoutMs); }
+  bootstrap(signal?: AbortSignal) { return this.request<ErpBootstrap>(ERP_BOOTSTRAP_PATH, "GET", undefined, signal, moduleCatalogTimeoutMs); }
   getPreferences(signal?: AbortSignal) { return this.request<UserPreferences>(`${ERP_ROOT}/user-preferences/`, "GET", undefined, signal); }
   preferences(hidden_module_keys: string[], expected_version: number) { return this.request<UserPreferences>(`${ERP_ROOT}/user-preferences/`, "PUT", { hidden_module_keys, expected_version }); }
   modules(signal?: AbortSignal) { return this.request<ModuleSettings>(`${ERP_ROOT}/modules/`, "GET", undefined, signal, moduleCatalogTimeoutMs); }

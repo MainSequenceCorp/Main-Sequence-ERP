@@ -42,7 +42,7 @@ try {
   page.on("pageerror", error => failures.push(String(error)));
   page.on("response", response => { if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`); });
   await page.goto(origin + "/");
-  await page.getByRole("heading", { name: "CRM is unavailable" }).waitFor();
+  await page.getByRole("heading", { name: "ERP is unavailable" }).waitFor();
   // A packaged non-local app correctly requires its host, rather than falling back to developer credentials.
   await page.goto(origin + "/docs/");
   for (const path of pages) {
@@ -59,7 +59,7 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       const back = page.getByRole("link", { name: "Back to application", exact: true, includeHidden: true }).first();
       assert.equal(await back.getAttribute("href"), "/");
-      if (width === 1280) { await page.getByRole("link", { name: "Back to application", exact: true }).click(); await page.getByRole("heading", { name: "CRM is unavailable" }).waitFor(); }
+      if (width === 1280) { await page.getByRole("link", { name: "Back to application", exact: true }).click(); await page.getByRole("heading", { name: "ERP is unavailable" }).waitFor(); }
     }
   }
   assert.deepEqual(failures, []);

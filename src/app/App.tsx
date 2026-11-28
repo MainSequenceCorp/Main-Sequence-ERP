@@ -59,7 +59,7 @@ import { assistantConfiguration } from "./assistant/assistant-config";
 import { crmErrorDetail } from "../erp/crm/api-error";
 import { hostedBridgeReplyTimeoutMs, isUnmatchedIframeReply } from "../platform/command-center/iframe-session";
 import { applyCrmLocale } from "../platform/localization/localization";
-import { ERP_ROOT, ErpSettingsApi, moduleAccess, routeModule, visibleModule, type ErpBootstrap, type ModuleSettings } from "./erp-settings-api";
+import { ERP_BOOTSTRAP_PATH, ERP_ROOT, ErpSettingsApi, moduleAccess, routeModule, visibleModule, type ErpBootstrap, type ModuleSettings } from "./erp-settings-api";
 import { ModuleSettingsPage, UserPreferencesPage } from "./ErpSettingsPages";
 import { connectorTitle, ErpConnectorsPage, useBankReconciliationWorkflow, useConnectorCatalog } from "./ErpConnectorsPage";
 import "./navigation.css";
@@ -97,6 +97,7 @@ const catalogIncluded = import.meta.env.VITE_CATALOG_ENABLED !== "false";
 const localDevelopment = import.meta.env.DEV && window.parent === window;
 const hostSessionTimeoutMs = 15_000;
 const bootstrapTimeoutMs = 110_000;
+const erpBootstrapRetry = { maxAttempts: 5, baseDelayMs: 3000, maxDelayMs: 8000 };
 
 function CurrentUserIndicator({ name }: { name: string }) {
   return <div className="crm-current-user-indicator">
@@ -203,6 +204,7 @@ export default function App() {
   const [gate, setGate] = useState<GateStage>("host");
   const [applicationReady, setApplicationReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [connectionRetry, setConnectionRetry] = useState<string | null>(null);
   const [ready, setReady] = useState<ReadySession | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
@@ -221,7 +223,8 @@ export default function App() {
     } else {
       const iframe = iframeRef.current;
       if (!iframe || !erpReleaseUid) throw new Error("The ERP API has not been connected to this site.");
-      response = await iframe.fetchFastApi({ resourceReleaseUid: erpReleaseUid, path, retry: false }, init);
+      const retry = path === ERP_BOOTSTRAP_PATH && init.method === "GET" ? erpBootstrapRetry : false;
+      response = await iframe.fetchFastApi({ resourceReleaseUid: erpReleaseUid, path, retry }, init);
     }
     if (response.status === 403) {
       const payload = await response.clone().json().catch(() => null);
@@ -322,6 +325,10 @@ export default function App() {
       },
       onFastApiStateChange: state => {
         if (state.resourceReleaseUid !== erpReleaseUid) return;
+        setConnectionRetry(state.retryDelayMs === undefined ? null
+          : state.status === "runtime-starting" ? "The ERP API is starting. Retrying automatically."
+          : state.status === "transient" ? "The ERP API connection was interrupted. Retrying automatically."
+          : null);
         // Route-level authorization and lookup errors belong to the requesting page.
         const credentialDenied = state.status === "forbidden" && state.responseStatus === undefined;
         if (credentialDenied || ["authentication-failed", "unavailable", "unsupported", "invalid"].includes(state.status)) {
@@ -330,7 +337,7 @@ export default function App() {
       },
       onProtocolError: message => {
         // Log only the SDK's diagnostic, never the message payload or credential.
-        console.warn("CRM iframe protocol diagnostic:", message);
+        console.warn("ERP iframe protocol diagnostic:", message);
         if (isUnmatchedIframeReply(message)) return;
         blockSession(`Command Center iframe error: ${message}`);
       },
@@ -357,7 +364,7 @@ export default function App() {
   useEffect(() => {
     if (!localDevelopment && (!context || !iframeRef.current)) return;
     const controller = new AbortController();
-    setErp(null); setGate("transport"); setError(null);
+    setErp(null); setGate("transport"); setError(null); setConnectionRetry(null);
     void erpApi.bootstrap(controller.signal).then(next => {
       if (controller.signal.aborted || blockedRef.current) return;
       erpSnapshotRef.current = next; setErp(next); setGate("readiness");
@@ -610,7 +617,8 @@ export default function App() {
     { id: "readiness", label: erpReady ? `Load ${moduleName}` : "Load ERP settings", status: gate === "readiness" ? (error ? "error" : "active") : gate === "ready" ? "complete" : "pending" },
   ];
 
-  const status = <ApplicationStatusScreen variant={applicationReady ? "contained" : "viewport"} state={error ? "error" : "loading"} title={error ? `${moduleName} is unavailable` : applicationReady ? `Loading ${moduleName}` : "Opening ERP"} message={error ?? (applicationReady ? "Loading page data." : "Establishing the application session.")} stages={applicationReady ? undefined : stages} action={error ? { label: "Retry", onSelect: () => {
+  const startupRetryMessage = !erpReady ? connectionRetry : null;
+  const status = <ApplicationStatusScreen variant={applicationReady ? "contained" : "viewport"} state={error ? "error" : startupRetryMessage ? "retrying" : "loading"} title={error ? `${erpReady ? moduleName : "ERP"} is unavailable` : applicationReady ? `Loading ${moduleName}` : "Opening ERP"} message={error ?? startupRetryMessage ?? (applicationReady ? "Loading page data." : "Establishing the application session.")} stages={applicationReady ? undefined : stages} action={error ? { label: "Retry", onSelect: () => {
     if (!hostReady) {
       setError(null);
       setHostAttempt(value => value + 1);
