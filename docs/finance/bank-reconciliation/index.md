@@ -28,6 +28,12 @@ Review the accounts your bank approved. Choose **Link account** beside the accou
 
 When you want to review transactions, open **Connections** and choose **Sync transactions** on the account. Enter a date range and select **Sync and preview**. Choose the transactions you want Finance to review. Open **Finance → Bank reconciliation** to review the proposed receipt and allocations before posting.
 
+The Finance review here handles customer receipts. The vendor-charge contract
+lets Banking register a debit before a supplier bill is available. A later
+Banking review can send a confirmed decision to Finance, which posts or links
+the vendor payment and applies it to the bill. Registering the debit by itself
+does not create a payment.
+
 ## Understand what you see
 
 In **Connections**, choose **Automatic sync** beside an account’s **Sync configuration**. Choose **Daily** for midnight UTC every day or **Weekly** for midnight UTC on Mondays, then save. Choose **Off** to unsubscribe. Open **Sync history** to review completed periods. **Manual only** means you start each sync and choose its booking dates. **Next sync** then shows **Not scheduled**. You can also see when you linked the account and when it last synced successfully. **Date unavailable** means Banking has no recorded time for that event. **No sync yet** means the account has never completed a sync.
