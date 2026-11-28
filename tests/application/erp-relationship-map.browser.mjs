@@ -154,6 +154,15 @@ try {
     await page.goBack();
     await guide.click();
     await page.getByRole("heading", { name: "Connectors", exact: true }).waitFor();
+    await page.goto(origin + "/docs/relationship-map/?concept=bill");
+    await selected.getByText("Supplier bill can retain an Original invoice file.", { exact: true }).waitFor();
+    await button(selected, "Original invoice file").click();
+    await selected.getByText("Original invoice file can support a Supplier bill.", { exact: true }).waitFor();
+    await button(selected, "Supplier bill").click();
+    await selected.getByRole("heading", { name: "Supplier bill", exact: true }).waitFor();
+    await guide.click();
+    await page.waitForURL("**/docs/finance/invoices/");
+    await page.locator("h3#attach-or-download-the-original-invoice").waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.deepEqual(errors, []);
     await context.close();

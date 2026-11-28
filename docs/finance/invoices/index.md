@@ -51,6 +51,17 @@ Save changes before posting. A positive total and a document date no later than
 today are required. Percentages range from zero to 100. Rounding follows the
 selected currency; tax is calculated on each discounted line's rounded net amount.
 
+### Attach or download the original invoice
+
+Open a saved vendor bill and find **Original invoice file**. If the bill has
+no original, Finance editors can choose a PDF, PNG, or JPEG up to 2 MB and
+select **Attach original**. Save any changes to the financial terms first. You
+can attach an original to a posted bill without editing its terms.
+
+Once attached, the original is kept with the bill. Choose **Download original**
+whenever you have access to view the bill. The source email is separate from the
+original document.
+
 ### Invoice a Sales order
 
 Choose **Invoice Sales order**, enter the reference and dates, select a confirmed

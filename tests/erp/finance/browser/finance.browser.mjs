@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import { createHash } from 'node:crypto';
+import { basename } from 'node:path';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {assertCommandCenterApplicationShell} from '@dev-mainsequence/command-center-sdk/navigation/testing';
 import {assertCommandCenterPageLayout,COMMAND_CENTER_LAYOUT_VIEWPORTS} from '@dev-mainsequence/command-center-sdk/layout/testing';
@@ -111,6 +113,42 @@ try {
  await page.getByRole('button',{name:'Check saved record',exact:true}).click();
  await page.waitForURL(`**/finance/payments/${committed.uid}`);
  assert.equal(attempts,1);await page.unroute('**/api/finance/v1/payments/');
+ for (const [index, original] of fixture.originals.entries()) {
+  await page.goto(origin+'/finance/invoices/new');
+  await common('FILE-'+crypto.randomUUID().slice(0,8).toUpperCase());
+  await choose('Kind', 'Vendor bill');
+  const bill = await save('invoices');
+  let mobile;
+  const originalPage = index === 0 ? page : await (mobile = await browser.newContext({
+   viewport:{width:360,height:760},hasTouch:true,isMobile:true,
+  })).newPage();
+  try {
+   if (mobile) await originalPage.goto(origin+'/finance/invoices/'+bill.uid);
+   const help = originalPage.getByRole('button',{name:'Help for Choose original file'});
+   if (mobile) await help.tap(); else await help.hover();
+   const tooltip = originalPage.getByRole('tooltip').filter({hasText:'Finance can attach one original'});
+   await tooltip.waitFor();
+   const input = originalPage.getByLabel(/^Choose original file/);
+   assert.ok(await input.isEnabled());
+   await originalPage.keyboard.press('Escape');
+   await tooltip.waitFor({state:'hidden'});
+   await input.setInputFiles(original);
+   const attached = originalPage.waitForResponse(response => response.url().includes('/invoice-file/') && response.request().method() === 'PUT');
+   await originalPage.getByRole('button',{name:'Attach original',exact:true}).click();
+   const attachedResponse = await attached;
+   assert.equal(attachedResponse.status(),200,await attachedResponse.text());
+   const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+   const sourceDigest = digest(readFileSync(original));
+   assert.equal((await attachedResponse.json()).invoice_file.sha256, sourceDigest);
+   const download = originalPage.waitForEvent('download');
+   await originalPage.getByRole('button',{name:'Download original',exact:true}).click();
+   const downloaded = await download;
+   assert.equal(downloaded.suggestedFilename(),basename(original));
+   assert.equal(digest(readFileSync(await downloaded.path())), sourceDigest);
+  } finally {
+   await mobile?.close();
+  }
+ }
  assert.equal(otherCalls,0);assert.deepEqual(errors,[]);
- console.log('PASS: real local Finance invoice/payment creation, exact tax totals, stale edit/reload, posting, partial/full allocation and reversal, void, paginated allocation reversal, uncertain-create reconciliation without replay, Sales invoice trace, independent frontend transport and six viewports in both themes');
+ console.log('PASS: real local Finance invoice/payment creation, exact tax totals, stale edit/reload, posting, partial/full allocation and reversal, void, paginated allocation reversal, uncertain-create reconciliation without replay, Sales invoice trace, original PDF and PNG upload/download on desktop and phone, independent frontend transport and six viewports in both themes');
 }finally{await browser.close();}

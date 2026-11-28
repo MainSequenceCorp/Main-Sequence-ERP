@@ -2,6 +2,7 @@ export default {
   concepts: [
     ["invoice", "Customer invoice", "A document showing what a customer owes for billed goods or services.", "/finance/invoices/"],
     ["bill", "Supplier bill", "A document showing what your business owes a supplier.", "/finance/invoices/"],
+    ["original-invoice-file", "Original invoice file", "The supplier’s original PDF or image retained as evidence on a bill.", "/finance/invoices/"],
     ["invoice-line", "Invoice or bill line", "One charge with its quantity, price, discount and tax.", "/finance/invoices/"],
     ["posting", "Ledger entry", "An amount posted to the accounts to record the financial effect of a transaction.", "/finance/invoices/"],
     ["payment", "Recorded payment", "Money recorded as received from a customer or paid to a supplier.", "/finance/payments/"],
@@ -16,6 +17,7 @@ export default {
   relationships: [
     ["invoice", "bills a", "customer", "can be billed on a"],
     ["bill", "records an amount owed to a", "supplier", "can be owed money on a"],
+    ["bill", "can retain an", "original-invoice-file", "can support a"],
     ["invoice", "is issued by an", "operating-company", "can issue a"],
     ["bill", "is received by an", "operating-company", "can receive a"],
     ["invoice", "is stated in a", "currency", "can be used for a"],

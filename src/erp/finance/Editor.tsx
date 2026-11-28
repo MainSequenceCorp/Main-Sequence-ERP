@@ -6,6 +6,7 @@ import {FormField} from "../FormField";
 import {normalizeDisplayName} from "../reference-display";
 import {ApiError,FinanceApi,ROOT,type FinanceRecord,type FinanceLine,type Allocation,type AllocationPage,type SourceOrder} from "./api";
 import {Reference} from "./Reference";
+import {InvoiceFileCard} from "./InvoiceFileCard";
 
 type Draft={name:string;kind:string;party_uid:string;operating_company_uid:string;currency_uid:string;document_date:string;due_date:string;notes:string;external_reference:string;amount:string;lines:FinanceLine[]};
 const empty=():Draft=>({name:"",kind:"customer",party_uid:"",operating_company_uid:"",currency_uid:"",document_date:new Date().toISOString().slice(0,10),due_date:new Date().toISOString().slice(0,10),notes:"",external_reference:"",amount:"0",lines:[]});
@@ -75,7 +76,7 @@ export function Editor({api,resource,uid,canWrite,canPost,navigate}:{api:Finance
  {record&&canPost&&record.state!=='void'&&<ApplicationCard><ApplicationPageStack>{record.state==='draft'&&<Button disabled={dirty||pending||blocked} onClick={()=>setDialog('post')}>Post record</Button>}<Button disabled={dirty||pending||blocked} onClick={()=>setDialog('void')}>Void record</Button></ApplicationPageStack></ApplicationCard>}
  <ApplicationCard header={<h2>{record?'Financial terms':fromSales?'Invoice Sales order':invoice?'New invoice or bill':'Record payment'}</h2>}><form onSubmit={event=>{event.preventDefault();void save();}}><ApplicationPageStack>
  <FormField label="Reference" help="Use a unique reference to find this financial record later." required disabled={locked}><Input required maxLength={64} placeholder={invoice ? "e.g. INV-2026-0042" : "e.g. PMT-2026-0042"} value={draft.name} onChange={e=>change({name:e.target.value})}/></FormField>
- {!fromSales&&<FormField label="Kind" help={invoice ? "Choose Customer invoice for a sale or Vendor bill for a purchase." : "Choose Customer receipt for money received or Vendor payment for money paid."} required disabled={locked||sourceLocked}><DocumentKind invoice={invoice} value={draft.kind} onChange={value=>change({kind:value})}/></FormField>}
+ {!fromSales&&<FormField label="Kind" help={invoice ? "Choose Customer invoice for a sale or Vendor bill for a purchase." : "Choose Customer receipt for money received or Vendor payment for money paid."} required disabled={locked||sourceLocked||!!record?.invoice_file}><DocumentKind invoice={invoice} value={draft.kind} onChange={value=>change({kind:value})}/></FormField>}
  <FormField label="Document date" help={invoice ? "Use the date the invoice or bill was issued." : "Use the date the money was received or paid."} required disabled={locked}><Input type="date" required value={draft.document_date} onChange={e=>change({document_date:e.target.value})}/></FormField>
  {invoice&&<FormField label="Due date" help="Choose when payment is due. This date must be on or after the document date." required disabled={locked}><Input type="date" required value={draft.due_date} onChange={e=>change({due_date:e.target.value})}/></FormField>}
  {fromSales?<><FormField label="Sales order" help="Choose the confirmed sales order you want to invoice in full." required disabled={locked}><Reference api={api} resource="orders" label="Sales order" value={sourceUid} onChange={value=>{setSourceUid(value);setError('');markDirty();}}/></FormField>{source&&<p>{source.customer_name} · Net amount: {source.net_total} {source.currency_code}</p>}<FormField label="Tax (%)" help="Enter the tax rate as a percentage for every line on this invoice. Use 0 if no tax applies." required disabled={locked}><Input inputMode="decimal" required placeholder="e.g. 20" value={taxRate} onChange={e=>{setTaxRate(e.target.value);markDirty();}}/></FormField><p>Creates one full invoice from the confirmed order. Quantities, prices and customer details come from that order.</p></>:<>
@@ -91,6 +92,13 @@ export function Editor({api,resource,uid,canWrite,canPost,navigate}:{api:Finance
  {record?.source_purchase_order_uid&&<Button onClick={()=>navigate(`/purchasing/orders/${record.source_purchase_order_uid}`)}>Open purchase order</Button>}{record?.source_order_uid&&<Button onClick={()=>navigate(`/sales/orders/${record!.source_order_uid}`)}>Open Sales order {record!.source_order_name}</Button>}
  {canWrite&&(!record||record.state==='draft')&&<Button type="submit" variant="primary" pending={pending} disabled={blocked||fromSales&&!source}>Save record</Button>}
  </ApplicationPageStack></form></ApplicationCard>
+ {invoice && record?.kind === "vendor" && <InvoiceFileCard
+   api={api}
+   bill={record}
+   canAttach={canWrite}
+   disabled={dirty || pending || blocked}
+   attach={file => operation(() => api.attachInvoiceFile(record.uid, record.version, file))}
+ />}
  {record&&<>
  {!invoice&&canPost&&record.state==='posted'&&<ApplicationCard header={<h2>Allocate payment</h2>}><ApplicationPageStack><FormField label="Invoice or bill" help="Choose a posted invoice or bill with the same customer or vendor, company and currency as this payment." required disabled={pending||blocked}><Reference api={api} resource="invoices" label="Invoice or bill" value={invoiceUid} onChange={setInvoiceUid}/></FormField><FormField label="Allocation amount" help="Enter how much of this payment to apply. It cannot exceed either record's remaining balance." required disabled={pending||blocked}><Input inputMode="decimal" placeholder="e.g. 100.00" value={allocationAmount} onChange={e=>setAllocationAmount(e.target.value)}/></FormField><Button disabled={!invoiceUid||!allocationAmount||pending||blocked} onClick={()=>setDialog('allocate')}>Allocate payment</Button></ApplicationPageStack></ApplicationCard>}
  <ApplicationCard header={<h2>Payment allocations</h2>}><ApplicationPageStack>{!allocationPage?.items.length?<p>No payment allocations recorded.</p>:allocationPage.items.map(allocation=>{
