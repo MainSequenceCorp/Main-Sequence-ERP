@@ -24,6 +24,14 @@ Keep the name, contact details and optional tax identifier for a company, charit
 
 Where available, select **Add to CRM** on a saved business entity to create a CRM company. If it already has a CRM company, select **Open CRM profile**.
 
+### Merge duplicate business entities
+
+1. Open the duplicate record and select **Merge duplicate**.
+2. Under **Business entity to keep**, search for and select the record whose name and details you want to use.
+3. Select **Review merge**, then **Merge records**. The directory opens the record you kept.
+
+The duplicate’s old name and any names it inherited in earlier merges appear under **Alternate names**. Search by any of those names to find the surviving business entity. Bookmarks and existing references to the duplicate still open the surviving entity. Historical documents continue to display the names captured when they were recorded.
+
 ## Understand what you see
 
 **Business entities** lists organizations. **Refresh** loads the latest results. An empty list means no business entity matches the current search and archive filter. An asterisk marks required fields.
@@ -35,3 +43,5 @@ Use **Archive record** to retire a business entity. To find and restore an archi
 If you cannot find a business entity, clear the search or check the **Archived** filter. When an edit conflicts with a newer version, select **Reload saved record**, review the saved values and reapply the edits you still want.
 
 If archival is blocked, review active operating companies, affiliations, addresses or linked profiles that use the business entity. Ask your administrator if you need directory access.
+
+If either record changes while you review a merge, select **Reload saved record** and check both records again. If each business entity represents a separate operating company, review those operating companies before merging.

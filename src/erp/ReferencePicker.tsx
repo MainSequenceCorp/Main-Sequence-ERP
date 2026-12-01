@@ -96,7 +96,10 @@ export function ReferencePicker({
     const controller = new AbortController();
     void scope.api.request<ReferenceRow>({ path: `${detailPath}${encodeURIComponent(value)}/`, signal: controller.signal })
       .then(row => {
-        if (!controller.signal.aborted) setDetail({ scope, path: detailPath, value, row: row.uid === value ? row : undefined });
+        if (!controller.signal.aborted) {
+          const matchesReference = row.uid === value || row.resolved_from_uid === value;
+          setDetail({ scope, path: detailPath, value, row: matchesReference ? row : undefined });
+        }
       }).catch(() => {
         if (!controller.signal.aborted) setDetail({ scope, path: detailPath, value });
       });

@@ -2,7 +2,7 @@
 // business relationships below and can be explored from either end.
 export const baseBranches = [
   ["operating-company", ["parent-company", "subsidiary", "currency"]],
-  ["organization", ["directory-record", "supplier"]],
+  ["organization", ["directory-record", "supplier", "business-entity-merge", "business-entity-alternate-name"]],
   ["person", ["affiliation", "customer"]],
   ["address", ["country", "subdivision"]],
   ["shared-defaults", ["language", "personal-preferences"]],
@@ -25,6 +25,8 @@ export default {
     ["base-change", "Change history entry", "A record of who changed a Base record, which details changed and when.", "/directory/"],
     ["person", "Person", "An individual whose name and contact details can be used throughout the ERP.", "/directory/people/"],
     ["organization", "Business entity", "A company, charity or other group listed in the directory. Its shared record holds its name and contact details.", "/directory/business-entities/"],
+    ["business-entity-merge", "Business entity merge", "Consolidates duplicate directory records into one business entity and keeps older links working.", "/directory/business-entities/"],
+    ["business-entity-alternate-name", "Alternate business name", "A name carried forward from a merged business entity. Searching by that name finds the surviving entity.", "/directory/business-entities/"],
     ["customer", "Customer", "The person or business entity buying goods or services.", "/directory/"],
     ["supplier", "Supplier", "The person or business entity providing goods or services.", "/directory/"],
     ["affiliation", "Affiliation", "A person's role at a business entity, with dates when known.", "/directory/affiliations/"],
@@ -47,6 +49,9 @@ export default {
     ["issued-number", "comes from a", "number-sequence", "issues an"],
     ["person", "has a shared", "directory-record", "can identify a"],
     ["organization", "has a shared", "directory-record", "can identify a"],
+    ["organization", "can be kept in a", "business-entity-merge", "can keep a"],
+    ["business-entity-merge", "can retain an", "business-entity-alternate-name", "can be retained by a"],
+    ["organization", "can be found by an", "business-entity-alternate-name", "can identify a"],
     ["base-change", "can record an update to a", "directory-record", "can have its updates recorded in a"],
     ["base-change", "can record a change to an", "operating-company", "can have its changes recorded in a"],
     ["base-change", "can record a change to an", "affiliation", "can have its changes recorded in a"],

@@ -6,9 +6,9 @@ import type { PartyDirectory } from "./directory-routes";
 export const ROOT="/api/base/v1";
 // The API and database use "organization" for the Business entity kind.
 export const BUSINESS_ENTITY_KIND = "organization";
-export interface BaseRecord { uid: string; name: string; display_name?: string; version: number; archived_at: string|null;[key: string]: unknown; }
+export interface BaseRecord { uid: string; name: string; display_name?: string; version: number; archived_at: string|null; alternate_names?: string[];[key: string]: unknown; }
 export interface FieldSchema { title?: string; type?: string; format?: string; enum?: string[]; default?: unknown; anyOf?: FieldSchema[]; minLength?: number; maxLength?: number; minimum?: number; maximum?: number; }
-export interface ResourceInfo { key: string; label: string; input_schema: { properties: Record<string,FieldSchema>; required?: string[]; }; can_write: boolean; can_archive: boolean; can_allocate: boolean; }
+export interface ResourceInfo { key: string; label: string; input_schema: { properties: Record<string,FieldSchema>; required?: string[]; }; can_write: boolean; can_archive: boolean; can_allocate: boolean; can_merge?: boolean; }
 export class ApiError extends Error { constructor(message: string,public status: number) { super(message); } }
 export class BaseApi {
   constructor(private transport: (path: string,init: RequestInit) => Promise<Response>) { }

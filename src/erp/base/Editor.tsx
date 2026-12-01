@@ -1,5 +1,6 @@
 import { IdentityFields } from "./IdentityFields";
 import { CrmProfileAction } from "./CrmProfileAction";
+import { MergeBusinessEntity } from "./MergeBusinessEntity";
 import { useEffect,useState } from "react";
 import { Button,Input,Textarea,useFieldControlProps } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationCard,ApplicationPageHeader,ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
@@ -20,12 +21,13 @@ function schemaType(schema: FieldSchema) { return schema.anyOf?.find(item => ite
 export function Editor({ api,info,directory,uid,back,crmApi,navigate }: { api: BaseApi; info: ResourceInfo; directory?: PartyDirectory; uid: string; back: () => void; crmApi?: BaseApi; navigate: DirectoryNavigate; }) {
   const [record,setRecord]=useState<BaseRecord|null>(null),[values,setValues]=useState<Record<string,unknown>>({}),[loading,setLoading]=useState(uid!=="new"),[error,setError]=useState(""),[pending,setPending]=useState(false),[blocked,setBlocked]=useState(false),[reload,setReload]=useState(0),[allocation,setAllocation]=useState("");
   const [requestUid,setRequestUid]=useState<string|null>(null);
+  const [dirty, setDirty] = useState(false);
   const [roundInput,setRoundInput]=useState(""),[rounded,setRounded]=useState("");
   const properties=info.input_schema.properties;
   const listLabel = directory?.label ?? (info.key === "parties" ? "Business Directory" : info.label);
   const recordName = directory?.itemLabel ?? recordNames[info.key];
   useEffect(() => {
-    const controller=new AbortController(); setError(""); setBlocked(false);
+    const controller=new AbortController(); setError(""); setBlocked(false); setDirty(false);
     if(uid==="new") { setRecord(null); setValues(Object.fromEntries(Object.entries(properties).map(([key,schema]) => [key,key==="identity"? {}:schema.default??(schemaType(schema).type==="array"? []:"")]))); setLoading(false); return; }
     setLoading(true);
     void api.request<BaseRecord>({ path: `${ROOT}/${info.key}/${uid}/`,signal: controller.signal }).then(item => {
@@ -33,7 +35,7 @@ export function Editor({ api,info,directory,uid,back,crmApi,navigate }: { api: B
       if (info.key === "parties") {
         const canonical = partyDirectoryForKind(item.kind);
         if (!canonical) throw new Error("This directory record has an unsupported type.");
-        if (canonical !== directory) {
+        if (canonical !== directory || item.uid !== uid) {
           navigate(`${canonical.path}/${encodeURIComponent(item.uid)}`, { replace: true });
           return;
         }
@@ -43,7 +45,10 @@ export function Editor({ api,info,directory,uid,back,crmApi,navigate }: { api: B
     }).catch(cause => { if(!controller.signal.aborted) setError(cause.message); }).finally(() => { if(!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   },[api,info.key,uid,reload,properties,directory,navigate]);
-  const changed=(key: string,value: unknown) => setValues(current => ({ ...current,[key]: value }));
+  const changed=(key: string,value: unknown) => {
+    setDirty(true);
+    setValues(current => ({ ...current,[key]: value }));
+  };
   const perform=async (action: () => Promise<void>) => {
     if(pending) return; setPending(true); setError("");
     try { await action(); } catch(cause) { setError(cause instanceof Error? cause.message:"Operation failed"); if(cause instanceof ApiError&&cause.status===409) setBlocked(true); } finally { setPending(false); }
@@ -69,15 +74,27 @@ export function Editor({ api,info,directory,uid,back,crmApi,navigate }: { api: B
     const result=await api.request<{ value: string ;}>({ path: `${ROOT}/number-sequences/${record.uid}/allocate/`,method: "POST",body: { request_uid: id,expected_version: record.version } });
     setAllocation(result.value); setRequestUid(null); setReload(value => value+1);
   });
+  const activeBusinessEntity = info.key === "parties" && record?.kind === BUSINESS_ENTITY_KIND && !record.archived_at;
   return <ResourceDetailShell loading={loading} error={loading||!record&&uid!=="new"? error||null:null} breadcrumbs={[{ id: info.key,label: listLabel,onSelect: back }]} summary={record? <EntitySummary summary={{ entity: { id: record.uid,type: info.key,title: recordDisplayName(record) ?? "Unnamed record" },badges: record.archived_at? [{ key: "archived",label: "Archived",tone: "warning" }]:[],inline_fields: [{ key: "version",label: "Version",value: record.version }],highlight_fields: [],stats: [] }} />:null}>
     {!loading&&(uid==="new"||record)&&<ApplicationPageStack>
       <ApplicationPageHeader title={recordName ? `${record ? "Edit" : "New"} ${recordName}` : listLabel} actions={<Button onClick={back}>Back to list</Button>} />
       {error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&<Button onClick={() => setReload(value => value+1)}>Reload saved record</Button>}</ApplicationCard>}
+      {record && activeBusinessEntity && info.can_merge && <MergeBusinessEntity
+        api={api}
+        source={record}
+        disabled={dirty || pending || blocked}
+        onMerged={target => navigate(`${partyDirectories["business-entities"].path}/${encodeURIComponent(target.uid)}`, { replace: true })}
+        onReload={() => setReload(value => value + 1)}
+      />}
+      {!!record?.alternate_names?.length && <ApplicationCard header={<h2>Alternate names</h2>}>
+        <ul>{record.alternate_names.map(name => <li key={name}>{name}</li>)}</ul>
+      </ApplicationCard>}
       <ApplicationCard><form onSubmit={event => { event.preventDefault(); void save(); }}><ApplicationPageStack>
         {Object.entries(properties).map(([key,original]) => {
           const schema=schemaType(original),required=info.input_schema.required?.includes(key)??false;
           if ((info.key === "affiliations" && ["starts_on", "ends_on"].includes(key)) || (info.key === "parties" && key === "kind")) return null;
           if(key==="identity") return <IdentityFields key={key} value={values.identity} kind={directory?.kind} emails={values.emails} phones={values.phones} disabled={!info.can_write||Boolean(record?.archived_at)||pending} onChange={identity => {
+            setDirty(true);
             setValues(current => ({ ...current,identity,...(directory?.kind==="person"&&(identity.first_name||identity.last_name)? { name:[identity.first_name,identity.last_name].filter(Boolean).join(" ") }: {}) }));
           }} />;
           const derivedName=key==="name"&&directory?.kind==="person"&&Boolean((values.identity as Record<string,unknown>|undefined)?.first_name||(values.identity as Record<string,unknown>|undefined)?.last_name);

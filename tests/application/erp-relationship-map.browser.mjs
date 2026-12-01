@@ -94,6 +94,10 @@ try {
     await button(selected, "Business entity").click();
     await selected.getByRole("heading", { name: "Business entity", exact: true }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("concept"), "organization");
+    await selected.getByText("Business entity can be found by an Alternate business name.", { exact: true }).waitFor();
+    await button(selected, "Alternate business name").click();
+    await selected.getByText("Alternate business name can identify a Business entity.", { exact: true }).waitFor();
+    await button(selected, "Business entity").click();
     await guide.click();
     await page.getByRole("heading", { name: "Business entities", exact: true }).waitFor();
     await page.goBack();
