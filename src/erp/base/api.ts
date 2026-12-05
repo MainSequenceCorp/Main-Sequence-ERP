@@ -9,7 +9,11 @@ export const BUSINESS_ENTITY_KIND = "organization";
 export interface BaseRecord { uid: string; name: string; display_name?: string; version: number; archived_at: string|null; alternate_names?: string[];[key: string]: unknown; }
 export interface FieldSchema { title?: string; type?: string; format?: string; enum?: string[]; default?: unknown; anyOf?: FieldSchema[]; minLength?: number; maxLength?: number; minimum?: number; maximum?: number; }
 export interface ResourceInfo { key: string; label: string; input_schema: { properties: Record<string,FieldSchema>; required?: string[]; }; can_write: boolean; can_archive: boolean; can_allocate: boolean; can_merge?: boolean; }
-export class ApiError extends Error { constructor(message: string,public status: number) { super(message); } }
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public code?: string) {
+    super(message);
+  }
+}
 export class BaseApi {
   constructor(private transport: (path: string,init: RequestInit) => Promise<Response>) { }
   async request<T>({ path,query,body,method="GET",signal }: Omit<ResourceHttpRequest,"method">&{ method?: ResourceHttpRequest["method"]; }): Promise<T> {
@@ -20,7 +24,11 @@ export class BaseApi {
     const payload=await response.json();
     if(!response.ok) {
       const validation=Array.isArray(payload.detail)? payload.detail.map((item: { loc?: string[]; msg?: string ;}) => `${item.loc?.slice(1).join(".")}: ${item.msg}`).join("; "):undefined;
-      throw new ApiError(payload.error?.message??validation??(typeof payload.detail==="string"? payload.detail:"Request failed"),response.status);
+      throw new ApiError(
+        payload.error?.message??validation??(typeof payload.detail==="string"? payload.detail:"Request failed"),
+        response.status,
+        payload.error?.code,
+      );
     }
     return payload as T;
   }
@@ -47,7 +55,16 @@ export class BaseApi {
         ...adapter,
         async discover(...args: Parameters<typeof discover>) {
           const result = await discover(...args);
-          return { ...result, resource: { ...result.resource, label, item_label: itemLabel } };
+          const { list } = result;
+          const search = list.controls.search;
+          return {
+            ...result,
+            resource: { ...result.resource, label, item_label: itemLabel },
+            list: search && directory.kind === "person" ? {
+              ...list,
+              controls: { ...list.controls, search: { ...search, placeholder: "Search by name or full email" } },
+            } : list,
+          };
         },
       } : adapter,
       columns: [{ id: "name", header: "Name", importance: "primary", getValue: item => recordDisplayName(item) ?? "Unnamed record" }],

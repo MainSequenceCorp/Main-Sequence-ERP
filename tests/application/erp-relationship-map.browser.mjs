@@ -168,6 +168,12 @@ try {
     await page.waitForURL("**/docs/finance/invoices/");
     await page.locator("h3#attach-or-download-the-original-invoice").waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await page.goto(origin + "/docs/relationship-map/?concept=person");
+    await selected.getByText("Person can have a Person email address.", { exact: true }).waitFor();
+    await button(selected, "Person email address").click();
+    await selected.getByText("Person email address belongs to exactly one Person.", { exact: true }).waitFor();
+    await guide.click();
+    await page.getByRole("heading", { name: "People", exact: true }).waitFor();
     assert.deepEqual(errors, []);
     await context.close();
   }

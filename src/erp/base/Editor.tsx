@@ -51,7 +51,16 @@ export function Editor({ api,info,directory,uid,back,crmApi,navigate }: { api: B
   };
   const perform=async (action: () => Promise<void>) => {
     if(pending) return; setPending(true); setError("");
-    try { await action(); } catch(cause) { setError(cause instanceof Error? cause.message:"Operation failed"); if(cause instanceof ApiError&&cause.status===409) setBlocked(true); } finally { setPending(false); }
+    try {
+      await action();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Operation failed");
+      if (cause instanceof ApiError && cause.status === 409 && cause.code !== "person_email_conflict") {
+        setBlocked(true);
+      }
+    } finally {
+      setPending(false);
+    }
   };
   const save=() => perform(async () => {
     const payload=Object.fromEntries(Object.entries(properties).map(([key,schema]) => {
