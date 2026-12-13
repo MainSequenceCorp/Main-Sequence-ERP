@@ -124,3 +124,16 @@ checks were read-only. The app build, unit tests, documentation checks and
 Base theme audit passed. The full Settings browser suite timed out when it
 reached Connectors. The site-wide theme audit flagged five declarations in
 the connector frame stylesheet.
+
+## Merchant alias verification · 13 December 2026
+
+Frontend #9 on local main based on `b8826db` with the existing Finance
+working tree. The alias browser fixture passed on desktop and phone using
+the light and dark presets. Checked keyboard and touch, cancellation, masked
+scope, lost responses, vendor preselection, revocation, conflict, read-only
+access and absence on an older API. All 67 frontend tests, guide validation,
+the shared build and the desktop and phone map checks passed.
+
+API #22 verified the reported debit read-only and used isolated SQLite
+fixtures for approval and later reuse. No live booking was changed.
+BankingConnectors#7 covers provider scheduling. No hosted run.

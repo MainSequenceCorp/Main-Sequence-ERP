@@ -24,6 +24,20 @@ Keep the name, contact details and optional tax identifier for a company, charit
 
 Where available, select **Add to CRM** on a saved business entity to create a CRM company. If it already has a CRM company, select **Open CRM profile**.
 
+### Confirm a bank merchant alias
+
+Under **Bank merchant aliases**, compare the exact merchant, operating
+company, masked account and bank source with your evidence. Choose **Confirm
+merchant alias**, select the **Legal supplier**, and enter an **Evidence
+reference**. Review the scope with **Review alias**, then choose **Save alias**.
+Check the confirmed supplier after the page refreshes.
+
+Later debits with the same merchant in that scope can use this decision
+even when the bank sends no counterparty identifier. Use **Correct merchant
+alias** to replace the supplier or **Revoke alias** to stop reuse. A change
+preserves the original booking and both business entities. If the evidence
+conflicts, review the records before approving another alias.
+
 ### Merge duplicate business entities
 
 1. Open the duplicate record and select **Merge duplicate**.

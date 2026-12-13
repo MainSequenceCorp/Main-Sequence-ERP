@@ -158,6 +158,16 @@ try {
     await page.goBack();
     await guide.click();
     await page.getByRole("heading", { name: "Connectors", exact: true }).waitFor();
+    await page.goto(origin + "/docs/relationship-map/?concept=merchant-alias");
+    await selected.getByText("Merchant alias is limited to a Bank account.", { exact: true }).waitFor();
+    await button(selected, "Bank account").click();
+    await selected.getByText("Bank account can limit the scope of a Merchant alias.", { exact: true }).waitFor();
+    await button(selected, "Merchant alias").click();
+    await button(selected, "Supplier").click();
+    await selected.getByText("Supplier can be identified by a Merchant alias.", { exact: true }).waitFor();
+    await button(selected, "Merchant alias").click();
+    await guide.click();
+    await page.locator("h3#confirm-a-bank-merchant-alias").waitFor();
     await page.goto(origin + "/docs/relationship-map/?concept=bill");
     await selected.getByText("Supplier bill can retain an Original invoice file.", { exact: true }).waitFor();
     await button(selected, "Original invoice file").click();

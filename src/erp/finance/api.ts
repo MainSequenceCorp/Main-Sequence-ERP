@@ -11,6 +11,34 @@ export interface InvoiceFile {
   media_type: string;
   sha256: string;
 }
+export interface ImportPostingDecision {
+  invoice_uid: string;
+  operating_company_uid: string;
+  supplier_uid: string;
+  currency_uid: string;
+  version: number;
+  state: string;
+  reason: string;
+  eligible: boolean;
+  can_recheck: boolean;
+  policy_version: number;
+  source: string;
+  evidence_status?: string;
+  evidence_complete?: boolean;
+  automatic_at_receipt?: boolean;
+  receipt_policy_version?: number | null;
+  continuation_reason?: string;
+  supplier?: {
+    operating_company_uid: string;
+    source: string;
+    observed_party_uid: string;
+    decision: string;
+    issuer_reason?: string | null;
+    canonical_party_uid?: string | null;
+    canonical_party_display_name?: string;
+  } | null;
+}
+
 export interface FinanceRecord {invoice_file?:InvoiceFile|null;uid:string;name:string;version:number;state:string;kind:string;party_uid:string;party_name:string;operating_company_uid:string;company_name:string;currency_uid:string;currency_code:string;document_date:string;due_date?:string;notes:string;total:string;remaining:string;allocated:string;net_total?:string;tax_total?:string;external_reference?:string;source_purchase_order_uid:string|null;source_order_uid:string|null;source_order_name:string|null;payment_status:string;lines:FinanceLine[];allocations:Allocation[];allocations_page_info:AllocationPage["pageInfo"];postings:{account_role:string;amount:string;phase:string}[];[key:string]:unknown;}
 export interface ResourceInfo {key:string;label:string;}
 export interface SourceOrder {uid:string;name:string;version:number;customer_name:string;currency_code:string;net_total:string;}

@@ -21,3 +21,10 @@
   margin-block-start: .25rem;
   white-space: normal;
 }
+
+.finance-bank-reconciliation__decision {
+  margin-block: .5rem;
+  padding-inline-start: .75rem;
+  border-inline-start: 2px solid currentColor;
+  overflow-wrap: anywhere;
+}

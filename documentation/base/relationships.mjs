@@ -2,7 +2,7 @@
 // business relationships below and can be explored from either end.
 export const baseBranches = [
   ["operating-company", ["parent-company", "subsidiary", "currency"]],
-  ["organization", ["directory-record", "supplier", "business-entity-merge", "business-entity-alternate-name"]],
+  ["organization", ["directory-record", "supplier", "merchant-alias", "business-entity-merge", "business-entity-alternate-name"]],
   ["person", ["person-email-address", "affiliation", "customer"]],
   ["address", ["country", "subdivision"]],
   ["shared-defaults", ["language", "personal-preferences"]],
@@ -29,6 +29,7 @@ export default {
     ["business-entity-merge", "Business entity merge", "Consolidates duplicate directory records into one business entity and keeps older links working.", "/directory/business-entities/"],
     ["business-entity-alternate-name", "Alternate business name", "A name carried forward from a merged business entity. Searching by that name finds the surviving entity.", "/directory/business-entities/"],
     ["customer", "Customer", "The person or business entity buying goods or services.", "/directory/"],
+    ["merchant-alias", "Merchant alias", "A confirmed link from an exact merchant on a bank debit to a legal supplier for one company, bank source and account. It can be revoked without changing the original booking.", "/directory/business-entities/"],
     ["supplier", "Supplier", "The person or business entity providing goods or services.", "/directory/"],
     ["affiliation", "Affiliation", "A person's role at a business entity, with dates when known.", "/directory/affiliations/"],
     ["address", "Address", "A postal or street address kept for a person or business entity.", "/directory/addresses/"],
@@ -74,6 +75,11 @@ export default {
     ["person", "can be a", "customer", "can be a"],
     ["organization", "can be a", "customer", "can be a"],
     ["person", "can be a", "supplier", "can be a"],
+    ["merchant-alias", "can identify a", "supplier", "can be identified by a"],
+    ["merchant-alias", "belongs to an", "operating-company", "can have a"],
+    ["merchant-alias", "is limited to a", "bank-account", "can limit the scope of a"],
+    ["merchant-alias", "uses a", "bank-source", "can supply observations for a"],
+    ["bank-movement", "can match a", "merchant-alias", "can match a"],
     ["organization", "can be a", "supplier", "can be a"],
     ["person", "can prefer a", "language", "can be preferred by a"],
     ["organization", "can prefer a", "language", "can be preferred by a"],

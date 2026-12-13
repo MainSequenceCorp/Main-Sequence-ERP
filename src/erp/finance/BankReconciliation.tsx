@@ -5,6 +5,8 @@ import { ResourcePicker } from "@dev-mainsequence/command-center-sdk/views";
 import { recordDisplayName } from "../reference-display";
 import { ApiError, FinanceApi, ROOT } from "./api";
 import { Reference } from "./Reference";
+import { VendorSettlement, type SettlementMovement } from "./VendorSettlement";
+import { SettlementDecision } from "./SettlementDecision";
 import "./bank-reconciliation.css";
 
 type Account = { uid: string; masked_label: string };
@@ -15,9 +17,11 @@ type Transaction = {
 };
 type Invoice = { uid: string; version: number; party_uid: string; name: string; remaining: string };
 type Payment = { uid: string; name: string; display_name?: string; total?: string; currency_code?: string };
-type Movement = {
-  uid: string; state: string; payment_uid: string | null; party_uid: string | null;
-  booking_date: string; currency_code: string; signed_amount: string; evidence: Transaction;
+type Movement = SettlementMovement & {
+  bank_account_uid: string;
+  state: string;
+  reverses_movement_uid?: string | null;
+  evidence: Transaction;
 };
 type Review = {
   review_uid?: string; mapping_version?: number; expected_movement_version?: number;
@@ -31,6 +35,12 @@ type Result = { movement_uid: string; outcome: string; payment_uid: string | nul
 
 const message = (cause: unknown) => cause instanceof Error ? cause.message : "Bank reconciliation is unavailable.";
 
+function canSettleDebit(movement: Movement) {
+  return Number.isInteger(movement.version) && movement.version > 0 && movement.signed_amount.startsWith("-")
+    && movement.evidence.booking_status === "booked" && !movement.evidence.correction && !movement.reverses_movement_uid
+    && (movement.state === "needs_review" || movement.state === "unmatched");
+}
+
 export function BankReconciliation({ api, capabilities, readSubmitted }: { api: FinanceApi; capabilities: string[]; readSubmitted: (signal?: AbortSignal) => Promise<{ items: Submitted[] }> }) {
   const [submissions, setSubmissions] = useState<Submitted[]>([]);
   const [revision, setRevision] = useState(0);
@@ -41,6 +51,9 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
   const [separateReason, setSeparateReason] = useState("");
   const [movements, setMovements] = useState<Movement[]>([]);
   const [movementPage, setMovementPage] = useState(0);
+  const [savedRevision, refreshSaved] = useState(0);
+  const [vendorMovement, setVendorMovement] = useState<Movement>();
+  const vendorAction = useRef<HTMLButtonElement>(null);
   const [review, setReview] = useState<Review | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [party, setParty] = useState("");
@@ -80,7 +93,7 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
       .then(data => {
         if (controller.signal.aborted) return;
         setAccounts(data.items);
-        setAccountUid(uid => uid || data.items[0]?.uid || "");
+        setAccountUid(uid => data.items.some(account => account.uid === uid) ? uid : data.items[0]?.uid || "");
       })
       .catch(cause => { if (!controller.signal.aborted) setSavedError(message(cause)); });
     return () => controller.abort();
@@ -92,10 +105,19 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
     void api.request<{ items: Movement[] }>({
       path: ROOT + "/bank-movements/", query: { bank_account_uid: accountUid, page_index: movementPage },
       signal: controller.signal,
-    }).then(data => { if (!controller.signal.aborted) { setMovements(data.items); setSavedError(""); } })
+    }).then(data => {
+      if (controller.signal.aborted) return;
+      if (data.items.some(item => item.bank_account_uid !== accountUid)) {
+        setMovements([]);
+        setSavedError("The movements do not match the selected bank account. Refresh the list.");
+        return;
+      }
+      setMovements(data.items);
+      setSavedError("");
+    })
       .catch(cause => { if (!controller.signal.aborted) setSavedError(message(cause)); });
     return () => controller.abort();
-  }, [accountUid, api, movementPage, result]);
+  }, [accountUid, api, movementPage, result, savedRevision]);
 
   function clearReview() {
     setAliasSaved(false);
@@ -157,6 +179,10 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
   const evidenceOnly = selectedTransaction && (
     selectedTransaction.signed_amount.startsWith("-") || !!selectedTransaction.correction
   );
+  function closeVendorReview() {
+    setVendorMovement(undefined);
+    requestAnimationFrame(() => vendorAction.current?.focus());
+  }
   return <ApplicationPage className="finance-bank-reconciliation" maxWidth="content"><ApplicationPageHeader title="Bank reconciliation" /><ApplicationPageStack>
     {error && <p role="alert">{error}</p>}
     {result && <ApplicationCard header={<h2>Reconciliation saved</h2>}>
@@ -166,31 +192,55 @@ export function BankReconciliation({ api, capabilities, readSubmitted }: { api: 
       {result.payment_uid && <a href={"/finance/payments/" + result.payment_uid}>Open recorded payment</a>}
     </ApplicationCard>}
     <ApplicationCard header={<h2>Transactions to review</h2>}>
-      <div><Button size={actionSize} disabled={busy} onClick={() => setRevision(value => value + 1)}>Refresh</Button></div>
+      <div><Button size={actionSize} disabled={busy || Boolean(vendorMovement)} onClick={() => {
+        setRevision(value => value + 1);
+        refreshSaved(value => value + 1);
+      }}>Refresh</Button></div>
       {!submissions.length && <p>No transactions to review.</p>}
       {submissions.map(item => <div key={item.binding + item.reference}>
         {item.evidence.transaction?.booking_date} · {item.evidence.transaction?.signed_amount} {item.evidence.transaction?.currency_code}
-        <Button disabled={busy} onClick={() => void run(() => startReview({ submitted: item }))}>Review transaction</Button>
+        <Button disabled={busy || Boolean(vendorMovement)} onClick={() => void run(() => startReview({ submitted: item }))}>Review transaction</Button>
       </div>)}
     </ApplicationCard>
     <ApplicationCard header={<h2>Saved movements</h2>}>
       <ApplicationPageStack>
         {savedError && <p role="alert">{savedError}</p>}
         {accounts.length > 0 && <Field label="Finance bank account">
-          <ResourcePicker ariaLabel="Finance bank account" fullWidth value={accountUid}
+          <ResourcePicker ariaLabel="Finance bank account" fullWidth value={accountUid} disabled={Boolean(vendorMovement)}
             onValueChange={value => { setAccountUid(value); setMovementPage(0); setMovements([]); }}
             options={accounts.map(account => ({ value: account.uid, label: account.masked_label }))} />
         </Field>}
-        {movements.length === 0 ? <p>No movements on this page.</p> : <ul className="finance-bank-reconciliation__rows">{movements.map(movement => <li key={movement.uid}>
+        {!accountUid || !movements.length || movements[0].bank_account_uid !== accountUid ? <p>No movements on this page.</p> : <ul className="finance-bank-reconciliation__rows">{movements.map(movement => <li key={movement.uid}>
           {movement.booking_date} · {movement.signed_amount} {movement.currency_code} · {movement.state.replaceAll("_", " ")}
+          {recordDisplayName({ name: movement.evidence.counterparty_name }) &&
+            <> · {movement.evidence.counterparty_name}</>}
           {movement.payment_uid && <a href={"/finance/payments/" + movement.payment_uid}>Open payment</a>}
+          {movement.signed_amount.startsWith("-") && movement.evidence.booking_status === "booked" &&
+            <SettlementDecision key={[movement.uid, movement.version, savedRevision, result?.movement_uid].join("/")}
+              api={api} movement={movement} size={actionSize}
+              canManage={canConfigure && canPost && canSettleDebit(movement)}
+              disabled={busy || Boolean(vendorMovement || selection)}
+              onReload={() => refreshSaved(value => value + 1)} />}
           {(!movement.payment_uid || (canConfigure && movement.evidence.counterparty_fingerprint)) &&
-            <Button variant="secondary" disabled={busy} onClick={() => void run(() => startReview({ movement }))}>Review saved movement</Button>}
+            <Button variant="secondary" disabled={busy || Boolean(vendorMovement)} onClick={() => void run(() => startReview({ movement }))}>Review saved movement</Button>}
+          {canPost && canSettleDebit(movement) && <Button size={actionSize} variant="secondary" disabled={busy || Boolean(vendorMovement)}
+            onClick={event => {
+              vendorAction.current = event.currentTarget;
+              clearReview();
+              setResult(null);
+              setVendorMovement(movement);
+            }}>Reconcile vendor payment</Button>}
         </li>)}</ul>}
-        {movementPage > 0 && <Button onClick={() => setMovementPage(value => value - 1)}>Previous movements</Button>}
-        {movements.length === 25 && <Button onClick={() => setMovementPage(value => value + 1)}>Next movements</Button>}
+        {movementPage > 0 && <Button disabled={Boolean(vendorMovement)} onClick={() => setMovementPage(value => value - 1)}>Previous movements</Button>}
+        {movements.length === 25 && <Button disabled={Boolean(vendorMovement)} onClick={() => setMovementPage(value => value + 1)}>Next movements</Button>}
       </ApplicationPageStack>
     </ApplicationCard>
+    {vendorMovement && <VendorSettlement key={vendorMovement.uid} api={api} movement={vendorMovement} size={actionSize}
+      onClose={closeVendorReview} onReload={() => { closeVendorReview(); refreshSaved(value => value + 1); }}
+      onSaved={settlement => {
+        setResult({ ...settlement, outcome: "Vendor settlement saved" });
+        closeVendorReview();
+      }} />}
     {selection && <ApplicationCard header={<h2>Review reconciliation</h2>}>
       <ApplicationPageStack>
         {selectedTransaction && <p>{selectedTransaction.booking_date ?? "Pending"} · {selectedTransaction.signed_amount} {selectedTransaction.currency_code}

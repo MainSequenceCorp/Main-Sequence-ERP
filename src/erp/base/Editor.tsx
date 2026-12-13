@@ -1,3 +1,4 @@
+import { DirectoryAliases } from "./MerchantAlias";
 import { IdentityFields } from "./IdentityFields";
 import { CrmProfileAction } from "./CrmProfileAction";
 import { MergeBusinessEntity } from "./MergeBusinessEntity";
@@ -88,6 +89,8 @@ export function Editor({ api,info,directory,uid,back,crmApi,navigate }: { api: B
     {!loading&&(uid==="new"||record)&&<ApplicationPageStack>
       <ApplicationPageHeader title={recordName ? `${record ? "Edit" : "New"} ${recordName}` : listLabel} actions={<Button onClick={back}>Back to list</Button>} />
       {error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&<Button onClick={() => setReload(value => value+1)}>Reload saved record</Button>}</ApplicationCard>}
+      {record && activeBusinessEntity && <DirectoryAliases key={record.uid} api={api} party={record.uid}
+        disabled={dirty || pending || blocked} />}
       {record && activeBusinessEntity && info.can_merge && <MergeBusinessEntity
         api={api}
         source={record}
