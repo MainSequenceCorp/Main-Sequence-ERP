@@ -1,8 +1,42 @@
+@media (max-width: 48rem) {
+  .erp-connector-catalog {
+    --font-size-body: var(--font-size-page-title);
+    font-size: var(--font-size-page-title);
+  }
+}
+
+/* The SDK stacks the toolbar here. Its desktop search basis would
+   otherwise reserve 16rem vertically, pushing both connectors down. */
+@media (max-width: 639px) {
+  .erp-connector-catalog .cc-resource-toolbar__search {
+    flex-basis: auto;
+  }
+}
+
+.erp-connector-list {
+  min-inline-size: 0;
+}
+
 .erp-connector-controls {
   display: flex;
-  align-items: center;
+  align-items: start;
   flex-wrap: wrap;
-  gap: .5rem;
+  gap: .5rem clamp(.25rem, 3vw - .35rem, 1rem);
+  padding-block-end: .5rem;
+}
+
+.erp-connector-controls > .erp-form-field {
+  flex: 1 1 9rem;
+  max-inline-size: 12rem;
+}
+
+.erp-connector-controls > button {
+  align-self: end;
+}
+
+.erp-connector-controls [role="switch"] {
+  justify-self: start;
+  min-inline-size: 6rem;
 }
 
 .erp-connector-blocker {
@@ -17,18 +51,18 @@
   height: 1rem;
   padding: .125rem;
   border-radius: var(--radius);
-  background: var(--muted-foreground);
+  background: color-mix(in srgb, var(--secondary-foreground) 60%, var(--secondary));
 }
 
 .erp-connector-switch-track::before {
   width: .75rem;
   height: .75rem;
   border-radius: 50%;
-  background: var(--background);
+  background: var(--secondary);
   content: "";
 }
 
 [role="switch"][aria-checked="true"] .erp-connector-switch-track {
   justify-content: flex-end;
-  background: var(--primary);
+  background: var(--secondary-foreground);
 }

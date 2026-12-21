@@ -1,15 +1,17 @@
-import type { ConnectorCatalogSettings } from "./erp-settings-api";
+import type { ConnectorCatalogEntry, ConnectorCatalogSettings } from "./erp-settings-api";
 
 const releaseUid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 type PlatformRead = (path: string) => Promise<Response>;
+export type CatalogItem = ConnectorCatalogEntry & { configurationUnavailable?: true };
+export type VisibleCatalog = Omit<ConnectorCatalogSettings, "connectors"> & { connectors: CatalogItem[] };
 
 export async function authorizedConnectorCatalog(
   settings: ConnectorCatalogSettings,
   read: PlatformRead,
   environmentUid: string,
   localDevelopment: boolean,
-): Promise<ConnectorCatalogSettings> {
+): Promise<VisibleCatalog> {
   async function get<T>(collection: "resource-releases" | "agents", uid: string | undefined) {
     if (!uid || !releaseUid.test(uid)) return null;
     try {
@@ -22,7 +24,7 @@ export async function authorizedConnectorCatalog(
     }
   }
 
-  const connectors = await Promise.all(settings.connectors.map(async connector => {
+  const connectors = await Promise.all(settings.connectors.map(async (connector): Promise<CatalogItem> => {
     if (connector.enabled !== true) return { ...connector, site: null, mcp: null, agent: null };
     const mcpUid = connector.mcp?.resource_release_uid;
     const [mcp, agent] = await Promise.all([
@@ -43,6 +45,9 @@ export async function authorizedConnectorCatalog(
       URL.canParse(connection.url) && new URL(connection.url).protocol === "https:";
     return {
       ...connector,
+      // Remember the missing surface without handing an untrusted URL to the view.
+      ...(!siteGranted && (site || connector.approved?.site_release_uid || connector.pending?.site_release_uid)
+        ? { configurationUnavailable: true } : {}),
       site: siteGranted ? connector.site : null,
       mcp: mcpGranted ? { resource_release_uid: mcpUid, url: connection.url } : null,
       agent: agent?.organization_environment_uid === environmentUid ? connector.agent : null,

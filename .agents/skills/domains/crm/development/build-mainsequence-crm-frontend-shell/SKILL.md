@@ -5,20 +5,17 @@ description: "Build the Vite React shared ERP root and CRM module using Command 
 
 # CRM in the shared ERP frontend shell
 
-## Read before changing code
+## Repository scope
 
-Read the owning repository's `AGENTS.md`, current implementation and tests,
-and the maintained documentation for the affected surface. Paths below are
-relative to the named checkout; API and frontend are separate repositories.
+Follow [the frontend boundary](../../../erp/development/develop-erp-frontend/SKILL.md). Verify the assigned root and origin. Read-only inspection of other repositories is allowed. Keep changes and execution in Main-Sequence-ERP. Use released packages, published contracts and authorized APIs for integration. Request external changes through linked GitHub issues. Keep dependent work blocked until verified here and close only local issues.
 
-- Frontend: `engineering/README.md`, `README.md`, `src/app/App.tsx`, `src/erp/crm/api.ts`,
+## Local references
+
+Read `engineering/crm/README.md`, `README.md`, `src/app/App.tsx`, `src/erp/crm/api.ts`,
   `src/erp/crm/navigation.tsx`, `src/erp/crm/routes.ts`, `engineering/application/single-erp-site.md`,
   `tests/application/modules.browser.mjs` and `tests/erp/crm/unit/routes.test.ts`.
-- API: `docs/crm/api/service.md` and `docs/crm/delivery/local-development.md`.
 
-Read the matching installed SDK skills. Main Sequence and Tau guidance lives
-in the API checkout; Command Center guidance lives in the frontend checkout.
-Never edit SDK-owned skills during application work:
+Use the installed SDK guidance below. Leave SDK-owned files unchanged.
 
 - `.agents/skills/command-center/general/build-command-center-application/SKILL.md`
 - `.agents/skills/command-center/navigation/compose-command-center-application-shell/SKILL.md`
@@ -37,7 +34,7 @@ issue; do not substitute obsolete source snapshots or guessed APIs.
 4. Use the SDK iframe client and fetchFastApi with a trusted release UID and exact parent-origin policy. Do not manually attach bearer/release headers or persist tokens. Forward cancellation and dispose listeners.
 5. On session/context replacement or transport loss, abort stale work, clear principal and all module data caches, unmount routes and restart the same gate. Never display records from the prior actor during reconnection. The bootstrap contract has no application workspace UID.
 6. Separate app readiness polling from SDK transport retries. Respect terminal permission/origin/missing-route errors; do not wrap every request in another retry loop or replay unsafe requests without tested idempotency.
-7. Initialize only the selected backend; Business Directory must work with CRM unavailable. Keep the module views and guides independently owned inside the one frontend artifact. Backends keep separate APIs, models, migrations and release workflows.
+7. Connect only to the configured API. Business Directory must work with CRM unavailable. Keep module views and guides independently owned inside one frontend artifact.
 8. Add a named local/test host harness only, never a silent production bypass. Run the public shell verifier for startup and ready phases, slow readiness, retry, reconnect and phone navigation.
 
 ## Required output

@@ -1,7 +1,57 @@
+/* SDK inputs and picker triggers use --input for the edge. In Quartz that
+   token is identical to the surface. Include list searches and dialog portals. */
+body,
+.erp-form-field,
+.erp-form-control {
+  --input: color-mix(in srgb, var(--foreground) 56%, var(--card));
+}
+
+.erp-form-field,
+.erp-form-control {
+  --font-size-body: var(--font-size-body-lg);
+  font-size: var(--font-size-body-lg);
+}
+
+/* Shared presentation for ERP forms, including SDK fields that have no help. */
+[data-cc-field] > [data-cc-label],
+[data-cc-field][data-disabled] > [data-cc-label],
+.erp-control-surface .cc-data-table th,
+.erp-control-surface .cc-data-table__stacked-field dt {
+  color: var(--foreground);
+  font-weight: var(--font-weight-bold);
+  opacity: 1;
+}
+
+[data-cc-field] {
+  font-weight: var(--font-weight-regular);
+}
+
+.erp-control-surface {
+  --secondary: color-mix(in srgb, var(--foreground) 68%, var(--primary));
+  --secondary-foreground: var(--card);
+  --font-size-body: var(--font-size-body-lg);
+  font-size: var(--font-size-body-lg);
+}
+
+.erp-control-surface .erp-destructive {
+  --secondary: color-mix(in srgb, var(--danger) 60%, var(--foreground));
+}
+
+.erp-control-surface a,
+.erp-control-surface nav button {
+  color: color-mix(in srgb, var(--primary) 70%, var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  min-block-size: var(--application-control-min-size);
+}
+
 .erp-form-field {
   container-type: inline-size;
   display: grid;
-  grid-template-columns: fit-content(55%) var(--application-control-min-size) minmax(0, 1fr);
+  /* At narrow widths help opens below the label. Use the available space
+     for the label, keeping one target beside it for the help button. */
+  grid-template-columns: fit-content(min(calc(100% - var(--application-control-min-size)), max(55%, 15rem)))
+    var(--application-control-min-size) minmax(0, 1fr);
   grid-template-rows: [label] auto [help] auto [control] auto [error] auto [description] auto;
   min-inline-size: 0;
 }
@@ -30,6 +80,25 @@
   grid-row: control;
 }
 
+.erp-readonly-value {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--application-control-min-size);
+  min-inline-size: 0;
+  padding: .4rem .75rem;
+  background: color-mix(in srgb, var(--foreground) 7%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--foreground) 22%, var(--card));
+  border-radius: max(.25rem, calc(var(--radius) - 4px));
+  color: var(--foreground);
+  font-size: var(--font-size-body-lg);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-copy);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .erp-form-field__help-button {
   align-self: start;
   color: var(--muted-foreground);
@@ -37,8 +106,21 @@
   justify-self: start;
 }
 
-.erp-form-field__help-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+.erp-form-field__help-button:is(:focus-visible, [aria-expanded="true"]) {
   color: var(--foreground);
+}
+
+@media (hover: hover) {
+  .erp-form-field__help-button:hover {
+    color: var(--foreground);
+  }
+}
+
+@media (max-width: 48rem) {
+  .erp-form-field,
+  .erp-form-control {
+    --font-size-body: var(--font-size-page-title);
+  }
 }
 
 .erp-form-field__help-button svg {

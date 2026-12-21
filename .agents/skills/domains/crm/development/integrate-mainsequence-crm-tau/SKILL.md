@@ -1,44 +1,18 @@
 ---
 name: integrate-mainsequence-crm-tau
-description: "Add a separately deployed Tau assistant to an already functioning CRM using the installed ms-tau-sdk skills. Use only for an explicitly requested agent workflow; ordinary tracking and migration remain deterministic and independent of the agent runtime."
+description: Triage CRM assistant dependencies through the frontend and published MCP capabilities. Use for a separate assistant integration request or a missing runtime operation.
 ---
 
-# CRM Tau integration
+# CRM assistant integration issues
 
-## Read before changing code
+## Repository scope
 
-Read the owning repository's `AGENTS.md`, current implementation and tests,
-and the maintained documentation for the affected surface. Paths below are
-relative to the named checkout; API and frontend are separate repositories.
+Follow [the frontend boundary](../../../erp/development/develop-erp-frontend/SKILL.md). Verify the assigned root and origin. Read-only inspection of other repositories is allowed. Keep changes and execution in Main-Sequence-ERP. Use released packages, published contracts and authorized APIs for integration. Request external changes through linked GitHub issues. Keep dependent work blocked until verified here and close only local issues.
 
-- API: `docs/crm/concepts/assistant.md`, `docs/crm/api/mcp.md`,
-  `docs/crm/crm_core/adrs/0005-crm-application-mcp.md`, `.tau/SYSTEM.md`,
-  `api/erp/crm/mcp_tools.py`, `api/agents/crm/`, and `tests/test_tau_runtime.py`.
+## Diagnose and report
 
-Read the matching installed SDK skills. Main Sequence and Tau guidance lives
-in the API checkout; Command Center guidance lives in the frontend checkout.
-Never edit SDK-owned skills during application work:
+Check the frontend assistant surface and the authorized `/mcp` catalog. Separate a client rendering problem from missing tool publication, requester delegation, authorization or provider availability. Keep private prompts and identity proofs out of the report.
 
-- `.agents/skills/ms_tau_sdk/tau_repository_integration/SKILL.md`
-- `.agents/skills/ms_tau_sdk/tau_project_customization/SKILL.md`
-- `.agents/skills/ms_tau_sdk/tau_local_development/SKILL.md`
-- `.agents/skills/ms_tau_sdk/tau_a2a_runtime_adapter/SKILL.md`
+Ask the API owner to verify authorization and version checks, provider failure, cancellation and availability when the assistant is disabled. Normal tracking and transfer workflows remain independent of agent availability. Never edit a deployed agent, its runtime skills or credentials. Verify the supported capability from the local client without dispatching another agent to fix it.
 
-Installed package versions, public contracts and version-matched skills govern
-SDK behavior. Missing installed guidance is an installation/compatibility
-issue; do not substitute obsolete source snapshots or guessed APIs.
-
-## Workflow
-
-1. Confirm the task actually requires an agent; do not add Tau to normal API startup or use a conversation as an import queue.
-2. Read all four Tau SDK skills and preserve their ownership boundaries. Use a thin create_app integration in a separate runtime and keep business mutations in authorized CRM services.
-3. Distinguish coding guidance under .agents from runtime skills under .tau. Do not copy Atomic's assistant harness or put runtime secrets into a skill.
-4. Use the API-owned authenticated `/mcp` catalogue for hosted business tools; `.tau/extensions/crm.py` supplies only the local bridge. Preserve the same requester authorization, validation, version and confirmation boundaries as the application. Do not add a receipt-based replay contract. No direct MetaTable SQL bypass.
-5. Follow platform A2A discovery/proof/lifecycle contracts; never fabricate AgentSession, lease holder, caller proof or user identity. Keep proof private and out of model-visible arguments/logs.
-6. Test local/deployed differences, cancellation, provider failure, unauthorized tool calls and no effect on CRM availability when Tau is disabled.
-
-## Required output
-
-Optional thin Tau runtime, bounded business skills/tools and evidence that core CRM availability and authorization remain independent.
-
-List actual files changed and tests run. Clearly distinguish implementation, local checks, mocked behavior and verified platform behavior. Preserve existing repository instructions and scaffold markers.
+Use [the issue protocol](../../../erp/development/develop-erp-frontend/references/development-protocol.md). Search for an existing MainSequenceERPAPI issue or file one when authorized. Link the required contract and acceptance tests. Report the local findings and any unverified dependency. The API owner implements and closes the external issue.

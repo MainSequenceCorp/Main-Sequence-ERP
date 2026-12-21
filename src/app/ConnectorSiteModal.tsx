@@ -1,15 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { ConnectorWindow } from "@dev-mainsequence/erp-connector-base/window";
-import type { StaticSiteIframeClient } from "@dev-mainsequence/command-center-sdk/embed";
+import { StaticSitePlatformRequestError, type StaticSiteIframeClient } from "@dev-mainsequence/command-center-sdk/embed";
+import { ApplicationStatusScreen } from "@dev-mainsequence/command-center-sdk/feedback";
 import { StaticSiteIframe, type StaticSiteIframeProps } from "@dev-mainsequence/command-center-sdk/embed/react";
 import type { ConnectorSite } from "./erp-settings-api";
 
 export type SiteContext = Pick<StaticSiteIframeProps, "themeId" | "themeMode" | "userUid" | "locale">;
 const sandbox = "allow-forms allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox";
 
+type LaunchState = "opening" | "attached" | "denied" | "unavailable" | "failed";
+
+function LaunchFeedback({ state, retry }: { state: Exclude<LaunchState, "attached">; retry?: () => void }) {
+  const messages = {
+    opening: ["Opening configuration", "Waiting for Command Center to connect the site."],
+    denied: ["Access denied", "Ask an administrator for access to this configuration site."],
+    unavailable: ["Configuration unavailable", "Close this window and ask an administrator to check the configuration site."],
+    failed: ["Could not open configuration", "Try opening the site again. If the problem continues, contact your administrator."],
+  };
+  const [title, message] = messages[state];
+  return <ApplicationStatusScreen as="section" titleAs="h3" variant="contained"
+    state={state === "opening" ? "loading" : "error"} title={title} message={message}
+    action={state === "failed" && retry ? { label: "Retry", onSelect: retry } : undefined} />;
+}
+
 function HostedSite({ host, site, title }: { host: StaticSiteIframeClient; site: ConnectorSite; title: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const [state, setState] = useState<"opening" | "attached" | "failed">("opening");
+  const [state, setState] = useState<LaunchState>("opening");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const iframe = frame.current!;
     const controller = new AbortController();
@@ -21,6 +38,7 @@ function HostedSite({ host, site, title }: { host: StaticSiteIframeClient; site:
       const response = await host.sendPlatformRequest(new Request(new URL(path, window.location.origin), {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
       }));
+      if (response.status === 403) throw new StaticSitePlatformRequestError("access_denied");
       if (!response.ok) throw new Error("Site launch unavailable");
       return response;
     }
@@ -45,9 +63,10 @@ function HostedSite({ host, site, title }: { host: StaticSiteIframeClient; site:
       if (typeof launch?.launchId !== "string" || !launch.launchId) throw new Error("Invalid launch");
       launchId = launch.launchId;
       signal.throwIfAborted();
+      if (!URL.canParse(launch.launchUrl)) throw new StaticSitePlatformRequestError("invalid_request");
       const url = new URL(launch.launchUrl);
       if (!["https:", "http:"].includes(url.protocol) || url.origin !== site.origin || url.username || url.password) {
-        throw new Error("Unexpected site origin");
+        throw new StaticSitePlatformRequestError("invalid_request");
       }
       const child = iframe.contentWindow;
       const frameIndex = child ? Array.from(window.frames).indexOf(child) : -1;
@@ -59,16 +78,22 @@ function HostedSite({ host, site, title }: { host: StaticSiteIframeClient; site:
       navigated = true;
       setState("attached");
     }
-    void open().catch(() => {
+    void open().catch((error: unknown) => {
       release();
-      if (!controller.signal.aborted) setState("failed");
+      if (controller.signal.aborted) return;
+      const code = error instanceof StaticSitePlatformRequestError ? error.code : undefined;
+      if (code === "access_denied") setState("denied");
+      else if (code && code !== "temporarily_unavailable") setState("unavailable");
+      else setState("failed");
     });
     window.addEventListener("pagehide", stop);
     return () => { window.removeEventListener("pagehide", stop); stop(); };
-  }, [host, site.release_uid, site.revision_uid, site.origin]);
+  }, [host, site.release_uid, site.revision_uid, site.origin, attempt]);
   return <>
-    {state === "failed" && <p role="alert">Could not open this configuration site. Close it and try again.</p>}
-    {state === "opening" && <p role="status">Opening configuration…</p>}
+    {state !== "attached" && <LaunchFeedback state={state} retry={() => {
+      setState("opening");
+      setAttempt(value => value + 1);
+    }} />}
     <iframe hidden={state !== "attached"} ref={frame} title={title}
       sandbox={sandbox} referrerPolicy="no-referrer" />
   </>;
@@ -100,6 +125,6 @@ export function ConnectorSiteModal({ site, host, title, context, returnFocusId, 
           sandbox={sandbox} />
       : valid && host
         ? <HostedSite site={site} host={host} title={title} />
-        : <p role="alert">The approved configuration site is unavailable.</p>}
+        : <LaunchFeedback state="unavailable" />}
   </ConnectorWindow>;
 }

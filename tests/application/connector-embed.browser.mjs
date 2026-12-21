@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { assertConnectorLayout } from "@dev-mainsequence/erp-connector-base/testing";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const origin = process.env.ERP_EMBED_TEST_ORIGIN ?? "http://127.0.0.1:38644";
@@ -34,14 +35,18 @@ try {
     await content.waitFor();
     assert.equal(await dialog.getByRole("heading", {name, exact: true}).count(), 1);
     assert.equal(await content.getByText(name, {exact: true}).count(), 0);
-    for (const width of [1280, 375]) {
+    const plain = ["google-workspace", "banking"].includes(key);
+    for (const width of [1280, 375, 320]) {
       await page.setViewportSize({width, height: 820});
+      await assertConnectorLayout(content, { minimumWidth: 250 });
       for (const surface of [dialog, content]) {
         const edges = await surface.evaluate(el => {
           const style = getComputedStyle(el);
           return [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth];
         });
-        assert.deepEqual(edges, ["1px", "1px", "1px", "1px"], name + " border at " + width);
+        if (surface === dialog || plain) {
+          assert.deepEqual(edges, Array(4).fill(surface === dialog ? "1px" : "0px"), name + " border at " + width);
+        }
       }
     }
     await page.setViewportSize({width: 1280, height: 820});

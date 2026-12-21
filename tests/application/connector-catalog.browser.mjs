@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { assertCommandCenterPageLayout } from "@dev-mainsequence/command-center-sdk/layout/testing";
+import { assertConnectorLayout } from "@dev-mainsequence/erp-connector-base/testing";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const origin = process.env.ERP_SETTINGS_TEST_ORIGIN ?? "http://127.0.0.1:5176";
@@ -53,6 +54,8 @@ try {
       can_manage: canManage, connectors: [
         { key: connectorKey, version, installation_uid: installationUid, enabled, site, mcp: null, agent: null,
           required_module_keys: ["finance"], activation_blocker: financeActive ? null : financeBlocker },
+        { key: "missing-site", version, installation_uid: "missing", enabled: true, site: null,
+          approved: { site_release_uid: siteUid }, mcp: null, agent: null },
         ...(bankingInstalled ? [{ key: "banking", version, installation_uid: installationUid, enabled: true, site, mcp: null, agent: null }] : []),
       ],
     } }));
@@ -115,6 +118,15 @@ try {
     const embedded = page.locator('iframe[title="Fixture Connector"]');
     const dialog = page.getByRole("dialog", {name: "Fixture Connector", exact: true});
     await page.getByRole("switch", { name: "Fixture Connector", checked: false }).waitFor();
+    const search = page.getByPlaceholder("Search connectors");
+    const unavailable = page.getByText("Configuration unavailable.", { exact: true });
+    await unavailable.waitFor();
+    assert.equal(await page.getByRole("button", { name: "Configure Missing Site" }).count(), 0);
+    await assertConnectorLayout(search, { minimumWidth: 250 });
+    await search.fill("unknown");
+    await page.getByText("No connectors match your search.").waitFor();
+    await search.clear();
+    await unavailable.waitFor();
     assert.equal(await toggle.count(), 1);
     assert.equal(await configure.count(), 0);
     assert.equal(await embedded.count(), 0);
@@ -144,6 +156,7 @@ try {
     assert.ok(frameBounds.y + frameBounds.height <= viewport.height + 1);
     await dialog.getByRole("button", {name: "Close"}).click();
     await dialog.waitFor({state: "detached"});
+    assert.ok(await configure.evaluate(el => document.activeElement === el));
     await assertCommandCenterPageLayout(page, { viewports: [viewport] });
 
     await configure.click();
@@ -172,6 +185,7 @@ try {
     await page.goto(origin + "/connectors");
     await configure.waitFor();
     assert.equal(await toggle.count(), 0);
+    assert.equal(await unavailable.count(), 0);
 
     bankingInstalled = true;
     reconciliationAllowed = true;

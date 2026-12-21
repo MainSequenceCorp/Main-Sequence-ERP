@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Badge, Button } from "@dev-mainsequence/command-center-sdk/controls";
+import { Button } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationStatusScreen } from "@dev-mainsequence/command-center-sdk/feedback";
-import { ApplicationCard, ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
+import { ApplicationPage, ApplicationPageHeader, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { defineResourceApplication, type ResourceAdapter } from "@dev-mainsequence/command-center-sdk/resource";
 import { ResourceIconLabelCell, ResourceListPage } from "@dev-mainsequence/command-center-sdk/views";
 import { ConnectorSiteModal, type SiteContext } from "./ConnectorSiteModal";
+import { FormField, ReadOnlyField } from "../erp/FormField";
 import type { StaticSiteIframeClient } from "@dev-mainsequence/command-center-sdk/embed";
-import { authorizedConnectorCatalog } from "./connector-embed";
+import { authorizedConnectorCatalog, type CatalogItem, type VisibleCatalog } from "./connector-embed";
 import "./connector-frame.css";
-import type { ConnectorCatalogEntry, ConnectorCatalogSettings, ErpSettingsApi } from "./erp-settings-api";
+import type { ErpSettingsApi } from "./erp-settings-api";
 
 const errorMessage = (cause: unknown) => cause instanceof Error ? cause.message : "Connectors are unavailable.";
 
@@ -66,7 +67,7 @@ export function useConnectorCatalog(
   api: ErpSettingsApi, policyVersion: number | null, routeKey: string,
   host: StaticSiteIframeClient | null, environmentUid: string, localDevelopment: boolean,
 ) {
-  const readConnectorCatalog = useCallback(async (settingsApi: ErpSettingsApi, _: number, signal: AbortSignal): Promise<ConnectorCatalogSettings> => {
+  const readConnectorCatalog = useCallback(async (settingsApi: ErpSettingsApi, _: number, signal: AbortSignal): Promise<VisibleCatalog> => {
     const settings = await settingsApi.connectors(signal);
     return authorizedConnectorCatalog(settings, path => {
       if (localDevelopment) return fetch(`/__mainsequence__${path}`, { signal });
@@ -101,7 +102,7 @@ type WorkspaceProps = {
   navigate: (href: string) => void;
 };
 
-function catalogAdapter(connectors: ConnectorCatalogEntry[]): ResourceAdapter<ConnectorCatalogEntry, string> {
+function catalogAdapter(connectors: CatalogItem[]): ResourceAdapter<CatalogItem, string> {
   return {
     async list({ pageIndex, pageSize, search }) {
       const query = search?.trim().toLowerCase();
@@ -116,41 +117,61 @@ function catalogAdapter(connectors: ConnectorCatalogEntry[]): ResourceAdapter<Co
   };
 }
 
-type ConnectorAction = (item: ConnectorCatalogEntry) => void;
-type Controls = (item: ConnectorCatalogEntry) => ReactNode;
+type ConnectorAction = (item: CatalogItem) => void;
+type Controls = (item: CatalogItem) => ReactNode;
 
-function ConnectorCatalog({ connectors, controls }: { connectors: ConnectorCatalogEntry[]; controls: Controls }) {
+function ConnectorCatalog({ connectors, controls }: { connectors: CatalogItem[]; controls: Controls }) {
+  // Two open navigation rails can leave a phone-sized column on a tablet.
+  const column = useRef<HTMLDivElement>(null);
+  const [stacked, setStacked] = useState(true);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setStacked(entry.contentRect.width < 640));
+    observer.observe(column.current!);
+    return () => observer.disconnect();
+  }, []);
   const adapter = useMemo(() => catalogAdapter(connectors), [connectors]);
-  const definition = defineResourceApplication<ConnectorCatalogEntry, string>({
-    id: "erp-connectors", label: "Connectors", itemLabel: "Connector", getId: item => item.key, adapter,
+  const definition = defineResourceApplication<CatalogItem, string>({
+    id: "erp-connectors", label: "Connectors", itemLabel: "connectors",
+    description: "Select Configure to manage a connector’s accounts and permissions.",
+    getId: item => item.key, adapter,
     columns: [
       { id: "connector", header: "Connector", importance: "primary", renderCell: item =>
         <ResourceIconLabelCell label={connectorTitle(item.key)} /> },
-      { id: "manage", header: "Controls", importance: "secondary", renderCell: controls },
+      { id: "manage", header: "Settings", importance: "secondary", renderCell: controls },
     ],
   });
-  return <ResourceListPage definition={definition} tablePresentation="auto" searchable searchPlaceholder="Search connectors"
-    pageSize={20} emptyContent="No connectors are available." />;
+  return <div ref={column} className="erp-connector-list">
+    <ResourceListPage definition={definition} tablePresentation={stacked ? "stacked" : "auto"}
+      searchable searchPlaceholder="Search connectors" pageSize={20}
+      emptyContent={connectors.length ? "No connectors match your search." : "No connectors are available."} />
+  </div>;
 }
 
 function ConnectorControls({ item, canManage, pendingKey, toggle, configure }: {
-  item: ConnectorCatalogEntry; canManage: boolean; pendingKey: string | null; toggle: ConnectorAction; configure: ConnectorAction;
+  item: CatalogItem; canManage: boolean; pendingKey: string | null; toggle: ConnectorAction; configure: ConnectorAction;
 }) {
   const title = connectorTitle(item.key);
   const enabled = item.enabled === true;
   const blocker = item.activation_blocker;
   const blockerId = `activate-${item.key}-blocker`;
+  const switchId = `activate-${item.key}`;
+  const help = `Switching off ${title} closes its settings. Saved ERP records and account permissions stay unchanged.`;
   return <div className="erp-connector-controls">
-    {canManage && typeof item.enabled === "boolean" ? <Button
-      role="switch" aria-checked={enabled} aria-label={title} aria-describedby={blocker ? blockerId : undefined}
-      pending={pendingKey === item.key} disabled={(!enabled && !!blocker) || (pendingKey !== null && pendingKey !== item.key)}
-      onClick={() => toggle(item)}
-    ><span className="erp-connector-switch-track" aria-hidden="true" />{enabled ? "On" : "Off"}</Button>
-      : <Badge variant={enabled ? "success" : "neutral"}>
-        {typeof item.enabled === "boolean" ? (enabled ? "On" : "Off") : "State unavailable"}
-      </Badge>}
-    {enabled && item.site && <Button id={`configure-${item.key}`} aria-label={`Configure ${title}`}
+    {canManage && typeof item.enabled === "boolean"
+      ? <FormField label="Access in ERP" controlId={switchId} help={help}>
+          <Button variant="secondary" type="button" id={switchId}
+            role="switch" aria-checked={enabled} aria-label={title} aria-describedby={blocker ? blockerId : undefined}
+            pending={pendingKey === item.key} disabled={(!enabled && !!blocker) || (pendingKey !== null && pendingKey !== item.key)}
+            onClick={() => toggle(item)}
+          ><span className="erp-connector-switch-track" aria-hidden="true" />{enabled ? "On" : "Off"}</Button>
+        </FormField>
+      : <ReadOnlyField label="Access in ERP" value={typeof item.enabled === "boolean" ? (enabled ? "On" : "Off") : "Unavailable"}
+          help={`An administrator controls whether ${title} is available in ERP. Account permissions are managed separately.`} />}
+    {enabled && item.site && <Button variant="primary" id={`configure-${item.key}`} aria-label={`Configure ${title}`}
       disabled={pendingKey === item.key} onClick={() => configure(item)}>Configure</Button>}
+    {enabled && item.configurationUnavailable && !blocker && <p className="erp-connector-blocker">
+      <strong>Configuration unavailable.</strong> {canManage ? "Check the configuration site deployment." : "Ask an administrator to check site access."}
+    </p>}
     {blocker && <p id={blockerId} className="erp-connector-blocker">{blocker.message}</p>}
   </div>;
 }
@@ -171,7 +192,7 @@ export function ErpConnectorsPage(props: WorkspaceProps) {
     if (selection && !selected) setSelection(undefined);
   }, [selection, selected]);
 
-  function configure(item: ConnectorCatalogEntry) {
+  function configure(item: CatalogItem) {
     const site = item.site;
     if (item.enabled !== true || !site || !props.context.userUid) return;
     setSelection({ key: item.key, release: site.release_uid, revision: site.revision_uid, origin: site.origin,
@@ -184,7 +205,7 @@ export function ErpConnectorsPage(props: WorkspaceProps) {
   const canManage = discovery.settings.can_manage;
   const current = connectors.find(connector => connector.key === props.connectorKey);
 
-  async function toggle(item: ConnectorCatalogEntry) {
+  async function toggle(item: CatalogItem) {
     if (!canManage || pendingKey !== null || typeof item.enabled !== "boolean") return;
     if (!item.enabled && item.activation_blocker) return;
     setPendingKey(item.key);
@@ -207,13 +228,13 @@ export function ErpConnectorsPage(props: WorkspaceProps) {
   const controls: Controls = item => <ConnectorControls item={item} canManage={canManage} pendingKey={pendingKey}
     configure={configure} toggle={item => void toggle(item)} />;
   return <>
-    <ApplicationPage maxWidth={props.connectorKey ? "content" : "wide"}><ApplicationPageStack>
-      {failure && <ApplicationCard><p role="alert">{failure}</p></ApplicationCard>}
+    <ApplicationPage className="erp-control-surface erp-connector-catalog" maxWidth={props.connectorKey ? "content" : "wide"}><ApplicationPageStack>
+      {failure && <p role="alert">{failure}</p>}
       {!props.connectorKey ? <ConnectorCatalog connectors={connectors} controls={controls} />
         : current ? <>
           <ApplicationPageHeader title={connectorTitle(current.key)}
-            actions={<Button onClick={() => props.navigate("/connectors")}>All connectors</Button>} />
-          <ApplicationCard>{controls(current)}</ApplicationCard>
+            actions={<Button variant="secondary" onClick={() => props.navigate("/connectors")}>All connectors</Button>} />
+          {controls(current)}
         </> : <ApplicationStatusScreen variant="contained" state="error" title="Connector unavailable"
           message="This connector is unavailable in the current environment." action={{ label: "All connectors", onSelect: () => props.navigate("/connectors") }} />}
     </ApplicationPageStack></ApplicationPage>

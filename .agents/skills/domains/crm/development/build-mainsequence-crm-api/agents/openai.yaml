@@ -1,4 +1,4 @@
 interface:
-  display_name: "CRM FastAPI contracts"
-  short_description: "CRM FastAPI contracts with pinned Main Sequence contracts"
-  default_prompt: "Use $build-mainsequence-crm-api to implement the requested CRM work using current code, maintained documentation and installed SDK contracts."
+  display_name: "CRM API contract issues"
+  short_description: "Triage CRM API contract issues from the ERP frontend"
+  default_prompt: "Use $build-mainsequence-crm-api to document a dependency from frontend evidence and prepare a linked GitHub issue for the API owner."

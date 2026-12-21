@@ -1,4 +1,4 @@
 interface:
-  display_name: "CRM import and export"
-  short_description: "CRM import and export with pinned Main Sequence contracts"
-  default_prompt: "Use $build-mainsequence-crm-portability to implement the requested CRM work using current code, maintained documentation and installed SDK contracts."
+  display_name: "CRM transfer contract issues"
+  short_description: "Triage CRM transfer contract issues from the ERP frontend"
+  default_prompt: "Use $build-mainsequence-crm-portability to document a dependency from frontend evidence and prepare a linked GitHub issue for the API owner."

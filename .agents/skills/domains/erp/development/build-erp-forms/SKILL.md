@@ -5,11 +5,25 @@ description: Build or review ERP create, edit, quick-add, import, inline and emb
 
 # Build ERP forms
 
+## Repository scope
+
+Follow [the frontend boundary](../develop-erp-frontend/SKILL.md). Implement only forms owned by Main-Sequence-ERP. Use linked GitHub issues for connector form or API changes. Read-only inspection of connector and API code is allowed. Validate integration through authorized APIs or published contracts.
+
 ## Field help and examples
+
+- Use the shared `ReadOnlyField` for saved facts and statuses. Put the short
+  status in the value and explain its meaning in `help`. Keep configuration
+  actions separate from the record's status. Avoid disabled inputs for saved
+  facts. Preserve the shared full-contrast bold label (700) above a regular
+  value (400), including at phone widths.
+- Use `erp-control-surface` for solid actions and visible links. Check keyboard
+  focus, both themes, normal text contrast of at least 4.5:1 and editable
+  edges of at least 3:1. Follow the [connector ownership and release checks](../../../../../../engineering/architecture/connector-form-controls.md)
+  for embedded forms.
 
 - Use `FormField` from `src/erp/FormField.tsx` for each labelled control in a
   form. Supply concise `help` that tells the user what to enter, choose, or
-  expect. Use the same pattern in independently built connector forms. Keep
+  expect. Request this pattern through the owning issue for independently built connector forms. Keep
   required markers, validation errors and instructions needed before entry
   visible.
 - Place the **ⓘ** beside the label and open a compact, anchored help bubble on
@@ -31,10 +45,9 @@ description: Build or review ERP create, edit, quick-add, import, inline and emb
 
 ## Names for linked records
 
-- Give every user-facing model selectable in a form a canonical, human-readable
+- Require every user-facing model selectable in a form to expose a canonical, human-readable
   `display_name` in its read projection, like the string representation of a
-  Django model. Compute it from the authoritative name, title, meaningful code,
-  or domain-specific combination of fields. Reuse an existing equivalent
+  Django model. If missing, request a derived label from the API owner using an issue. Reuse an existing equivalent
   display attribute when adapting an older contract. Keep the display name
   read-only and derived from the record's source fields.
 - Call the field **Business entity**, **Operating company**, or the relevant

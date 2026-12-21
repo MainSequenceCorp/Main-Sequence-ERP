@@ -5,19 +5,16 @@ description: "Verify Command Center contract, theme, responsive shell/layout, ac
 
 # CRM frontend verification
 
-## Read before changing code
+## Repository scope
 
-Read the owning repository's `AGENTS.md`, current implementation and tests,
-and the maintained documentation for the affected surface. Paths below are
-relative to the named checkout; API and frontend are separate repositories.
+Follow [the frontend boundary](../../../erp/development/develop-erp-frontend/SKILL.md). Verify the assigned root and origin. Read-only inspection of other repositories is allowed. Keep changes and execution in Main-Sequence-ERP. Use released packages, published contracts and authorized APIs for integration. Request external changes through linked GitHub issues. Keep dependent work blocked until verified here and close only local issues.
 
-- Frontend: `engineering/README.md`, `package.json`, `tests/`,
+## Local references
+
+Read `engineering/crm/README.md`, `package.json`, `tests/`,
   `documentation/crm/navigation.json`, and affected user-guide pages under `docs/crm/`.
-- API: `docs/crm/delivery/verification.md` and relevant API/contract tests.
 
-Read the matching installed SDK skills. Main Sequence and Tau guidance lives
-in the API checkout; Command Center guidance lives in the frontend checkout.
-Never edit SDK-owned skills during application work:
+Use the installed SDK guidance below. Leave SDK-owned files unchanged.
 
 - `.agents/skills/command-center/navigation/compose-command-center-application-shell/SKILL.md`
 - `.agents/skills/command-center/layout/compose-command-center-page/SKILL.md`

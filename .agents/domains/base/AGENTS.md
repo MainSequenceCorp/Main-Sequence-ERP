@@ -1,7 +1,8 @@
 # ERP Base module
 
-Read `engineering/base/README.md`, its verification record and the Base API ADR
-in the API repository before changing Base. Step 1 is local-only; CRM extraction
+Follow the [repository scope rules](../../../AGENTS.md). Read-only inspection of other repositories is allowed. Keep changes and execution in the frontend. Read `engineering/base/README.md`, its local verification record
+and the published Base contract. Obtain any missing API decision or change
+through a linked GitHub issue. Step 1 is local-only; CRM extraction
 is step 2 and requires a separate ADR and authorization after Base's gates close.
 
 Keep Base services, API, models, metadata, migrations, tests, guide, scripts and
@@ -15,8 +16,8 @@ Agents, MCP tools or an application user/role database to this API module.
 
 Before migration, test writes or first deployment, verify actual MetaTables local
 mode, ready SQLite initialization and the expected local DataSource. Never fall
-back to a hosted source. Use the local launcher and real SDK sign-in; do not mock
-authentication to claim integration success. Keep fixtures local and scoped.
+back to a hosted source. Use a frontend-only launcher and real SDK sign-in with an authorized service.
+Never launch other checkouts or claim a mocked sign-in as integration evidence. Keep fixtures local and scoped.
 
 Run the relevant local checks and record limitations. Platform deployment, hosted
 migrations and any triggering push, tag or workflow reconciliation require the

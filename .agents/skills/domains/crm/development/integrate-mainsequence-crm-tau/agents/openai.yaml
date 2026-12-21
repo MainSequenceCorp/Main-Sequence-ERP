@@ -1,4 +1,4 @@
 interface:
-  display_name: "CRM optional Tau integration"
-  short_description: "CRM optional Tau integration with pinned Main Sequence contracts"
-  default_prompt: "Use $integrate-mainsequence-crm-tau to implement the requested CRM work using current code, maintained documentation and installed SDK contracts."
+  display_name: "CRM assistant integration issues"
+  short_description: "Triage CRM assistant integration issues from the ERP frontend"
+  default_prompt: "Use $integrate-mainsequence-crm-tau to document a dependency from frontend evidence and prepare a linked GitHub issue for the API owner."

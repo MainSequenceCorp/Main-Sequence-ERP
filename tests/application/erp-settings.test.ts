@@ -121,6 +121,29 @@ test("connector discovery filters platform access for enabled surfaces", async (
   assert.deepEqual((await authorizedConnectorCatalog(revoked, read, "erp-environment", false)).connectors, []);
 });
 
+test("the catalog distinguishes missing configuration from a connector without a site", async () => {
+  const uid = "00000000-0000-4000-8000-000000000001";
+  const site = { release_uid: uid, revision_uid: "00000000-0000-4000-8000-000000000002", origin: "https://fixture.example" };
+  const metadata = { site_release_uid: uid, mcp_resource_release_uid: null, agent_uid: null };
+  const entry = { installation_uid: "installation", version: 1, enabled: true, site: null,
+    approved: null, pending: null, mcp: null, agent: null };
+  const connectors = [
+    { ...entry, key: "invalid", site: { ...site, origin: "https://fixture.example/untrusted" } },
+    { ...entry, key: "missing", approved: metadata },
+    { ...entry, key: "pending", pending: metadata },
+    { ...entry, key: "headless" },
+    { ...entry, key: "available", site, pending: metadata },
+  ];
+  const visible = async (can_manage: boolean) => (await authorizedConnectorCatalog(
+    { can_manage, connectors }, async () => assert.fail("Unexpected platform read"), "environment", false,
+  )).connectors;
+  assert.deepEqual((await visible(true)).map(item => [item.key, item.site, item.configurationUnavailable]), [
+    ["invalid", null, true], ["missing", null, true], ["pending", null, true],
+    ["headless", null, undefined], ["available", site, undefined],
+  ]);
+  assert.deepEqual(await visible(false), [connectors[4]]);
+});
+
 test("an OFF connector retains its manager's switch state without exposing surfaces", async () => {
   const entry = {
     key: "fixture", installation_uid: "installation", version: 1, enabled: false,

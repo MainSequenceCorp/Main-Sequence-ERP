@@ -1,8 +1,21 @@
-import { useEffect, useId, useRef, useState, type ComponentProps } from "react";
-import { Button, Field } from "@dev-mainsequence/command-center-sdk/controls";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactElement } from "react";
+import { Button, Field, useFieldControlProps } from "@dev-mainsequence/command-center-sdk/controls";
 import "./form-field.css";
 
 type FormFieldProps = ComponentProps<typeof Field> & { help?: string };
+
+type SavedFieldProps = { label: string; value: string | ReactElement; help: string };
+
+function SavedValue({ value }: Pick<SavedFieldProps, "value">) {
+  const { id, "aria-describedby": describedBy } = useFieldControlProps();
+  return <output id={id} aria-describedby={describedBy} className="erp-readonly-value">{value}</output>;
+}
+
+/** Present a saved fact with the same label and help as an editable field.
+ * The value wraps, stays selectable and is never part of a form submission. */
+export function ReadOnlyField({ label, value, help }: SavedFieldProps) {
+  return <FormField label={label} help={help}><SavedValue value={value} /></FormField>;
+}
 
 export function FormField({ label, description, help, requiredIndicator = "*", ...props }: FormFieldProps) {
   const helpId = useId();
@@ -44,7 +57,8 @@ export function FormField({ label, description, help, requiredIndicator = "*", .
     }, 180);
   }
 
-  if (!help) return <Field {...props} label={label} description={description} requiredIndicator={requiredIndicator} />;
+  if (!help) return <Field {...props} className={["erp-form-control", props.className].filter(Boolean).join(" ")}
+    label={label} description={description} requiredIndicator={requiredIndicator} />;
 
   return (
     <div className="erp-form-field">

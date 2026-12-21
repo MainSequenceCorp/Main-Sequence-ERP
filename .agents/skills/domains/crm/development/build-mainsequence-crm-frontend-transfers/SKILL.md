@@ -5,20 +5,16 @@ description: "Build the source/upload, mapping, review, durable execution and re
 
 # CRM migration frontend
 
-## Read before changing code
+## Repository scope
 
-Read the owning repository's `AGENTS.md`, current implementation and tests,
-and the maintained documentation for the affected surface. Paths below are
-relative to the named checkout; API and frontend are separate repositories.
+Follow [the frontend boundary](../../../erp/development/develop-erp-frontend/SKILL.md). Verify the assigned root and origin. Read-only inspection of other repositories is allowed. Keep changes and execution in Main-Sequence-ERP. Use released packages, published contracts and authorized APIs for integration. Request external changes through linked GitHub issues. Keep dependent work blocked until verified here and close only local issues.
 
-- Frontend: `engineering/README.md`, `docs/crm/data-transfer/index.md`,
+## Local references
+
+Read `engineering/crm/README.md`, `docs/crm/data-transfer/index.md`,
   and `src/erp/crm/TransferPages.tsx`.
-- API: `docs/crm/concepts/transfers.md`, `docs/crm/api/transfers.md`,
-  and current transfer models and services.
 
-Read the matching installed SDK skills. Main Sequence and Tau guidance lives
-in the API checkout; Command Center guidance lives in the frontend checkout.
-Never edit SDK-owned skills during application work:
+Use the installed SDK guidance below. Leave SDK-owned files unchanged.
 
 - `.agents/skills/command-center/views/build-resource-list/SKILL.md`
 - `.agents/skills/command-center/views/build-resource-detail/SKILL.md`
