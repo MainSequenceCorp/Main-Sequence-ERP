@@ -283,18 +283,36 @@ connector-to-Finance path, authorized provider checks and release are pending.
    Keep simulated and live evidence separate. A fixture result cannot close
    an outstanding provider check.
 
-### Owner handoffs and open verification gaps · 21 December 2026
+### Local main verification · 21 December 2026
 
-The local changes are split across four working trees. These are owner
-reports for coordination, separate from frontend verification above.
+The ERP frontend implementation is `9325dea` on top of `4fe9729`. Its Git
+tree matches the isolated build (`380469bba2083630de374cdad6da73bb65385d09`).
+The broader 80-test run above included other pending work. For this commit
+alone, all 61 tests passed under Node 24, as did `npm run docs:check`,
+`npm run build` and the built relationship map test on desktop and phone.
+Both intake and bank recovery fixtures passed at both sizes in both themes.
+The scoped history checks accepted the API owners’ serialized invoice link
+and statement purchase examples. The recovered document link matched the
+expected target and version.
 
-| Owner | Checked locally | Outstanding |
+Read-only integration against the API owner's temporary local SQLite
+service at `f527291` passed. Chrome loaded the committed Finance client
+and review components on desktop and phone. The client verified both
+readiness contracts, then rendered the [one changed Drive scan and two
+receipts for a single bill](https://github.com/MainSequenceCorp/MainSequenceERPAPI/issues/26#issuecomment-7910742637).
+The Inbox and Drive histories withheld private digests. The same check showed
+[five statement entries including a held overlap](https://github.com/MainSequenceCorp/MainSequenceERPAPI/issues/27#issuecomment-7910745749).
+The read-only view offered no link action. The first harness run moved on
+before the responses finished. Waiting for all receipt headings resolved
+that test timing error. No writes or provider calls were made in this check.
+
+The owners reported the following local results for the linked issues.
+
+| Owner and local revision | Verification | Outstanding |
 | --- | --- | --- |
-| Finance API, `2243e26` plus edits | [Two simultaneous deliveries](https://github.com/MainSequenceCorp/MainSequenceERPAPI/issues/26#issuecomment-7909719183), [statement and feed overlap](https://github.com/MainSequenceCorp/MainSequenceERPAPI/issues/27#issuecomment-7909815795), account and company discovery, permission denial and versioned recovery. | The expanded run reported 25 passes, one timeout failure and 22 errors after the SQLite runtime became unavailable. Repeat on a healthy local runtime. |
-| Google, `b7229fc` plus edits | The Drive-only company picker uses the separate authorized projection. All 13 focused tests and 12 picker browser checks passed. Both inbox scenarios passed again on the broader rerun. | The wider run stopped after 96 passes during mail-worker setup with a SQLite lock. The 144-test pass preceded the picker. Verify provider consent, OCR dependencies and the direct model. |
-| Banking, `c7c1c89` plus edits | [64 focused passes](https://github.com/MainSequenceCorp/BankingConnectors/issues/9#issuecomment-7910080807) including statement review, new-card approval, encrypted evidence, correction and receipt recovery. | Full suite reported 16 failures and 7 errors in vendor and late-bill cases also reproduced with the earlier schema. Verify against the paired service and approved model. |
+| [Finance API #26](https://github.com/MainSequenceCorp/MainSequenceERPAPI/issues/26) and [#27](https://github.com/MainSequenceCorp/MainSequenceERPAPI/issues/27), `f527291` | Fresh SQLite passed 47 cases and five printed amount checks. Ten typed operations, Ruff and strict docs passed. The earlier SQLite timeout did not recur. | Verify writes from the paired connectors and read back originals, decisions and accounting effects. |
+| [Google #14](https://github.com/MainSequenceCorp/GoogleConnector/issues/14) and [#15](https://github.com/MainSequenceCorp/GoogleConnector/issues/15), `89f4018` | The isolated tree passed 108 tests on revision 0007, the production build and 12 browser checks. Both mailbox scenarios passed. The broader working tree passed 148 tests on revision 0009 after the lock was resolved. | Verify provider consent, OCR and the approved extraction model on authorized inputs. |
+| [Banking #9](https://github.com/MainSequenceCorp/BankingConnectors/issues/9#issuecomment-7910080807), `b1c7dab` | The isolated tree passed 64 tests, the Node 24 build and two browser suites. This includes new-card approval, encrypted evidence, correction and receipt recovery. | The mixed working tree retained 16 failures and 7 errors in unrelated vendor and late-bill cases reproduced without the statement migrations. Verify the paired service and approved model. |
 
-Keep all seven issues open for their owners. No production installation,
-provider authorization or rollout was performed. At the final check the
-issue broker's session lookup timed out. Check existing comments before
-retrying outstanding owner notes.
+Keep all seven issues open for their owners pending combined acceptance.
+No production installation, provider authorization or rollout was performed.
