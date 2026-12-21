@@ -28,6 +28,30 @@ Review the accounts your bank approved. Choose **Link account** beside the accou
 
 When you want to review transactions, open **Connections** and choose **Sync transactions** on the account. Enter a date range and select **Sync and preview**. Choose the transactions you want Finance to review. Open **Finance → Bank reconciliation** to review the proposed receipt and allocations before posting.
 
+## Review a possible duplicate
+
+In **Finance → Bank reconciliation**, choose **Review transaction**. If you see
+**Possible duplicate**, compare the booking with the saved movement. The same
+date and amount can occur twice. Choose **Link duplicate movement** only when
+you have verified that both entries describe the same transaction. For a
+separate purchase, enter the reason and choose **Save evidence for review**.
+You can leave the account connected and continue reviewing other transactions.
+
+If Finance cannot confirm a save, choose **Check result**. This checks the
+original request without submitting another payment or movement. You can
+close the review and return to it on the same page. If you leave the page,
+check the saved movements before trying again.
+
+### Check an uploaded statement entry
+
+If **Statement entries** appears, select the Finance account and compare the
+page and row with your original bank or card statement. A purchase can appear
+both on a statement and in a later bank sync. Choose **Link to existing**
+only after verifying the saved transaction. Two real purchases can have the
+same date and amount. Choose **Keep separate** for a distinct purchase,
+give the reason and confirm. If you cannot tell them apart, leave the entry
+for review. A statement entry by itself does not confirm payment of a bill.
+
 ### Remember a merchant on future debits
 
 Open **Why unmatched?** on a saved debit. If **Confirm merchant alias**

@@ -13,6 +13,11 @@ const sidebars = {
     },
     {
       "type": "doc",
+      "id": "employee-expenses/index",
+      "label": "Employee expenses"
+    },
+    {
+      "type": "doc",
       "id": "payments/index",
       "label": "Payments"
     },

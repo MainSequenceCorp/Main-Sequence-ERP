@@ -13,6 +13,12 @@
       "applicationRoute": "/finance/invoices"
     },
     {
+      "id": "employee-expenses",
+      "label": "Employee expenses",
+      "kind": "feature",
+      "applicationRoute": "/finance/employee-expenses"
+    },
+    {
       "id": "payments",
       "label": "Payments",
       "kind": "feature",

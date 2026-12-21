@@ -27,6 +27,25 @@ available. Inspect saved totals, payment allocations and posting entries.
 
 A supplier bill is a request for payment from a supplier. For example, a bill for ten pumps at €80 each asks you to pay €800. If you enable the Google Workspace Inbox import, a complete bill can create a draft vendor invoice for you to review and post in Finance.
 
+### Review repeated deliveries
+
+When **Source history** is available, check which copies came from Gmail
+or Google Drive. Two inboxes can receive the same bill. Each delivery keeps
+its own history, even when both refer to the same saved invoice.
+
+1. In **Finance → Invoices and bills**, choose **Review imports** if available.
+   Check the company, reference, original file status and differences. A
+   scanned copy may need review even when the amount matches.
+2. Choose **Link to existing** only if you verified the same document. For
+   a genuinely distinct invoice, choose **Keep separate** and enter its
+   distinct reference. Choose **Defer** if you need more evidence.
+3. Give a reason and confirm. If the result is uncertain, choose **Check
+   decision**. Open the saved bill or expense to verify it. Posting and
+   payment are separate actions.
+
+Only permitted decisions appear. Leave the accounts connected. An unresolved
+delivery can wait while other invoices continue to import.
+
 ### Issued customer invoices
 
 A customer invoice asks your customer to pay you. If you enable the Google Workspace Sent import, it checks the invoice you emailed against the posted customer invoice in Finance. A matching email points to that existing invoice.

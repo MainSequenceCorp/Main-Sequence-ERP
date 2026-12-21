@@ -32,8 +32,12 @@ when a required action is unavailable.
 
 - [Invoices and bills](invoices/index.md): create customer invoices or vendor bills,
   invoice a confirmed Sales order, and inspect amounts due.
+- [Employee expenses](employee-expenses/index.md) shows draft expenses from the
+  Finance email import, their person links and their supporting documents.
 - [Payments](payments/index.md): record an observed customer receipt or vendor
   payment, then allocate it to matching financial records.
+- [Bank reconciliation](bank-reconciliation/index.md) explains how to check a
+  saved debit, compare it with a posted bill and verify the allocation.
 
 Open **Finance** in the application's left menu, then choose a destination from
-its submenu. Use **Help** on either page for its detailed steps.
+its submenu. Use **Help** on each page for its detailed steps.

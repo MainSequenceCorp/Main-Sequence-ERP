@@ -11,6 +11,13 @@ export interface InvoiceFile {
   media_type: string;
   sha256: string;
 }
+export interface InvoiceDocument {
+  uid: string;
+  filename: string;
+  media_type: string;
+  sha256: string;
+  original: boolean;
+}
 export interface ImportPostingDecision {
   invoice_uid: string;
   operating_company_uid: string;
@@ -39,6 +46,42 @@ export interface ImportPostingDecision {
   } | null;
 }
 
+export interface EmployeeExpense {
+  uid: string;
+  name: string;
+  display_name: string;
+  state: "draft";
+  operating_company_uid: string;
+  company_name: string;
+  supplier_uid: string | null;
+  supplier_name: string | null;
+  supplier_reference: string | null;
+  printed_buyer: string | null;
+  person_uid: string | null;
+  employee_uid: string | null;
+  person_name: string | null;
+  person_link_status: "linked" | "pending";
+  document_date: string | null;
+  currency_code: string | null;
+  total: string | null;
+  version: number;
+  original_document: InvoiceDocument;
+}
+
+export const employeeExpensesPath = "/finance/employee-expenses";
+const expenseRoot = `${ROOT}/employee-expenses/`;
+
+export function employeeExpenseAmount(expense: EmployeeExpense) {
+  return expense.total === null
+    ? "Not available"
+    : [expense.total, expense.currency_code].filter(Boolean).join(" ");
+}
+
+export function employeeExpensePersonStatus(expense: EmployeeExpense) {
+  return expense.employee_uid ? "Employee linked"
+    : expense.person_link_status === "linked" ? "Person linked, employee pending"
+    : "Person link pending";
+}
 export interface FinanceRecord {invoice_file?:InvoiceFile|null;uid:string;name:string;version:number;state:string;kind:string;party_uid:string;party_name:string;operating_company_uid:string;company_name:string;currency_uid:string;currency_code:string;document_date:string;due_date?:string;notes:string;total:string;remaining:string;allocated:string;net_total?:string;tax_total?:string;external_reference?:string;source_purchase_order_uid:string|null;source_order_uid:string|null;source_order_name:string|null;payment_status:string;lines:FinanceLine[];allocations:Allocation[];allocations_page_info:AllocationPage["pageInfo"];postings:{account_role:string;amount:string;phase:string}[];[key:string]:unknown;}
 export interface ResourceInfo {key:string;label:string;}
 export interface SourceOrder {uid:string;name:string;version:number;customer_name:string;currency_code:string;net_total:string;}
@@ -64,7 +107,8 @@ function fileBase64(file: File): Promise<string> {
 }
 
 export class FinanceApi {
-  constructor(private transport: (path: string,init: RequestInit) => Promise<Response>) { }
+  constructor(private transport: (path: string,init: RequestInit) => Promise<Response>,
+    readonly contracts: readonly string[] = []) { }
   async request<T>({ path,query,body,method="GET",signal }: Omit<ResourceHttpRequest,"method">&{ method?: ResourceHttpRequest["method"]; }): Promise<T> {
     const parameters=new URLSearchParams();
     for(const [key,value] of Object.entries(query??{})) if(value!==undefined&&value!==null&&value!=="") parameters.set(key,String(value));
@@ -72,6 +116,52 @@ export class FinanceApi {
     const response=await this.transport(url,{ method,signal: AbortSignal.any([...(signal? [signal]:[]),AbortSignal.timeout(30000)]),headers: body===undefined? undefined:{ "Content-Type": "application/json" },body: body===undefined? undefined:JSON.stringify(body) });
     if (!response.ok) throw await responseError(response);
     return response.json() as Promise<T>;
+  }
+  invoiceDocuments(uid: string, signal: AbortSignal) {
+    return this.request<{ items: InvoiceDocument[]; invoice_version: number }>({
+      path: `${ROOT}/invoices/${uid}/documents/`, signal,
+    });
+  }
+  employeeExpense(uid: string, signal: AbortSignal) {
+    return this.request<EmployeeExpense>({ path: `${expenseRoot}${encodeURIComponent(uid)}/`, signal });
+  }
+  linkExpensePerson(uid: string, personUid: string, version: number, signal: AbortSignal) {
+    return this.request<EmployeeExpense>({
+      path: `${expenseRoot}${encodeURIComponent(uid)}/person/`,
+      method: "PUT", signal,
+      body: { person_uid: personUid, expected_version: version },
+    });
+  }
+  downloadExpenseOriginal(uid: string, documentUid: string, signal: AbortSignal) {
+    return this.downloadDocument(`${expenseRoot}${encodeURIComponent(uid)}/documents/${encodeURIComponent(documentUid)}/`, signal);
+  }
+  employeeExpensesDefinition() {
+    const adapter = createStaticCollectionAdapter<EmployeeExpense, string, ResourceListResult<EmployeeExpense>>({
+      client: this,
+      endpoints: { list: expenseRoot, discovery: `${expenseRoot}discovery/` },
+      normalizeList: response => response,
+      serializeListQuery: request => ({ page_index: request.pageIndex, page_size: request.pageSize, search: request.search }),
+    });
+    return defineResourceApplication({
+      id: "employee-expenses", label: "Employee expenses", itemLabel: "expense", adapter,
+      getId: (expense: EmployeeExpense) => expense.uid,
+      activation: { resolve: (expense: EmployeeExpense) => ({ resource: "employee-expenses", uid: expense.uid }) },
+      columns: [
+        { id: "name", header: "Reference", importance: "primary", getValue: expense => expense.name },
+        { id: "person-link-status", header: "Person link", importance: "secondary", getValue: employeeExpensePersonStatus },
+        { id: "state", header: "Status", importance: "secondary", getValue: () => "Draft" },
+      ],
+    });
+  }
+  private async downloadDocument(path: string, signal: AbortSignal) {
+    const response = await this.transport(path, {
+      method: "GET",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+    });
+    if (!response.ok) throw await responseError(response);
+    const match = response.headers.get("content-disposition")?.match(/filename\*=UTF-8''([^;]+)/i);
+    const filename = match ? decodeURIComponent(match[1]) : undefined;
+    return { blob: await response.blob(), filename };
   }
   async attachInvoiceFile(uid: string, version: number, file: File): Promise<FinanceRecord> {
     return this.request<FinanceRecord>({

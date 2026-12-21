@@ -45,6 +45,7 @@
     - [Quotations and orders](sales/orders/index.md)
   - [Finance](finance/index.md)
     - [Invoices and bills](finance/invoices/index.md)
+    - [Employee expenses](finance/employee-expenses/index.md)
     - [Payments](finance/payments/index.md)
     - [Banking connector](finance/bank-reconciliation/index.md)
   - [Projects and services](projects/index.md)

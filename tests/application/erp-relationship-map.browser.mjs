@@ -168,6 +168,18 @@ try {
     await button(selected, "Merchant alias").click();
     await guide.click();
     await page.locator("h3#confirm-a-bank-merchant-alias").waitFor();
+    for (const [id, source, forward, target, reverse, heading] of [
+      ["invoice-delivery", "Invoice delivery", "can identify a", "Supplier bill", "can be identified by an", "review-repeated-deliveries"],
+      ["statement-entry", "Statement entry", "can describe a", "Bank transaction", "can be described by a", "check-an-uploaded-statement-entry"],
+    ]) {
+      await page.goto(origin + "/docs/relationship-map/?concept=" + id);
+      await selected.getByText(source + " " + forward + " " + target + ".", {exact:true}).waitFor();
+      await button(selected, target).click();
+      await selected.getByText(target + " " + reverse + " " + source + ".", {exact:true}).waitFor();
+      await button(selected, source).click();
+      await guide.click();
+      await page.locator("h3#" + heading).waitFor();
+    }
     await page.goto(origin + "/docs/relationship-map/?concept=bill");
     await selected.getByText("Supplier bill can retain an Original invoice file.", { exact: true }).waitFor();
     await button(selected, "Original invoice file").click();

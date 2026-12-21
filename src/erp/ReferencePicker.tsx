@@ -12,6 +12,7 @@ export type ReferenceFieldProps = {
   onChange: (value: string) => void;
   optional?: boolean;
   selectedLabel?: unknown;
+  optionSubtitle?: (row: ReferenceRow) => string | undefined;
 };
 
 type ReferencePickerProps = ReferenceFieldProps & {
@@ -29,7 +30,8 @@ type ReferencePickerProps = ReferenceFieldProps & {
   placeholder?: string;
 };
 
-function toOption(row: ReferenceRow, disableChoice?: ReferencePickerProps["disableChoice"]): ResourcePickerOption | undefined {
+function toOption(row: ReferenceRow, disableChoice?: ReferencePickerProps["disableChoice"],
+  optionSubtitle?: ReferenceFieldProps["optionSubtitle"]): ResourcePickerOption | undefined {
   const label = recordDisplayName(row);
   if (typeof row.uid !== "string" || !row.uid || !label) return undefined;
   const labelParts = label.split(" · ");
@@ -43,7 +45,7 @@ function toOption(row: ReferenceRow, disableChoice?: ReferencePickerProps["disab
   return {
     value: row.uid,
     label,
-    subtitle,
+    subtitle: optionSubtitle?.(row) ?? subtitle,
     disabled: archived || disableChoice?.(row) === true,
     meta: archived ? "Archived" : undefined,
   };
@@ -51,7 +53,7 @@ function toOption(row: ReferenceRow, disableChoice?: ReferencePickerProps["disab
 
 export function ReferencePicker({
   api, path, query, match, detailPath, disableChoice, excludeUid, emptyLabel = "Not linked", emptyMessage, placeholder,
-  label, value, onChange, optional = false, selectedLabel,
+  label, value, onChange, optional = false, selectedLabel, optionSubtitle,
 }: ReferencePickerProps) {
   const control = useFieldControlProps();
   const [search, setSearch] = useState("");
@@ -84,7 +86,7 @@ export function ReferencePicker({
   const loading = result?.scope !== scope || result.search !== search;
   const matches = (row: ReferenceRow) =>
     row.uid !== excludeUid && Object.entries(match ?? {}).every(([key, expected]) => String(row[key]) === expected);
-  const options = (page?.items ?? []).filter(matches).flatMap(row => toOption(row, disableChoice) ?? []);
+  const options = (page?.items ?? []).filter(matches).flatMap(row => toOption(row, disableChoice, optionSubtitle) ?? []);
   const listed = options.find(option => option.value === value);
   const remembered = known?.scope === scope && known.option.value === value ? known.option : undefined;
   const saved = normalizeDisplayName(selectedLabel, value);
@@ -112,7 +114,7 @@ export function ReferencePicker({
   }, [scope, value, listedLabel]);
 
   if (value && !listed) {
-    const fetched = resolved?.row && matches(resolved.row) ? toOption(resolved.row, disableChoice) : undefined;
+    const fetched = resolved?.row && matches(resolved.row) ? toOption(resolved.row, disableChoice, optionSubtitle) : undefined;
     const fallback = remembered?.label ?? fetched?.label ?? saved;
     options.unshift({
       value,

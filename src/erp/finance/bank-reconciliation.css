@@ -8,6 +8,26 @@
   min-inline-size: 0;
 }
 
+.finance-movements-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: var(--font-size-body-lg);
+  font-weight: var(--font-weight-medium);
+  min-block-size: var(--application-control-min-size);
+}
+
+.finance-movements-link span {
+  font-size: var(--font-size-markdown-h1);
+}
+
+.posting-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem .75rem;
+}
+
 .finance-bank-reconciliation__rows {
   display: grid;
   gap: .5rem;
