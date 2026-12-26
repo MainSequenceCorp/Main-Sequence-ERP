@@ -5,7 +5,8 @@ import { ResourcePicker } from "@dev-mainsequence/command-center-sdk/views";
 import { FormField, ReadOnlyField } from "../FormField";
 import { ApiError, ROOT, type FinanceApi } from "./api";
 import {
-  choices, confirmed, contractFor, documentContract, operationPath, pathFor, validatePage,
+  choices, confirmed, contractFor, documentContract, exportCitation, exportContract, operationPath, pathFor,
+  queryFor, validatePage,
   type Action, type IntakePage, type Item, type Scope,
 } from "./intake";
 
@@ -48,9 +49,13 @@ function Summary({ row }: { row: Item }) {
   }
   return <>
     <h3>{row.booking_date} · {row.signed_amount} {row.currency_code}</h3>
-    <ReadOnlyField label="Uploaded statement" help="Use the original page and row to check this booking. An upload alone cannot confirm payment."
-      value={["Page " + row.page + ", row " + row.row_locator, labels.get(row.entry_kind), labels.get(row.outcome)]
-        .filter(Boolean).join(" · ")} />
+    {row.contract === exportContract
+      ? <ReadOnlyField label="Export location" help="Check the original CSV record or JSON path. CSV record numbers include the header."
+          value={<span style={{ overflowWrap: "anywhere" }}><bdi>{exportCitation(row)}</bdi>
+            {" · "}{labels.get(row.entry_kind) ?? "Check type"} · {labels.get(row.outcome) ?? "Check status"}</span>} />
+      : <ReadOnlyField label="Uploaded statement" help="Use the original page and row to check this booking. An upload alone cannot confirm payment."
+          value={["Page " + row.page + ", row " + row.row_locator, labels.get(row.entry_kind), labels.get(row.outcome)]
+            .filter(Boolean).join(" · ")} />}
     {row.reason && <p>{row.reason}</p>}
   </>;
 }
@@ -68,13 +73,14 @@ function ReviewEntry({ api, scope, row, canWrite, onSaved }: Props & { row: Item
 }
 
 function Decision({ api, scope, row, onSaved, onConflict }: Props & { row: Item; onConflict: () => void }) {
+  const attemptKey = row.contract + "/" + row.receipt_uid;
   const [action, setAction] = useState<Action>();
   const [reason, setReason] = useState("");
   const [target, setTarget] = useState("");
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(() => {
-    const saved = attempts.get(api)?.get(row.receipt_uid);
+    const saved = attempts.get(api)?.get(attemptKey);
     return saved?.version === row.version ? saved : undefined;
   });
   const active = useRef(false);
@@ -91,7 +97,7 @@ function Decision({ api, scope, row, onSaved, onConflict }: Props & { row: Item;
     const { uid } = attempt;
     const records = attempts.get(api) ?? new Map<string, Attempt>();
     attempts.set(api, records);
-    records.set(row.receipt_uid, attempt);
+    records.set(attemptKey, attempt);
     active.current = true;
     setBusy(true);
     const lookup = () => api.request<Item>({ path: operationPath(scope) + uid + "/" });
@@ -107,7 +113,7 @@ function Decision({ api, scope, row, onSaved, onConflict }: Props & { row: Item;
           });
         } catch (error) {
           if (error instanceof ApiError && error.status < 500 && error.status !== 408) {
-            records.delete(row.receipt_uid);
+            records.delete(attemptKey);
             onConflict();
             return;
           }
@@ -115,7 +121,7 @@ function Decision({ api, scope, row, onSaved, onConflict }: Props & { row: Item;
         }
       }
       if (confirmed(row, result, scope, attempt.action, attempt.target)) {
-        records.delete(row.receipt_uid);
+        records.delete(attemptKey);
         onSaved?.(result);
       } else setPending(attempt);
     } catch (error) {
@@ -160,8 +166,11 @@ function Decision({ api, scope, row, onSaved, onConflict }: Props & { row: Item;
 }
 
 export function IntakeReviews(props: Props) {
-  if (!props.api.contracts.includes(contractFor(props.scope))) return null;
-  return <ScopedReviews key={JSON.stringify(props.scope)} {...props} />;
+  const { scope } = props;
+  const scopes: Scope[] = "bank_account_uid" in scope && !scope.source
+    ? [scope, { ...scope, source: "export" }] : [scope];
+  return <>{scopes.filter(item => props.api.contracts.includes(contractFor(item))).map(item =>
+    <ScopedReviews key={JSON.stringify(item)} {...props} scope={item} />)}</>;
 }
 
 function SavedDecision({ api, result }: { api: FinanceApi; result: Item }) {
@@ -195,7 +204,7 @@ function ScopedReviews({ api, scope, canWrite, onSaved }: Props) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<Item>();
   const history = "target_uid" in scope;
-  const query = history ? { target_uid: scope.target_uid, target_kind: scope.target_kind } : scope;
+  const exports = contractFor(scope) === exportContract;
   const path = pathFor(scope);
   // The keyed parent remounts this view whenever the record or account changes.
   useEffect(() => {
@@ -203,19 +212,21 @@ function ScopedReviews({ api, scope, canWrite, onSaved }: Props) {
     const signal = controller.signal;
     setData(undefined);
     setError("");
-    api.request<IntakePage>({ path, signal, query: { ...query, page_index: page } }).then(reply => {
+    api.request<IntakePage>({ path, signal, query: { ...queryFor(scope), page_index: page } }).then(reply => {
       if (signal.aborted) return;
       const current = validatePage(reply, scope, page);
       if (page && !current.items.length) setPage(page - 1);
       else setData(current);
     }).catch(() => { if (!signal.aborted) setError("Could not verify these records. Check your access and reload."); });
     return () => controller.abort();
-  }, [api, page, revision]);
+  }, [api, page, revision, path]);
 
-  if (history && data && !data.items.length) return null;
-  const title = history ? "Source history" : "review" in scope ? "Invoice import review" : "Statement entries";
+  if ((history || exports) && data && !data.items.length && !saved) return null;
+  const title = history ? "Source history" : "review" in scope ? "Invoice import review"
+    : exports ? "Transaction exports" : "Statement entries";
   return <ApplicationCard header={<h2>{title}</h2>}>
     <ApplicationPageStack>
+      {exports && <p>Partial account activity · Balance not verified. An export alone cannot confirm payment of a bill.</p>}
       {saved && !error && <SavedDecision key={saved.receipt_uid + "/" + saved.version} api={api} result={saved} />}
       {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading records…</p> :
         !data.items.length ? <p>No entries found.</p> : data.items.map(row =>

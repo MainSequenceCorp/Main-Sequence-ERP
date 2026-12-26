@@ -10,8 +10,11 @@ import { reviewPath } from "../../../../src/erp/finance/intake";
 
 applyBaseTestTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 const params = new URLSearchParams(location.search);
-const api = new FinanceApi((path, init) => fetch(path, init), params.has("legacy") ? []
-  : ["finance.document-admission@v1", "finance.statement-intake@v1"]);
+const api = new FinanceApi((path, init) => fetch(path, init), params.has("legacy") ? [] : [
+  "finance.document-admission@v1",
+  ...(!params.has("onlyExport") ? ["finance.statement-intake@v1"] : []),
+  ...(params.has("exports") ? ["finance.export-intake@v1"] : []),
+]);
 const writer = !params.has("reader");
 createRoot(document.getElementById("root")!).render(
   params.has("queue")

@@ -11,6 +11,7 @@ export default {
     ["bank-movement", "Bank transaction", "A booking reviewed from bank evidence and recorded against a bank account.", "/finance/bank-reconciliation/"],
     ["bank-source", "Bank account mapping", "The association between an account supplied by a connector and the Finance bank account it represents.", "/finance/bank-reconciliation/"],
     ["bank-statement", "Bank statement", "Source evidence for bookings imported through Banking.", "/finance/bank-reconciliation/"],
+    ["export-entry", "Transaction export entry", "One booking from a CSV or JSON file. An export can cover only part of an account’s activity and cannot establish the account balance.", "/finance/bank-reconciliation/"],
     ["bank-alias", "Bank counterparty alias", "A saved match between a counterparty on bank evidence and a directory person or business entity.", "/finance/bank-reconciliation/"],
     ["bank-review", "Bank reconciliation review", "The review of proposed matches, receipts and allocations before posting.", "/finance/bank-reconciliation/"],
     ["employee-expense", "Employee expense", "A draft expense that keeps the printed buyer, operating company and supplier’s invoice while the person or employment is being verified.", "/finance/employee-expenses/"],
@@ -64,5 +65,7 @@ export default {
     ["bank-statement", "can contain a", "statement-entry", "appears on a"],
     ["statement-entry", "can describe a", "bank-movement", "can be described by a"],
     ["statement-entry", "is reviewed for a", "bank-account", "can have a"],
+    ["export-entry", "is reviewed for a", "bank-account", "can have a"],
+    ["export-entry", "can describe a", "bank-movement", "can be described by a"],
   ],
 };

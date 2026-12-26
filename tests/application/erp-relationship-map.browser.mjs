@@ -171,6 +171,8 @@ try {
     for (const [id, source, forward, target, reverse, heading] of [
       ["invoice-delivery", "Invoice delivery", "can identify a", "Supplier bill", "can be identified by an", "review-repeated-deliveries"],
       ["statement-entry", "Statement entry", "can describe a", "Bank transaction", "can be described by a", "check-an-uploaded-statement-entry"],
+      ["export-entry", "Transaction export entry", "can describe a", "Bank transaction", "can be described by a", "check-a-transaction-export"],
+      ["export-entry", "Transaction export entry", "is reviewed for a", "Bank account", "can have a", "check-a-transaction-export"],
     ]) {
       await page.goto(origin + "/docs/relationship-map/?concept=" + id);
       await selected.getByText(source + " " + forward + " " + target + ".", {exact:true}).waitFor();

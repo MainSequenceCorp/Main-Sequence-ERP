@@ -135,6 +135,70 @@ try {
     assert.equal(writes[2].movement_uid, "move-1");
     assert.equal(writes[2].expected_movement_version, 1);
     assert.ok(requests.some(url => url.pathname.endsWith("/intake/operations/" + writes[2].request_uid + "/")));
+    assert.ok(!requests.some(url => url.pathname.includes("/intake/exports/")));
+
+    // Export capability works alone and alongside ordinary paged statements.
+    const exportRoot = "/api/finance/v1/intake/exports/";
+    const csv = { ...movement, contract: "finance.export-intake@v1", receipt_uid: "csv",
+      version: 1, origin: "user_upload", bank_account_uid: "card", account_kind: "credit_card",
+      entry_kind: "purchase", source_format: "csv", csv_record: 2, json_pointer: null, coverage: "partial",
+      row_locator: 1, outcome: "review", actions: ["link", "separate"], evidence_uid: "private-evidence",
+      candidates: [{ ...movement, page: null, row_locator: 1, display_name: "Card •1234 · Other upload",
+        movement_uid: "other", origin: "user_upload", version: 5 }] };
+    const json = { ...csv, source_format: "json", csv_record: null, row_locator: 2, receipt_uid: "json",
+      actions: [], candidates: [], json_pointer: "/entries/1" };
+    const hidden = { ...json, receipt_uid: "hidden", row_locator: 3, evidence_uid: null, json_pointer: null };
+    let recover = false;
+    const exportWrites = [];
+    await page.route("**/api/finance/v1/intake/**", route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.pathname === exportRoot) {
+        assert.equal(request.method(), "GET");
+        assert.deepEqual(Object.fromEntries(url.searchParams), { bank_account_uid: "card", page_index: "0" });
+        return route.fulfill({ json: { contract: csv.contract, items: [csv, json, hidden], page_index: 0, has_next: false } });
+      }
+      if (url.pathname === exportRoot + "csv/decision/" && request.method() === "POST") {
+        exportWrites.push(request.postDataJSON());
+        return route.abort();
+      }
+      if (exportWrites.length && url.pathname === "/api/finance/v1/intake/operations/" + exportWrites[0].request_uid + "/") {
+        assert.equal(request.method(), "GET");
+        if (!recover) return route.abort();
+        Object.assign(csv, { version: 2, outcome: "linked", movement_uid: "other", movement_version: 5,
+          actions: [], candidates: [] });
+        return route.fulfill({ json: csv });
+      }
+      return route.fallback();
+    });
+    await go("bank&exports&onlyExport&reader");
+    await page.getByText("CSV record 2", { exact: true }).waitFor();
+    await page.getByText("JSON path /entries/1", { exact: true }).waitFor();
+    await page.getByText("JSON entry 3 · Location private", { exact: true }).waitFor();
+    await page.getByText(/Balance not verified/).waitFor();
+    assert.equal(await link.count(), 0);
+    assert.doesNotMatch(await page.locator("body").innerText(), /private-evidence|Page null|Page undefined|Statement entries/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await go("bank&exports");
+    await page.getByRole("heading", { name: "Statement entries" }).waitFor();
+    await page.getByRole("heading", { name: "Transaction exports" }).waitFor();
+    await button("Keep separate").click();
+    await button("Cancel").click();
+    assert.equal(exportWrites.length, 0);
+    await link.click();
+    await page.getByLabel("Existing record", { exact: true }).first().click();
+    await page.getByText("Card •1234 · Other upload", { exact: true }).last().click();
+    await reason.fill("Verified both files");
+    await button("Confirm link").click();
+    await button("Check decision").waitFor();
+    recover = true;
+    await button("Check decision").click();
+    await page.getByText("Finance confirmed the decision.").waitFor();
+    assert.equal(exportWrites.length, 1);
+    const { request_uid: operation, ...decision } = exportWrites[0];
+    assert.ok(operation);
+    assert.deepEqual(decision, { action: "link", expected_version: 1, reason: "Verified both files",
+      movement_uid: "other", expected_movement_version: 5 });
     // Exercise the real readiness gate and entry point as well as the scoped fixture.
     let advertised = false;
     await page.route("**/api/erp/v1/bootstrap/", route => route.fulfill({ json: {

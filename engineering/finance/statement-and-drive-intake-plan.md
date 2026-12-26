@@ -98,6 +98,10 @@ accounting review. Never merge historical postings automatically.
 
 ## Banking · Upload statement
 
+For CSV and JSON files from any bank or card issuer, follow the
+[transaction export workflow](transaction-export-plan.md). The balance and
+page checks below apply to complete statements.
+
 1. Choose company and an existing mapped account or request a Finance-approved
    account for manual imports. Support a company card without a live connection.
    Confirm masked account, currency and period. Finance must support the card

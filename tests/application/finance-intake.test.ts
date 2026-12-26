@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  choices, confirmed, documentContract, statementContract, validatePage, type Item, type Scope,
+  choices, confirmed, documentContract, exportCitation, exportContract, exportPath, operationPath, pathFor,
+  queryFor, statementContract, validatePage, type Item, type Scope,
 } from "../../src/erp/finance/intake.ts";
 
 const invoice = { contract: documentContract, receipt_uid: "scan", version: 1, source: "drive",
@@ -18,6 +19,61 @@ const statement = { contract: statementContract, receipt_uid: "entry", version: 
     movement_uid: "m" + n, display_name: "Card •1234", version: n, origin: "user_upload",
     page: 1, row_locator: n, signed_amount: "-30.00", currency_code: "EUR", booking_date: "2026-12-01",
   })) } satisfies Item;
+
+const { page: _page, ...occurrence } = statement;
+const account = { bank_account_uid: "card", source: "export" } as const;
+const csv = { ...occurrence, contract: exportContract, source_format: "csv", coverage: "partial",
+  csv_record: 2, json_pointer: null, account_kind: "credit_card", evidence_uid: "evidence" } satisfies Item;
+const json = { ...csv, source_format: "json", csv_record: null, json_pointer: "/bank~1card/0" } satisfies Item;
+
+test("export requests use the account and movement only, with independent statement and export contracts", () => {
+  const scoped = { ...account, movement_uid: "m1" };
+  assert.equal(pathFor(account), exportPath);
+  assert.equal(operationPath(account), "/api/finance/v1/intake/operations/");
+  assert.deepEqual(queryFor(scoped), { bank_account_uid: "card", movement_uid: "m1" });
+  const page = { contract: exportContract, items: [csv], page_index: 0, has_next: false };
+  assert.equal(validatePage(page, account, 0), page);
+  assert.throws(() => validatePage(page, scoped, 0));
+  assert.throws(() => validatePage(page, { bank_account_uid: "card" }, 0));
+  assert.throws(() => validatePage(page, { ...account, bank_account_uid: "other" }, 0));
+  assert.throws(() => validatePage({ ...page, items: [statement] }, account, 0));
+});
+
+test("source locations must be authorized and valid, never inferred from an ordinal", () => {
+  const read = (item: unknown) => validatePage({
+    contract: exportContract, items: [item as Item], page_index: 0, has_next: false,
+  }, account, 0);
+  assert.equal(exportCitation(csv), "CSV record 2");
+  assert.equal(exportCitation(json), "JSON path /bank~1card/0");
+  const privateRow = { ...json, evidence_uid: null, json_pointer: null };
+  read(privateRow);
+  assert.equal(exportCitation(privateRow), "JSON entry 7 · Location private");
+  for (const json_pointer of ["/0", "/x~0y/1", "/nested/0/items/23", "/" + "𐐀".repeat(509) + "/0"]) {
+    read({ ...json, json_pointer });
+  }
+  read({ ...csv, account_kind: "bank", evidence_uid: null, csv_record: 2_147_483_647 });
+  for (const json_pointer of ["$.items[0]", "/rows/01", "0", "/-1", "/rows/*", "/~3/4", "/a\n/0", "/" + "x".repeat(511) + "/0"]) {
+    assert.throws(() => read({ ...json, json_pointer }));
+  }
+  for (const invalid of [{ ...json, evidence_uid: null }, { ...json, csv_record: 2 }, { ...csv, page: 1 },
+    { ...csv, csv_record: 0 }, { ...csv, coverage: "complete" }, { ...csv, row_locator: -1 },
+    { ...csv, account_kind: "other" }, { ...csv, evidence_uid: " " }, { ...csv, csv_record: 2_147_483_648 },
+    { ...json, row_locator: 2_147_483_648 }]) {
+    assert.throws(() => read(invalid));
+  }
+});
+
+test("export recovery must prove the same occurrence and the approved match", () => {
+  const saved = { ...json, version: 2, outcome: "linked", movement_uid: "m2", movement_version: 2 };
+  assert.ok(confirmed(json, saved, account, "link", "m2"));
+  for (const change of [{ evidence_uid: "another" }, { row_locator: 2 }, { json_pointer: "/bank~1card/1" },
+    { movement_version: 3 }, { version: 1 }, { entry_kind: "refund" }]) {
+    assert.ok(!confirmed(json, { ...saved, ...change }, account, "link", "m2"));
+  }
+  assert.ok(!confirmed(csv, saved, account, "link", "m2"));
+  assert.ok(confirmed(csv, { ...csv, version: 2, outcome: "separate", movement_uid: "other", movement_version: 1 },
+    account, "separate", ""));
+});
 
 test("history requires the requested contract, company, target kind, target ID and page", () => {
   const history: Scope = { target_kind: "invoice", target_uid: "bill", company: "company" };

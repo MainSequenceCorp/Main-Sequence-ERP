@@ -42,6 +42,42 @@ original request without submitting another payment or movement. You can
 close the review and return to it on the same page. If you leave the page,
 check the saved movements before trying again.
 
+### Check a transaction export
+
+In the Banking connector, open **Upload statement**. Choose the company,
+Finance account and statement type. Check the last four digits against
+the account, then select a CSV or JSON file. If the file picker only
+accepts PDF and images, the installed connector needs an update.
+
+Choose a file up to 3 MiB with at most 250 records. Use a single CSV
+table with distinct column names or a single JSON list of transactions.
+If the file contains several lists, export just the one you need.
+
+Check what will be shared with the model before giving consent. Choose
+**Extract and preview** and compare the suggested dates, currency and
+charge direction with the original. In **Review field mapping and signs**,
+check which columns supply the date and amount. If a purchase appears as
+a credit, check **Amount direction** against the original. **Apply mapping**
+reads the file again and replaces unsaved row edits. Make these corrections
+before editing individual rows. Check whether each card credit is a
+refund or a repayment. A preview alone creates no transaction in Finance.
+
+After submission, select the same account under **Bank reconciliation**.
+**Transaction exports** shows partial activity. **Balance not verified**
+means the file cannot establish the opening or closing balance.
+
+- A CSV record number includes the header. A quoted description can span
+  several lines and still belong to one record.
+- A JSON path such as `/entries/0` identifies the first item in that list.
+  If the location is private, ask the person who submitted it to check the
+  original entry.
+
+If you see the same purchase in two exports or a bank feed, compare the
+originals before choosing **Link to existing**. Choose **Keep separate**
+only for distinct transactions. Leave an uncertain match for review.
+A card repayment reduces the amount owed on the card. Do not count it as
+another purchase.
+
 ### Check an uploaded statement entry
 
 If **Statement entries** appears, select the Finance account and compare the
