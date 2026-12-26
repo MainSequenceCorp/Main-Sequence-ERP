@@ -10,6 +10,7 @@ import { VendorSettlement, type SettlementMovement } from "./VendorSettlement";
 import { SettlementDecision, type Decision } from "./SettlementDecision";
 import { movementList, movementPageSize, readMovementPage, submittedList } from "./bank-lists";
 import { IntakeReviews } from "./IntakeReviews";
+import { CardRepayment } from "./CardRepayment";
 import "./bank-reconciliation.css";
 
 function ReconciliationChoice(props: ComponentProps<typeof ResourcePicker>) {
@@ -19,6 +20,7 @@ function ReconciliationChoice(props: ComponentProps<typeof ResourcePicker>) {
 
 type Account = { uid: string; masked_label: string };
 export type Transaction = {
+  entry_kind?: string | null;
   signed_amount: string; currency_code: string; booking_date: string | null;
   booking_status: "booked" | "pending"; correction?: string | null; counterparty_name?: string; remittance_text?: string;
   structured_reference?: string; end_to_end_reference?: string; counterparty_fingerprint?: string | null;
@@ -267,7 +269,13 @@ export function BankReconciliation({ api, capabilities, readSubmitted, movementU
           setVendorMovement(movement);
         }}>Reconcile vendor payment</Button>}
     </div>;
-    return <>
+    return <CardRepayment api={api} movement={movement} canWrite={canWrite}
+      disabled={busy || Boolean(vendorMovement || selection)}
+      onReload={status => {
+        setResult(status ? { outcome: status === "confirmed" ? "Internal transfer matched" : "Transfer match undone",
+          movement_uid: movement.uid, payment_uid: null, unallocated_amount: null } : null);
+        refreshSaved(value => value + 1);
+      }}>
       {summary}
       {movement.signed_amount.startsWith("-") && movement.evidence.booking_status === "booked" &&
         <SettlementDecision key={[movement.uid, movement.version, savedRevision, result?.movement_uid].join("/")}
@@ -276,7 +284,7 @@ export function BankReconciliation({ api, capabilities, readSubmitted, movementU
           disabled={busy || Boolean(vendorMovement || selection)}
           onReload={() => refreshSaved(value => value + 1)} />}
       {actions}
-    </>;
+    </CardRepayment>;
   }
 
   return <ApplicationPage className="erp-control-surface finance-bank-reconciliation" maxWidth="content">

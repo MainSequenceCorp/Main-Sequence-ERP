@@ -49,6 +49,35 @@ original request without submitting another payment or movement. You can
 close the review and return to it on the same page. If you leave the page,
 check the saved movements before trying again.
 
+### Match a card repayment
+
+When the main bank account pays the company card, keep both bookings.
+For example, the bank shows −50 EUR and the card shows +50 EUR. The
+purchases are already on the card. Recording the repayment as another
+expense would count that spending twice.
+
+1. In **Saved movements**, select the bank account and open its debit.
+   Choose **Match card repayment**. You can also start from the credit
+   on the card account if it was classified as a repayment.
+2. Select the corresponding booking. Compare the masked accounts, dates,
+   amounts and source records with both statements. If two amounts are
+   equal, check the references before choosing. Leave the pair unmatched
+   if you cannot distinguish them.
+3. Give a **Reason for match** and choose **Confirm transfer**. Each
+   account now shows **Internal transfer** and the same two bookings.
+   This records a link. It sends no money and creates no payment or expense.
+
+Finance looks for an opposite booking in the same currency within seven
+calendar days at the same operating company. Check that both movements
+are saved and booked. A file preview alone cannot be matched. Keep refunds,
+fees and reversals separate. If the result is uncertain, choose **Check
+transfer result** before taking another action.
+
+To correct a mistake, open either linked movement and choose **Undo match**.
+Explain why and choose **Confirm undo**. Both bookings return to review.
+The bank payment itself stays in place. You need Finance write access to
+confirm or undo a match.
+
 ### Check a transaction export
 
 In the Banking connector, open **Upload statement**. Choose the company,
