@@ -21,6 +21,7 @@
   font-size: var(--font-size-markdown-h1);
 }
 
+.finance-movement-summary,
 .posting-actions {
   display: flex;
   align-items: center;
@@ -28,18 +29,43 @@
   gap: .5rem .75rem;
 }
 
-.finance-bank-reconciliation__rows {
-  display: grid;
-  gap: .5rem;
-  padding-inline-start: 1.25rem;
+.finance-booking-account {
+  inline-size: min(18rem, 75vw);
+  max-inline-size: 100%;
 }
 
-.finance-bank-reconciliation__rows li > button,
-.finance-bank-reconciliation__rows li > a {
+.finance-booking-label {
+  contain: inline-size;
+  min-inline-size: 0;
+}
+
+.finance-bank-reconciliation [data-cc-data-table] th:first-child {
+  inline-size: 100%;
+  min-inline-size: 10rem;
+}
+
+.finance-bank-reconciliation [data-cc-data-table] :is(th, time) {
+  white-space: nowrap;
+}
+
+.finance-bank-reconciliation [data-cc-data-table] th:last-child,
+.finance-bank-reconciliation td .finance-booking-amount {
+  text-align: end;
+}
+
+.finance-booking-amount {
   display: block;
-  max-inline-size: 100%;
-  margin-block-start: .25rem;
-  white-space: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: var(--font-weight-medium);
+}
+
+.finance-movement-summary {
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-movement-summary strong {
+  font-size: var(--font-size-page-title);
 }
 
 .finance-bank-reconciliation__decision {

@@ -51,6 +51,7 @@ try {
   assert.equal(Number(recorded.unallocated_amount), 0);
   await page.getByRole("link", { name: "Open recorded payment" }).waitFor();
 
+  await page.getByRole("region", { name: "Saved movements" }).locator("[data-cc-data-table-row]").filter({ hasText: "7.00 EUR" }).click();
   await clickAndWait("Review saved movement", "/reconciliation/reviews/", 200);
   await clickAndWait("Save counterparty mapping", "/counterparty-alias/", 200);
   await page.getByText("Counterparty mapping saved.", { exact: true }).waitFor();

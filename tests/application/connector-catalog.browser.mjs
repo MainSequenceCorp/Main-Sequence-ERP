@@ -201,7 +201,7 @@ try {
     await page.getByRole("link", { name: "Finance", exact: true }).click();
     await page.getByRole("link", { name: "Bank reconciliation", exact: true }).click();
     await page.getByRole("heading", { name: "Bank reconciliation", exact: true }).waitFor();
-    await page.getByRole("button", { name: "Review transaction", exact: true }).waitFor();
+    await page.getByRole("region", { name: "Transactions to review" }).getByText("42.00 EUR").waitFor();
     assert.equal(await page.getByRole("button", { name: "Link account", exact: true }).count(), 0);
     assert.equal(await page.getByText(fixtureBankLabel, { exact: true }).count(), 0);
     assert.ok(intakeReads > 0);
@@ -210,9 +210,7 @@ try {
     await assertCommandCenterPageLayout(page, { viewports: [viewport] });
 
     reconciliationAllowed = false;
-    const workflows = page.waitForResponse(response => new URL(response.url()).pathname === "/api/erp/v1/integrations/");
     await page.goto(origin + "/finance/bank-reconciliation");
-    await workflows;
     await page.getByRole("heading", { name: "Bank reconciliation", exact: true }).waitFor();
     await page.getByText("No transactions to review.", { exact: true }).waitFor();
     assert.equal(await page.getByRole("button", { name: "Link account", exact: true }).count(), 0);

@@ -12,7 +12,7 @@ let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.ERP_TEST_CHROME || "/opt/google/chrome/chrome" });
   for (const mobile of [false, true]) for (const colorScheme of ["light", "dark"]) {
-    const page = await browser.newPage({ viewport: { width: mobile ? 390 : 1280, height: 844 },
+    const page = await browser.newPage({ viewport: { width: mobile ? 375 : 1280, height: 812 },
       hasTouch: mobile, isMobile: mobile, colorScheme });
     page.setDefaultTimeout(7500);
     page.on("pageerror", e => console.error(e.message));
@@ -32,7 +32,21 @@ try {
       const reply = json => route.fulfill({ json });
       if (request.method() === "GET") {
         if (path.endsWith("/intake/finance/")) return reply({ items: confirmed ? submissions.slice(1) : submissions });
-        if (path.endsWith("/bank-accounts/") || path.endsWith("/references/parties/"))
+        if (path.endsWith("/bank-accounts/")) return reply({ items: [
+          { uid: "card", masked_label: "Test card" }, { uid: "main", masked_label: "Current account" },
+        ] });
+        if (path.endsWith("/bank-movements/")) {
+          const account = url.searchParams.get("bank_account_uid");
+          const start = Number(url.searchParams.get("page_index")) * 25;
+          const total = account === "card" ? 26 : 25;
+          return reply({ items: Array.from({ length: Math.min(25, total - start) }, (_, index) => ({
+            uid: account + (start + index), bank_account_uid: account, version: 1, state: "unmatched",
+            booking_date: "2026-12-01", signed_amount: "-30.00", currency_code: "EUR", payment_uid: null,
+            evidence: { booking_status: "booked", counterparty_name: "Example Bikes " + (start + index + 1),
+              remittance_text: "Long transaction reference ".repeat(9) },
+          })) });
+        }
+        if (path.endsWith("/references/parties/"))
           return reply({ items: [], pageInfo: { hasNextPage: false } });
         if (path.includes("/intake/operations/")) {
           checks.push(url);
@@ -58,10 +72,30 @@ try {
       return route.abort();
     });
     const button = name => page.getByRole("button", { name, exact: true });
-    const rows = button("Review transaction");
+    const rows = page.getByRole("region", { name: "Transactions to review" }).locator("[data-cc-data-table-row]");
     const link = button("Link duplicate movement");
     const close = button("Close review");
     await page.goto(server.resolvedUrls.local[0] + "bank-test");
+    const saved = page.getByRole("region", { name: "Saved movements" });
+    const movements = saved.locator("[data-cc-data-table-row]");
+    await movements.nth(24).waitFor();
+    assert.equal(await movements.count(), 25);
+    assert.equal(await movements.getByRole("button").count(), 0);
+    assert.equal(await saved.locator("[data-cc-data-table]").getAttribute("data-cc-presentation"),
+      mobile ? "stacked" : "table");
+    assert.ok(await saved.evaluate(element => element.scrollWidth <= element.clientWidth + 1));
+    await saved.getByRole("button", { name: "Next", exact: true }).click();
+    await saved.getByText("Example Bikes 26", { exact: true }).waitFor();
+    assert.equal(await movements.count(), 1);
+    await movements.first().press("Enter");
+    await button("Why unmatched?").waitFor();
+    await button("Reconcile vendor payment").waitFor();
+    await button("← Back to saved movements").click();
+    await movements.first().and(page.locator(":focus")).waitFor();
+    await button("Finance bank account").click();
+    await page.getByRole("option", { name: "Current account" }).click();
+    await movements.nth(24).waitFor();
+    assert.equal(await saved.getByRole("button", { name: "Next", exact: true }).count(), 0);
     await rows.first().click();
     await link.waitFor();
     assert.ok(await link.isDisabled());

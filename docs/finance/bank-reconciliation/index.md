@@ -28,9 +28,16 @@ Review the accounts your bank approved. Choose **Link account** beside the accou
 
 When you want to review transactions, open **Connections** and choose **Sync transactions** on the account. Enter a date range and select **Sync and preview**. Choose the transactions you want Finance to review. Open **Finance → Bank reconciliation** to review the proposed receipt and allocations before posting.
 
+1. In **Transactions to review**, look for the booking date, amount and
+   currency from your statement. Select the transaction row to compare
+   the proposed details with your evidence.
+2. For an entry already in Finance, go to **Saved movements** and select
+   the **Finance bank account**. Select a row to see its details and actions.
+   Use **Why unmatched?** to investigate a debit.
+
 ## Review a possible duplicate
 
-In **Finance → Bank reconciliation**, choose **Review transaction**. If you see
+In **Finance → Bank reconciliation**, select a row in **Transactions to review**. If you see
 **Possible duplicate**, compare the booking with the saved movement. The same
 date and amount can occur twice. Choose **Link duplicate movement** only when
 you have verified that both entries describe the same transaction. For a
