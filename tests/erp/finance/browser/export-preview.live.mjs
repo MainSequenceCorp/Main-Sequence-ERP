@@ -16,7 +16,9 @@ const preview = "/api/connector/v1/banking/statement-reviews/";
 const consent = process.env.BANKING_PREVIEW_CONSENT === "yes";
 const files = ["csv", "json"].map(format => ({ format, path: process.env["ERP_TEST_" + format.toUpperCase()] }));
 assert.ok(files.every(f => f.path?.toLowerCase().endsWith("." + f.format)), "Select one CSV and one JSON export");
-const server = await createServer({ configFile: false, envDir: false, cacheDir: "node_modules/.vite-erp-export",
+const server = await createServer({ configFile: false, envDir: false,
+  optimizeDeps: { include: ["react", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime"] },
+  cacheDir: "node_modules/.vite-erp-export",
   server: { host: "127.0.0.1", port: Number(new URL(host).port), strictPort: true, watch: null, hmr: false } });
 await server.listen();
 let browser;
@@ -62,6 +64,42 @@ function bookingKey(row) {
   const [, sign, units, fraction = ""] = match;
   return JSON.stringify([row.booking_date, sign === "-", units.replace(/^0+(?=\d)/, ""),
     fraction.replace(/0+$/, ""), row.currency_code]);
+}
+
+async function verifyFields(scope, row) {
+  const expected = {
+    "Booking date": row.booking_date, Merchant: row.merchant ?? "", Reference: row.reference ?? "",
+    "Signed amount": row.signed_amount, Currency: row.currency_code,
+  };
+  for (const [label, value] of Object.entries(expected)) {
+    assert.equal(await scope.getByLabel(label, { exact: true }).inputValue(), value);
+  }
+}
+
+async function verifyTransactions(frame, rows, format) {
+  const transactions = frame.getByRole("region", { name: "Statement transactions" });
+  const visible = transactions.locator("[data-cc-data-table-row]");
+  await visible.first().waitFor();
+  for (let offset = 0; offset < rows.length;) {
+    assert.equal(await transactions.locator("fieldset, details").count(), 0);
+    const count = await visible.count();
+    assert.ok(count && count <= rows.length - offset);
+    for (let index = 0; index < count; index++) {
+      const row = rows[offset + index];
+      const entry = visible.nth(index);
+      assert.ok((await entry.innerText()).replace(/\s+/g, " ").includes(row.signed_amount + " " + row.currency_code));
+      await entry.press("Enter");
+      await transactions.getByRole("heading", { name: "Source values for row " + (offset + index + 1), exact: true }).waitFor();
+      const source = format === "csv" ? "CSV record " + row.source.csv_record : "JSON " + row.source.json_pointer;
+      await transactions.getByText(source, { exact: true }).waitFor();
+      await verifyFields(transactions, row);
+      await transactions.getByRole("button", { name: "Back to transactions" }).click();
+      await entry.waitFor();
+      assert.ok(await entry.evaluate(element => element === document.activeElement));
+    }
+    offset += count;
+    if (offset < rows.length) await transactions.getByRole("button", { name: "Next", exact: true }).click();
+  }
 }
 
 async function check({ format, path }) {
@@ -120,7 +158,6 @@ async function check({ format, path }) {
     step = "checking the rendered rows";
     await frame.getByRole("heading", { name: "Review exported activity" }).waitFor();
     await frame.getByText(/Opening and closing balances are unknown/).waitFor();
-    assert.equal(await frame.getByText(/^Source values for row \d+$/).count(), rows.length);
     await frame.getByText("Review field mapping and signs", { exact: true }).waitFor();
     const needsDirection = result.export.plan.sign === "uncertain";
     if (needsDirection) {
@@ -129,7 +166,7 @@ async function check({ format, path }) {
     }
     assert.equal(result.requires_review, true);
     assert.equal(await frame.getByText(/Check whether this credit was a refund/).count(),
-      rows.filter(row => row.kind === "credit").length);
+      Number(rows.some(row => Number(row.signed_amount) > 0)));
     assert.deepEqual(writes, ["preview"]);
     console.log(format, { rows: rows.length, included: result.included, excluded: result.excluded,
       issues: result.issues.length, needsDirection, uncertainMapping: result.export.plan.uncertain,
@@ -138,10 +175,8 @@ async function check({ format, path }) {
       requiresReview: result.requires_review, submit: result.can_submit });
     step = "comparing the rendered bookings with the review";
     assert.equal(result.excluded, 0);
-    const displayed = await frame.locator("fieldset:has(legend):has(summary)").evaluateAll(fields =>
-      fields.map(field => Array.from(field.querySelectorAll("input"), input => input.value)));
-    assert.deepEqual(displayed, rows.map(row => [row.booking_date, row.merchant ?? "", row.reference ?? "",
-      row.signed_amount, row.currency_code]));
+    await verifyTransactions(frame, rows, format);
+    assert.deepEqual(writes, ["preview"]);
     step = "checking required booking fields";
     return rows.map(bookingKey).sort();
   } catch {

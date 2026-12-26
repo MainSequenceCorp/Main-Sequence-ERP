@@ -76,6 +76,35 @@ Start with the user’s task. Choose the top-level structure once. The patterns 
 - **Model real data capabilities.** SDK 0.5.19 `ResourcePageInfo` requires `totalItems`. For a cursor-only provider, document the exception and use a shared continuation pattern until a compatible adapter exists. Test duplicate rows, stale pages after switching account, and a failed second page. No invented totals or inaccessible actions.
 - **Verify interaction as well as geometry.** In both themes exercise keyboard tab selection, overflow, live theme changes and Escape with help open. Keep one scroll path for the main task. Test the narrowest child width and desktop. Preserve grant, sync, posting and retry semantics.
 
+### Result rows and one-record editing
+
+On 26 December 2026 the ERP catalog at `c145a12` already used a managed SDK list.
+The embedded sites render their own results. The following checks apply inside
+the iframe and require no change to the SDK, provider payloads or permissions.
+The table records the source findings before the local changes and the
+acceptance checks for each owner.
+
+| Owner and related UI issue | Finding | Check inside the connector |
+| --- | --- | --- |
+| [Base #2](https://github.com/MainSequenceCorp/ERPConnectorBase/issues/2) · `d869903` | `assertConnectorLayout` can pass a form repeated once per transaction. | Reject a collection of fieldsets or disclosures. Verify aligned table cells on desktop and visible labelled values in stacked rows on phones. Include a long reference and a signed amount with currency. |
+| [Banking #8](https://github.com/MainSequenceCorp/BankingConnectors/issues/8) · `83da373` | `StatementUpload` repeats the entire editor. Synced transactions, receipts and mappings also render custom rows. | Show one SDK row per source occurrence. Open one editor with the exact source. Change the second of two identical purchases, return to its page and check focus and the untouched first purchase. Reapplying a mapping clears the old selection. Preserve registration retry. |
+| [Google #11](https://github.com/MainSequenceCorp/GoogleConnector/issues/11) · `89f4018` | `MailImport` puts results behind a disclosure and renders evidence and line totals as lists. | Show import, status and destination together. Keep the expense link usable. Verify each printed line total and citation against the selected invoice. |
+
+Use the existing SDK table for a bounded result set. Reserve the form for
+the selected record. Keep the amount and status visible without expanding
+anything. A cursor response retains its continuation token and previous rows
+on retry. The ERP [preview check](../../tests/erp/finance/browser/export-preview.live.mjs)
+requires a paged SDK list and verifies keyboard navigation, the selected
+source, labelled field values and focus after returning to the list.
+
+On the local ERP host at `4d10e8b` with these test changes and the updated
+Banking UI, Chromium opened 22 CSV and 22 JSON rows from synthetic preview
+responses. Both runs retained identical purchases, reached the second page
+and returned focus to each selected row. The harness allowed one preview
+request per file and blocked confirmation and submission. The isolated run
+used a different loopback port because 39751 was occupied. No provider,
+live extraction, hosted release or Finance write was tested.
+
 ## How to distribute the standard
 
 At the start of the review, the general `build-erp-connectors` skill covered registration, deployment, mounting and verification. Neither the skill nor the guide taught selection between these layouts or enforced nesting limits. Both providers maintained their own `web/FormField.tsx` and byte-identical `web/form-field.css`. The following responsibilities apply when updating the shared contract.
