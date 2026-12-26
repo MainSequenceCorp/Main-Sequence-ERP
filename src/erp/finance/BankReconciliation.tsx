@@ -11,6 +11,7 @@ import { SettlementDecision, type Decision } from "./SettlementDecision";
 import { movementList, movementPageSize, readMovementPage, submittedList } from "./bank-lists";
 import { IntakeReviews } from "./IntakeReviews";
 import { CardRepayment } from "./CardRepayment";
+import { repaymentContract, type Review as RepaymentView } from "./card-repayment";
 import "./bank-reconciliation.css";
 
 function ReconciliationChoice(props: ComponentProps<typeof ResourcePicker>) {
@@ -115,9 +116,16 @@ export function BankReconciliation({ api, capabilities, readSubmitted, movementU
       setMovement(undefined);
       async function locate(uid: string) {
         if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(uid)) throw new Error("Invalid movement");
-        const decision = await api.request<Decision>({
-          path: ROOT + "/bank-movements/" + uid + "/settlement-decision/", signal,
-        });
+        const path = ROOT + "/bank-movements/" + uid;
+        // Settlement eligibility is intentionally unavailable for a matched
+        // transfer. Use the person-scoped booking projection on capable APIs.
+        const decision = api.contracts.includes(repaymentContract)
+          ? await api.request<RepaymentView>({ path: path + "/card-repayment/", query: { page_index: 0 }, signal })
+            .then(view => {
+              if (view.contract !== repaymentContract) throw new Error("Invalid transfer contract");
+              return view.movement;
+            })
+          : await api.request<Decision>({ path: path + "/settlement-decision/", signal });
         if (decision.movement_uid !== uid || !decision.bank_account_uid) throw new Error("Invalid scope");
         const bank_account_uid = decision.bank_account_uid;
         // Finance exposes saved movements by account and page, not by record ID.

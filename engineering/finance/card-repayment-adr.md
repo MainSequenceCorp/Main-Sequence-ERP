@@ -87,7 +87,11 @@ and preserves existing transfer records. Do not deploy from local checks.
 ## Local results
 
 `renderMovement` in BankReconciliation mounts `CardRepayment` around
-ordinary reconciliation actions. `ReviewPanel` uses the caller's Finance
+ordinary reconciliation actions. For a saved `movement_uid` link, `locate`
+uses the contract's movement projection to find the authorized account.
+The vendor eligibility endpoint rejects linked legs. Older APIs retain
+the previous lookup. Both linked URLs are covered by the browser suite.
+`ReviewPanel` uses the caller's Finance
 client for all requests. A pending attempt is keyed by both movement IDs
 in a WeakMap scoped to that client. Leaving and reopening the movement
 retains recovery in the same session. A full reload discards transient

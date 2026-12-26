@@ -12,5 +12,6 @@ const params = new URLSearchParams(location.search);
 const api = new FinanceApi((path, init) => fetch(path, init), params.has("legacy") ? [] : [repaymentContract]);
 const capabilities = params.has("reader") ? ["finance.read"] : ["finance.read", "finance.write", "finance.post"];
 createRoot(document.getElementById("root")!).render(
-  <BankReconciliation api={api} capabilities={capabilities} readSubmitted={async () => ({ items: [] })} />
+  <BankReconciliation api={api} capabilities={capabilities} movementUid={params.get("movement_uid")}
+    readSubmitted={async () => ({ items: [] })} />
 );

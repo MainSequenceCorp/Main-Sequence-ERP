@@ -134,6 +134,13 @@ try {
     assert.equal(await button("Review saved movement").count(), 0);
     assert.equal(await button("Reconcile vendor payment").count(), 0);
     assert.ok(!(await page.locator("body").innerText()).includes("10000000-"));
+    for (const row of [debit, credit]) {
+      await page.goto(server.resolvedUrls.local[0] + "transfer-test?movement_uid=" + row.movement_uid);
+      await button("Undo match").waitFor();
+      assert.equal(await button("Review saved movement").count(), 0);
+      assert.equal(await button("Reconcile vendor payment").count(), 0);
+      await page.getByText("Checked both statements", { exact: true }).waitFor();
+    }
     await button("Undo match").click();
     await page.getByRole("textbox", { name: /Reason for undo/ }).fill("Wrong card");
     await button("Confirm undo").click();
