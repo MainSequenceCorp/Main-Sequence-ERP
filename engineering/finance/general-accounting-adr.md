@@ -2,6 +2,14 @@
 
 26 December 2026 · Implemented and verified locally with Finance 0013.
 28 December 2026 · The owner approved release through the two main branches. See the [release sequence](../../scratch/accounting-plan.md#production-release).
+
+Production API `0999a92` passed workflow `6fdc7247-9b18-42a1-a72f-8b811d7e9281`.
+Job `c67dca9f-a743-4e57-9ab1-82d74f0e8b82` reconciled the full module list,
+including Finance 0013. API revision `58e1015d-6b51-4d2a-8dc0-b1765bfcd613`
+returned the accounting contract, company list, chart, journal and trial
+balance through the signed-in SDK. No entries were posted during these
+checks. The [site build decision](../architecture/erp-tutorials-adr.md#clean-installation-on-28-december-2026)
+records the frontend dependency correction separately.
 [Contract checklist](accounting-dependencies.md) · [Localization boundary](future-accounting-localization.md)
 
 ## Decision

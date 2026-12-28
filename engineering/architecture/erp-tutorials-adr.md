@@ -2,7 +2,7 @@
 
 23 December 2026 · Implemented and tested locally in MainSequenceCorp/Main-Sequence-ERP
 on `main` at `3c69257` plus uncommitted changes, including existing Finance
-and connector work. Release blocked on Connector Base compatibility.
+and connector work. The initial candidate failed clean dependency resolution.
 
 ## Decision
 
@@ -87,9 +87,31 @@ The browser runs used loopback services and disposable fixtures.
 | Connector catalog, controls fixture and production host session | Simulated manager and operator access, launch and denial, closure, focus return and responsive controls passed. No live Google or bank operations. |
 | `tests/erp/crm/browser/localization.browser.mjs` | Five languages, fallback, draft and session preservation, six SDK viewport sizes in both themes. |
 
-**Clean installation remains blocked.** The current SDK and lockfile are a
-local upgrade candidate. The existing Connector Base 0.1.4 archive declares
-an exact 0.5.19 peer. Both npm 9 and npm 11 reject `npm ci --dry-run` with
-`ERESOLVE`. No peer override, vendor edit or deployment was applied. Verify
-the [owner release](erp-tutorial-dependencies.md) with a clean installation,
-then repeat the integrated build and browser checks before release.
+## Clean installation on 28 December 2026
+
+The Production build for `117473c` failed at npm dependency resolution before
+publishing any files. Connector Base 0.1.4 declares the exact SDK peer 0.5.19.
+The host uses SDK 0.5.23 for the tutorial exports introduced in 0.5.22 and
+the updated embed client. Its existing working directory concealed this
+failure because the dependencies were already present.
+
+The ERP root manifest maps only Connector Base's 0.5.19 SDK peer to 0.5.23.
+The archive and lockfile retain the publisher's metadata. The host takes
+responsibility for this combination. The SDK changes through 0.5.23 retain
+the public controls, viewport hook and iframe protocol the connector uses.
+The override leaves other npm peer checks in place. Remove it when adopting
+a [compatible upstream archive](erp-tutorial-dependencies.md). Recheck the
+window, embedded site and tours before changing either pin.
+
+Verified with a clean copy of the Git archive on Node 24.22.3 and npm 11.21.3.
+`npm ci` passed and `npm ls @dev-mainsequence/command-center-sdk` showed one
+shared SDK. The Production build used the configured Command Center origin
+and ERP API release. The connector catalog fixture covered activation,
+operator access and vendor settlement on desktop and phone.
+
+An independent clean installation with npm 11.16.0, the version in the
+failed hosted build, also resolved a single SDK. The archive passed 98
+unit checks and lacked the Git metadata used by the checkout diagnostic.
+All 99 passed in the actual checkout. The accounting fixture passed both
+themes on desktop and phone. Tutorial checks used the isolated local API
+and simulated Banking and Google Workspace catalog entries.
