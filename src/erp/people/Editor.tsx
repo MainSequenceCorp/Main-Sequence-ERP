@@ -25,6 +25,11 @@ export function Editor({api,resource,uid,canWrite,canManage,projectsEnabled,acto
  useEffect(()=>{setParent(null);if(!absence||!draft.employee_uid)return;const abort=new AbortController();void api.request<WorkforceRecord>({path:`${ROOT}/employees/${draft.employee_uid}/`,signal:abort.signal}).then(row=>{if(!abort.signal.aborted)setParent(row);}).catch(cause=>{if(!abort.signal.aborted)setError(cause.message);});return()=>abort.abort();},[api,absence,draft.employee_uid,reload,record?.version]);
  useEffect(()=>{setTask(null);if(!taskUid)return;const abort=new AbortController();void api.request<DeliveryTask>({path:`${ROOT}/project-tasks/${taskUid}/`,signal:abort.signal}).then(row=>{if(!abort.signal.aborted){setTask(row);if(blocked)setLastTask(row);}}).catch(cause=>{if(!abort.signal.aborted)setError(cause.message);});return()=>abort.abort();},[api,taskUid,reload]);
  const locked=!canWrite||pending||blocked||!!record&&(absence?record.state!=='draft':record.state!=='active');
+ const unknownStart = employee && record?.start_date === null;
+ const selectedEmployee = parent?.uid === draft.employee_uid ? parent : null;
+ const canSave = !locked && (absence
+   ? !!selectedEmployee?.start_date
+   : !!draft.operating_company_uid && (!employee || (!!draft.person_uid && !!draft.start_date)));
  const operation=async(job:()=>Promise<WorkforceRecord>,created=false)=>{if(state.current.pending||blocked)return;state.current.pending=true;setPending(true);setError('');try{const row=await job();apply(row);setDialog(null);setNote('');state.current.pending=false;if(created)navigate(`/people/${resource}/${row.uid}`);}catch(cause){const uncertain=!(cause instanceof ApiError)||cause.status>=500;setError(`${cause instanceof Error?cause.message:'Request failed'}${uncertain?' The result is uncertain. Check the saved record before trying again.':''}`);if(uncertain||cause instanceof ApiError&&cause.status===409)setBlocked(true);}finally{state.current.pending=false;setPending(false);}};
  const save=()=>operation(()=>{
   const data=department?{name:draft.name,description:draft.description,operating_company_uid:draft.operating_company_uid}:employee?{person_uid:draft.person_uid,operating_company_uid:draft.operating_company_uid,department_uid:draft.department_uid||null,job_title:draft.job_title,start_date:draft.start_date,end_date:draft.end_date||null}:{name:draft.name,employee_uid:draft.employee_uid,start_date:draft.start_date,end_date:draft.end_date,expected_employee_version:record?.employee_version??parent!.version};
@@ -45,7 +50,7 @@ export function Editor({api,resource,uid,canWrite,canManage,projectsEnabled,acto
  {error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&(record?<Button onClick={()=>{setDialog(null);setReload(n=>n+1);}}>Reload saved record</Button>:<Button onClick={()=>void checkSaved()}>Check saved record</Button>)}</ApplicationCard>}
  {record&&actions.length>0&&<ApplicationCard><ApplicationPageStack>{actions.map(action=><Button key={action} disabled={pending||blocked||dirty} onClick={()=>{setError('');setDialog(action);}}>{actionLabels[action]}</Button>)}</ApplicationPageStack></ApplicationCard>}
  {absence&&record?.state==='submitted'&&record.created_by_uid===actorUid&&<ApplicationCard><p>A different authorized person must approve or reject this request.</p></ApplicationCard>}
- <ApplicationCard header={<h2>{employee?'Employee details':department?'Department details':'Absence details'}</h2>}><form onSubmit={event=>{event.preventDefault();void save();}}><ApplicationPageStack>
+ <ApplicationCard header={<h2>{employee?'Employee details':department?'Department details':'Absence details'}</h2>}><form onSubmit={event=>{event.preventDefault();if(canSave)void save();}}><ApplicationPageStack>
  {employee?<FormField label="Person" help="Choose the employee’s existing person record in Business Directory." required disabled={locked||!!record}>
   <Reference api={api} resource="people" label="Person" value={draft.person_uid} selectedLabel={record?.person_uid===draft.person_uid?record?.name:undefined} onChange={value=>change({person_uid:value})}/>
  </FormField>:<FormField label={department?'Department name':'Request description'}
@@ -72,26 +77,34 @@ export function Editor({api,resource,uid,canWrite,canManage,projectsEnabled,acto
   <FormField label="Employee" help="Choose the employment record for the person who will be away." required disabled={locked||!!record}>
    <Reference api={api} resource="employees" label="Employee" value={draft.employee_uid} selectedLabel={record?.employee_uid===draft.employee_uid?record?.employee_name:parent?.uid===draft.employee_uid?parent?.name:undefined} onChange={value=>change({employee_uid:value})}/>
   </FormField>
+  {selectedEmployee?.start_date===null&&<>
+   <p role="status">This employee’s start date is unknown. Save the verified start date on the employee record before requesting an absence.</p>
+   <Button type="button" onClick={()=>navigate(`/people/employees/${selectedEmployee.uid}`)}>Open employee {selectedEmployee.name}</Button>
+  </>}
   <p>Dates count inclusive calendar days. No leave balance or working-day entitlement is calculated. Avoid private or medical details in the description.</p>
  </>}
  {!department&&<>
-  <FormField label="Start date" help={absence?'Choose the first calendar day the employee will be away.':'Choose the first day of employment with this company.'} required disabled={locked}>
+  <FormField label="Start date" help={absence?'Choose the first calendar day the employee will be away.':'Choose the first day of employment with this company.'}
+    description={unknownStart ? (draft.start_date
+      ? 'Save the verified start date before requesting an absence or assigning delivery work.'
+      : 'Start date unknown. A verified date is required for absence requests and delivery assignments.') : undefined}
+    required disabled={locked}>
    <Input type="date" required value={draft.start_date} onChange={event=>change({start_date:event.target.value})}/>
   </FormField>
   <FormField label="End date" help={absence?'Choose the last calendar day away. Use the start date for a one-day absence.':'Enter the last day of employment if known. Leave blank for ongoing employment.'} required={absence} disabled={locked}>
    <Input type="date" required={absence} value={draft.end_date} onChange={event=>change({end_date:event.target.value})}/>
   </FormField>
  </>}
- {!locked&&<Button type="submit" variant="primary" pending={pending} disabled={absence?!parent:employee?!draft.person_uid||!draft.operating_company_uid:!draft.operating_company_uid}>Save record</Button>}
+ {!locked&&<Button type="submit" variant="primary" pending={pending} disabled={!canSave}>Save record</Button>}
  </ApplicationPageStack></form></ApplicationCard>
  {employee&&record&&<ApplicationCard header={<h2>Workforce actions</h2>}><ApplicationPageStack>
- {canWrite&&record.state==='active'&&<Button disabled={pending||blocked} onClick={()=>navigate(`/people/absences/new?employee=${uid}`)}>New absence request</Button>}
+ {canWrite&&record.state==='active'&&<Button disabled={pending||blocked||unknownStart} onClick={()=>navigate(`/people/absences/new?employee=${uid}`)}>New absence request</Button>}
  {canManage&&projectsEnabled&&record.state==='active'&&<>
-  <FormField label="Delivery task" help="Choose an editable task in the employee’s operating company." disabled={pending||blocked||dirty}>
+  <FormField label="Delivery task" help="Choose an editable task in the employee’s operating company." disabled={pending||blocked||dirty||unknownStart}>
    <Reference api={api} resource="tasks" label="Delivery task" value={taskUid} selectedLabel={task?.uid===taskUid?task?.name:undefined} onChange={setTaskUid}/>
   </FormField>
   {task&&<p>{task.project_name} · {task.name} · Current assignee: {task.assignee_name||'Unassigned'}</p>}
-  <Button disabled={pending||blocked||dirty||!task} onClick={()=>{setError('');setDialog('staff');}}>Assign delivery task</Button>
+  <Button disabled={pending||blocked||dirty||unknownStart||!task} onClick={()=>{setError('');setDialog('staff');}}>Assign delivery task</Button>
   <p>Assignment does not reserve capacity or check absence dates.</p>
  </>}
  {lastTask&&<><p>Task assignment: {lastTask.assignee_name||'Unassigned'}</p><Button onClick={()=>navigate(`/projects/tasks/${lastTask.uid}`)}>Open delivery task {lastTask.name}</Button></>}

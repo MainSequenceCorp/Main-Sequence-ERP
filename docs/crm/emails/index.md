@@ -22,8 +22,8 @@ Gmail link still requires access to that mailbox.
 
 ### Share one Gmail message
 
-1. Open **Settings → Connectors → Google Workspace → Configure**. In Gmail, search for the message and select **Review email**.
-2. Select **Choose CRM destination**, choose its Contact, and check any Company or Deal.
+1. Open **Settings → Connectors → Google Workspace → Configure**. In **Gmail**, search for the message and select **Review**.
+2. Read the message, choose its **Contact** and check any **Company** or **Deal**. Check that the entire message is suitable for everyone with CRM read access.
 3. Select **Publish email to shared CRM readers** to save the reviewed content. Open **CRM → Emails** to read the published record.
 
 ### Choose future reply sync separately

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="346" viewBox="0 0 448 346" role="img" aria-labelledby="title details">
+  <title id="title">Check the organization before merging</title>
+  <desc id="details">Compare the legal issuer on the invoice with the merchant on the statement. A similar name alone is insufficient to identify a duplicate.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#46627c"/></marker>
+  </defs>
+  <rect width="448" height="346" rx="18" fill="#f3f6fa"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#122d46" text-anchor="middle">
+    <text x="224" y="31" font-size="15" font-weight="700" letter-spacing="1.6">BUSINESS DIRECTORY</text>
+    <rect x="20" y="49" width="198" height="49" rx="10" fill="#dbe9f8"/>
+    <rect x="230" y="49" width="198" height="49" rx="10" fill="#dbe9f8"/>
+    <text x="119" y="80" font-size="18" font-weight="700">Bank merchant</text>
+    <text x="329" y="80" font-size="18" font-weight="700">Invoice issuer</text>
+    <rect x="20" y="133" width="408" height="68" rx="10" fill="#fff" stroke="#b8cbdd"/>
+    <text x="224" y="160" font-size="18" font-weight="700">Same legal organization?</text>
+    <text x="224" y="185" font-size="16">Compare legal name, tax ID and address.</text>
+    <rect x="20" y="236" width="198" height="90" rx="10" fill="#e1e7ee"/>
+    <rect x="230" y="236" width="198" height="90" rx="10" fill="#caefe6"/>
+    <text x="119" y="263" font-size="17" font-weight="700">Different or unclear</text>
+    <text x="119" y="288" font-size="16">Keep separate and</text>
+    <text x="119" y="309" font-size="16">check the assignment</text>
+    <text x="329" y="263" font-size="17" font-weight="700">Proven duplicate</text>
+    <text x="329" y="288" font-size="16">Review which record</text>
+    <text x="329" y="309" font-size="16">to keep before merging</text>
+  </g>
+  <g stroke="#46627c" fill="none" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M119 98V116H224V131"/><path d="M329 98V116H224V131"/>
+    <path d="M224 201V218H119V234"/><path d="M224 201V218H329V234"/>
+  </g>
+</svg>

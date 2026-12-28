@@ -26,7 +26,7 @@ records maintained in Finance. Checkout itself never means payment was collected
 ## Choose a feature
 
 - [Websites](sites/index.md): create and publish landing content.
-- [Service offers](offers/index.md): choose services and authoritative unit prices.
+- [Service offers](offers/index.md): choose services and the prices customers will see.
 - [Portal access](grants/index.md): issue a code and use the customer portal.
 - [Checkouts](checkouts/index.md): inspect orders, invoices and recorded payments.
 

@@ -1,5 +1,9 @@
 # Website and commerce companion frontend
 
+For proposed page variants and the separation between checkout and tracking,
+see [Website analytics and A/B testing](../architecture/website-analytics-connectors-adr.md).
+The scope below describes the current release.
+
 API source review/ADR and owner evidence live in the sibling API repository under
 engineering/commerce/. The shared ERP rail adds Websites, Service offers, Portal access
 and Checkouts. Own readiness/transport and future approved release UID remain separate.

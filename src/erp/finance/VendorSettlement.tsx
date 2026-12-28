@@ -7,6 +7,8 @@ import { normalizeDisplayName } from "../reference-display";
 import { ApiError, ROOT, type FinanceApi } from "./api";
 import type { MerchantAlias } from "../base/MerchantAlias";
 import { Reference } from "./Reference";
+import { amountUnits } from "./invoice-status";
+export { amountUnits } from "./invoice-status";
 
 export type SettlementMovement = {
   uid: string;
@@ -33,7 +35,7 @@ type Candidates = {
 
 export type VendorSettlementResult = { movement_uid: string; payment_uid: string; unallocated_amount: string };
 type Allocation = { invoice_uid: string; expected_version: number; amount: string };
-type SettlementCommand = {
+export type SettlementCommand = {
   alias_uid?: string; expected_alias_version?: number;
   request_uid: string; expected_movement_version: number; party_uid: string;
   payment_choice: { mode: "create" } | { mode: "use_existing"; payment_uid: string; expected_payment_version: number };
@@ -42,11 +44,6 @@ type SettlementCommand = {
 
 const newPayment = "create";
 
-function amountUnits(value: string) {
-  if (!/^(?:0|[1-9]\d{0,17})(?:\.\d{1,12})?$/.test(value)) return null;
-  const [whole, fraction = ""] = value.split(".");
-  return BigInt(whole + fraction.padEnd(12, "0"));
-}
 
 function Choice({ label, value, options, onChange }: {
   label: string; value: string; options: ResourcePickerOption[]; onChange: (value: string) => void;
@@ -239,8 +236,8 @@ export function VendorSettlement({ api, movement, size, onClose, onReload, onSav
       </FormField>
       {loading && <p role="status">Loading eligible bills and payments…</p>}
       {readingError && <p role="alert">{readingError}</p>}
-      {readingError && party && !candidates && !stale && <Button size={size} onClick={() => retry(value => value + 1)}>Retry candidates</Button>}
-      {stale && <Button size={size} onClick={onReload}>Reload saved movements</Button>}
+      {readingError && party && !candidates && !stale && <Button variant="secondary" size={size} onClick={() => retry(value => value + 1)}>Retry candidates</Button>}
+      {stale && <Button variant="secondary" size={size} onClick={onReload}>Reload saved movements</Button>}
       {candidates && <>
         <FormField label="Vendor payment" required disabled={locked || Boolean(linkedPayment)}
           help="Link a compatible posted payment or record the payment already made for this debit.">
@@ -258,19 +255,19 @@ export function VendorSettlement({ api, movement, size, onClose, onReload, onSav
         })}
         {balanceError && <p role="alert">{balanceError}</p>}
         {allocations.length > 25 && <p role="alert">Allocate to up to 25 bills per settlement.</p>}
-        {candidates.next_cursor && <Button size={size} disabled={locked} onClick={() => void loadMore()}>More bills and payments</Button>}
+        {candidates.next_cursor && <Button variant="secondary" size={size} disabled={locked} onClick={() => void loadMore()}>More bills and payments</Button>}
         <Button size={size} variant="primary" disabled={!eligible && !uncertain || saving}
           onClick={() => setConfirmation(true)}>{uncertain ? "Check or retry settlement" : "Review settlement"}</Button>
       </>}
-      <Button size={size} variant="ghost" disabled={saving} onClick={onClose}>Close vendor review</Button>
+      <Button size={size} variant="secondary" disabled={saving} onClick={onClose}>Close vendor review</Button>
     </ApplicationPageStack>
     <ResourceActionConfirmationDialog open={confirmation} title="Confirm vendor settlement" actionLabel="Record vendor settlement"
       confirmButtonLabel={uncertain ? "Retry same settlement" : "Record settlement"} confirmDisabled={stale}
       description="Apply this bank debit to the selected vendor payment and bill amounts. Finance records the payment already made."
       confirmationValue="" onConfirmationValueChange={() => {}} onClose={() => { if (!saving) setConfirmation(false); }}
       pending={saving} error={error || undefined} onConfirm={confirm}>
-      {uncertain && <Button size={size} disabled={saving} onClick={() => void checkAttempt()}>Check saved settlement</Button>}
-      {stale && <Button size={size} onClick={onReload}>Reload saved movements</Button>}
+      {uncertain && <Button variant="secondary" size={size} disabled={saving} onClick={() => void checkAttempt()}>Check saved settlement</Button>}
+      {stale && <Button variant="secondary" size={size} onClick={onReload}>Reload saved movements</Button>}
     </ResourceActionConfirmationDialog>
   </ApplicationCard>;
 }

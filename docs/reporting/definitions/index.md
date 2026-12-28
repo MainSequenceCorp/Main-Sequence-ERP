@@ -1,6 +1,6 @@
 ---
 title: Saved reports
-description: Choose a private report kind and source search.
+description: Choose what a report includes and run it whenever you need fresh figures.
 audience: end-user
 pageType: feature
 slug: /reporting/definitions/
@@ -14,28 +14,30 @@ Choose **Reporting and automation → Saved reports**. Open a report or choose *
 
 ## What you can do
 
-Name, save, edit and archive your report definitions, then queue a run. Definition
-editing and execution are separate permissions. Archived reports retain their history.
+Save a report to reuse the same settings. You can have permission to edit a
+report without permission to run it. Archiving keeps the results of past runs.
 
 ## Common tasks
 
 1. Enter a name and choose **Commercial reconciliation** or **Operations status**.
-2. Optionally enter **Source search**. Each source applies its own search behavior.
-3. Choose **Save report**, then **Run report** to open the queued execution.
-4. Use [Report runs](../runs/index.md) to continue manually or follow worker progress.
+2. To narrow the results, enter **Source search**. Each module searches the
+   fields it supports. Check the records included in the first run.
+3. Choose **Save report**, then **Run report**.
+4. Open [Report runs](../runs/index.md) to follow progress or continue manually.
 
 ## Understand what you see
 
 Commercial reports read confirmed Sales orders and posted customer Finance invoices.
 They show order net, invoice net/total, recorded allocations and remaining amounts
 separately, grouped by company and currency. Operations reports count source states.
-A run freezes the definition and search; later edits affect future runs only.
-Archive prevents new runs. The worker pauses due schedules for archived definitions.
+Changing the search only affects future runs. Archiving prevents new runs.
+When the next scheduled refresh comes due, the service pauses the schedule.
 
 ## If something goes wrong
 
-Narrow the search if a source exceeds 200 records. A missing module or denied source
-permission fails visibly instead of producing a partial total. Reload after a conflicting
-edit. After an uncertain save use **Check saved record**; after an uncertain queue use
-**Check queued run** before repeating the action. These checks inspect the original
-attempt. Save or discard edits before navigating away.
+- If a module has more than 200 matches, narrow the search.
+- If you cannot read one of the sources, the report stops. Ask your
+  administrator to check that module and your permissions.
+- If you lost the connection, choose **Check saved record** after a save or
+  **Check queued run** after starting a run. Check the result before retrying.
+  If someone else changed the report, reload it and review their edits.

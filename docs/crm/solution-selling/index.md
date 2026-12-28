@@ -10,7 +10,7 @@ slug: /solution-selling/
 
 ## What you can do
 
-Use this section to select people for outreach, reuse role and potential-pain guidance, prepare reviewable drafts, maintain a Deal assessment, and record structured diagnostic questions from real conversations. This section is available only when your CRM deployment includes Solution Selling. Your normal CRM access still controls what you may view or change.
+Use this section to select people for outreach, reuse role and potential-pain guidance, prepare reviewable drafts, maintain a Deal assessment, and record structured diagnostic questions from real conversations. This section is available only when your team has enabled Solution Selling. Your normal CRM access still controls what you may view or change.
 
 Core **Contacts**, **Companies**, **Deals**, **Tasks**, and **Interactions** remain separate records. Solution Selling refers to them; it does not replace them or automatically turn an outreach hypothesis into a confirmed buyer fact.
 

@@ -13,5 +13,5 @@
     "strict": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "scripts/erp/crm/local-api.ts", "scripts/erp/crm/banking-readiness.ts"]
 }

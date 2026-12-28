@@ -61,8 +61,7 @@ record without its reservation. Completed entries cannot be edited or cancelled.
 
 Returns require enough unreserved stock at their source, can happen once and cannot
 be returned again. An unposted returned pair cannot later post only one half to
-Finance. Fixed standard cost is a bounded subledger value, not full statutory
-accounting. Lot/serial tracking, partial quantities, backorders and cost changes
+Finance. The value uses the standard cost you set for the stock item. Lot/serial tracking, partial quantities, backorders and cost changes
 are not available in this release.
 
 ## If something goes wrong

@@ -32,10 +32,20 @@ One person can have several email addresses. Each address belongs to one person 
 
 Use **Archive record** to retire a person. Their email addresses stay reserved. To find and restore an archived person, use the **Archived** filter, open their record and select **Restore record**. A Directory administrator can move a reserved address to an active person.
 
+## Google Workspace users
+
+Under **Settings → Connectors → Google Workspace**, an administrator can use **Workspace users** to import an approved roster. Business Directory matches each person by primary work email, preserving their name, contact details and archive status. A new email and name create a person.
+
+For active staff, the sync also registers an employee under the selected operating company. If no company is selected, ERP uses the operating company in **Settings → Shared defaults**. Open **People → Employees** to check the employer and enter a verified employment start date when available.
+
+If a Workspace account becomes inactive, ERP keeps the person and their employment history. For an account first seen inactive, ERP uses the work email to find the person or creates one if a name is also available. The account stays linked as inactive. Inactivity alone never creates or ends employment.
+
 ## If something goes wrong
 
 If you cannot find a person, clear the search or check the **Archived** filter. When an edit conflicts with a newer version, select **Reload saved record**, review the saved values and reapply the edits you still want.
 
 If an email already belongs to someone, remove it from your draft or use the existing person. For an address on an archived person, contact your Directory administrator to request reassignment.
+
+If a person is missing after sync, check the **Workspace users** results for an account without a usable work email or name. If the person appears here but an active employee is missing, check the company and People editing access, then run **Sync now** again. The saved person stays in Business Directory.
 
 If archival is blocked, review active affiliations, addresses or linked profiles for the person. Ask your administrator if you need directory access.

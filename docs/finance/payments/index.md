@@ -73,7 +73,7 @@ record's balance. The list can be empty because there are no payments or because
 search and status filters exclude them.
 
 The summary displays the company, customer/vendor, currency and current version.
-**Posting entries** shows debits as positive and credits as negative amounts.
+**Accounting entries** shows debits as positive and credits as negative amounts.
 
 ## If something goes wrong
 

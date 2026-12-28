@@ -14,36 +14,38 @@ Choose **Reporting and automation → Report runs**, or use **Run report** on a 
 
 ## What you can do
 
-Follow each source step, continue manually, cancel unfinished work, retry a failed step
-or recover an expired interrupted step. Successful results support source drill-down,
-CSV download and checking current source versions.
+Check whether your report finished. You can inspect the records behind the
+totals, download a CSV or pick up an interrupted run.
 
 ## Common tasks
 
-1. Open a queued run and choose **Continue run** for each source, or wait for the local worker.
+1. Open a queued run. Choose **Continue run** for each source or wait for
+   the local reporting service, called the **worker**, to do this for you.
 2. Review **Saved results**, source counts and the capture window after success.
-3. Review commercial totals and invoice source links. Open an invoice or Sales order
-   to inspect its owner record. Select a captured row to open its original module.
+3. Select a row to open the original record, such as a sales order or invoice.
 4. Choose **Check current sources** to identify changed or missing captured records.
-5. Choose **Download CSV** for the retained source rows.
+5. Choose **Download CSV** to save a copy of the rows from this run.
 
 ## Understand what you see
 
-States are queued, running, failed, succeeded and cancelled. Completed steps remain
-saved across retries. Successful results are immutable: a source check does not refresh
-the captured amounts. Queue a fresh run to capture new records or current values.
+**Queued** means the run is waiting to start. **Running** means work has
+begun. When the run succeeds, **Check current sources** compares the saved
+rows with today’s records. To include new records or update amounts, start a
+new run.
 
-Linked invoices show whether the Sales order was captured, outside this capture,
-unlinked or inconsistent. Separate order and invoice figures describe different stages;
-do not add them as revenue. Recorded allocations are Finance records, not executed payments.
-CSV protects spreadsheet formula prefixes. Results require current permission for every
-source, including when exporting or checking versions.
+An invoice can refer to an order outside the search results. Check the link
+before assuming the order is missing. Keep order and invoice amounts separate
+to avoid counting a sale twice. An allocation shows how Finance applied a
+payment. Check the bank statement to verify the transfer. Viewing, exporting
+and comparing results require access to all sources.
 
 ## If something goes wrong
 
-Read the failed step, resolve its source access or search limit, then choose **Retry
-failed step** and continue. A running source claim expires after two minutes; **Recover
-interrupted step** becomes available after expiry. Recovery prevents the old worker
-from saving output. **Cancel run** stops unfinished work without changing source records.
-After an uncertain action use **Refresh saved record** or **Reload saved record** before
-another attempt. The worker never automatically retries failures or expired claims.
+- **Failed.** Check the message for a missing permission or too many matches.
+  If you fix access, choose **Retry failed step**. Completed steps stay saved.
+  To change the search, edit the saved report and start a new run.
+- **Stuck on Running.** After two minutes, look for **Recover interrupted
+  step**. Choose it to resume. Failed or interrupted steps need your action.
+- **Unsure whether an action worked?** Choose **Refresh saved record** or
+  **Reload saved record** before trying again. **Cancel run** stops remaining
+  work and leaves the original records unchanged.

@@ -73,7 +73,7 @@ export function LocalePreferences({ api }: { api: BaseApi }) {
     }
   }
 
-  return <ApplicationCard header={<h2>Language and time zone</h2>}>
+  return <ApplicationCard data-onboarding-anchor="locale-preferences" header={<h2>Language and time zone</h2>}>
     {record === undefined ? (
       error ? <><p role="alert">{error}</p><Button onClick={loadLatest}>Retry loading language and time zone</Button></>
         : <p role="status">Loading language and time zone…</p>

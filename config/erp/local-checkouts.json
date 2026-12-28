@@ -14,7 +14,8 @@
     "workflows": [
       "crm.contacts-import", "crm.calendar-import", "crm.gmail-review-and-sync",
       "finance.mail-import",
-      "purchasing.mail-import"
+      "purchasing.mail-import",
+      "base.workspace-users"
     ]
   }
 }

@@ -78,15 +78,6 @@ export function useConnectorCatalog(
   return useConnectorRead(api, policyVersion, routeKey, readConnectorCatalog);
 }
 
-const readConnectorWorkflows = (api: ErpSettingsApi, _policyVersion: number, signal: AbortSignal) => api.integrations(signal);
-
-export function useBankReconciliationWorkflow(api: ErpSettingsApi, policyVersion: number | null) {
-  const { discovery } = useConnectorRead(api, policyVersion, "bank-reconciliation", readConnectorWorkflows);
-  if (discovery.status !== "ready") return undefined;
-  return discovery.settings.integrations.find(item =>
-    item.key === "banking.finance.bank-reconciliation" && item.active && item.can_access);
-}
-
 export function connectorTitle(key: string) {
   return key.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 }
@@ -140,8 +131,9 @@ function ConnectorCatalog({ connectors, controls }: { connectors: CatalogItem[];
       { id: "manage", header: "Settings", importance: "secondary", renderCell: controls },
     ],
   });
-  return <div ref={column} className="erp-connector-list">
+  return <div data-onboarding-anchor="connector-catalog" ref={column} className="erp-connector-list">
     <ResourceListPage definition={definition} tablePresentation={stacked ? "stacked" : "auto"}
+      headerAccessory={<a href="/docs/settings/connectors/">Help</a>}
       searchable searchPlaceholder="Search connectors" pageSize={20}
       emptyContent={connectors.length ? "No connectors match your search." : "No connectors are available."} />
   </div>;
@@ -156,7 +148,11 @@ function ConnectorControls({ item, canManage, pendingKey, toggle, configure }: {
   const blockerId = `activate-${item.key}-blocker`;
   const switchId = `activate-${item.key}`;
   const help = `Switching off ${title} closes its settings. Saved ERP records and account permissions stay unchanged.`;
-  return <div className="erp-connector-controls">
+  const targets: Record<string, { guideAnchor: string }> = {
+    banking: { guideAnchor: "banking-controls" },
+    "google-workspace": { guideAnchor: "google-controls" },
+  };
+  return <div className="erp-connector-controls" data-onboarding-anchor={targets[item.key]?.guideAnchor}>
     {canManage && typeof item.enabled === "boolean"
       ? <FormField label="Access in ERP" controlId={switchId} help={help}>
           <Button variant="secondary" type="button" id={switchId}

@@ -15,12 +15,12 @@ slug: /directory/
 CRM contacts and companies can link to these shared identities; CRM-specific
 information stays on their CRM pages.
 
-Changes to Base records leave a history entry with the person who made the change, the time and the names of the details that changed. Issuing a number also leaves a history entry.
+Check the record history to see who changed which details and when.
 
 ## What you can do
 
 Maintain shared people and business entities, record their affiliations and addresses,
-and choose your own preferences. Manage business settings under **Settings**.
+and check who works for each organization. Manage business settings under **Settings**.
 
 ## Choose a feature
 

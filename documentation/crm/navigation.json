@@ -128,7 +128,7 @@
       "id": "google-workspace",
       "label": "Google Workspace",
       "kind": "section",
-      "applicationRoute": "/google-workspace/contacts",
+      "applicationRoute": "/connectors/google-workspace",
       "pages": [
         {
           "id": "set-up-google-access",
@@ -140,19 +140,19 @@
           "id": "contacts",
           "label": "Google Contacts",
           "kind": "feature",
-          "applicationRoute": "/google-workspace/contacts"
+          "applicationRoute": "/connectors/google-workspace"
         },
         {
           "id": "gmail",
           "label": "Gmail correspondents",
           "kind": "feature",
-          "applicationRoute": "/google-workspace/gmail"
+          "applicationRoute": "/connectors/google-workspace"
         },
         {
           "id": "calendar",
           "label": "Calendar events",
           "kind": "feature",
-          "applicationRoute": "/google-workspace/calendar"
+          "applicationRoute": "/connectors/google-workspace"
         }
       ]
     },

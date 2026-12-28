@@ -7,6 +7,7 @@ import { ApiError, FinanceApi, ROOT } from "./api";
 import { FormField } from "../FormField";
 import { Reference } from "./Reference";
 import { VendorSettlement, type SettlementMovement } from "./VendorSettlement";
+import type { MatchReadback } from "./ManualMatch";
 import { SettlementDecision, type Decision } from "./SettlementDecision";
 import { movementList, movementPageSize, readMovementPage, submittedList } from "./bank-lists";
 import { IntakeReviews } from "./IntakeReviews";
@@ -63,7 +64,7 @@ export function BankReconciliation({ api, capabilities, readSubmitted, movementU
   const [revision, setRevision] = useState(0);
   const [accounts, setAccounts] = useState<Account[]>();
   const [accountUid, setAccountUid] = useState("");
-  const { coarsePointer } = useCommandCenterViewport();
+  const { coarsePointer, breakpoint } = useCommandCenterViewport();
   const actionSize = coarsePointer ? "medium" : "small";
   const [duplicate, setDuplicate] = useState("");
   const [separateReason, setSeparateReason] = useState("");
@@ -73,6 +74,7 @@ export function BankReconciliation({ api, capabilities, readSubmitted, movementU
   const backToList = useRef<HTMLButtonElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [savedRevision, refreshSaved] = useState(0);
+  const [readback, setReadback] = useState<MatchReadback>();
   const [vendorMovement, setVendorMovement] = useState<Movement>();
   const vendorAction = useRef<HTMLButtonElement>(null);
   const [review, setReview] = useState<Review | null>(null);
@@ -280,18 +282,27 @@ export function BankReconciliation({ api, capabilities, readSubmitted, movementU
     return <CardRepayment api={api} movement={movement} canWrite={canWrite}
       disabled={busy || Boolean(vendorMovement || selection)}
       onReload={status => {
+        setReadback(undefined);
         setResult(status ? { outcome: status === "confirmed" ? "Internal transfer matched" : "Transfer match undone",
           movement_uid: movement.uid, payment_uid: null, unallocated_amount: null } : null);
         refreshSaved(value => value + 1);
       }}>
-      {summary}
-      {movement.signed_amount.startsWith("-") && movement.evidence.booking_status === "booked" &&
+      {movement.signed_amount.startsWith("-") && movement.evidence.booking_status === "booked" ?
         <SettlementDecision key={[movement.uid, movement.version, savedRevision, result?.movement_uid].join("/")}
-          api={api} movement={movement} size={actionSize}
+          api={api} movement={movement} size={actionSize} focused={movement.uid === movementUid} compact={breakpoint === "xs"}
+          readback={readback?.movementUid === movement.uid ? readback : undefined}
+          onRecheck={expected => {
+            setReadback(expected);
+            refreshSaved(value => value + 1);
+          }}
+          canSettle={canSettle}
           canManage={canConfigure && canSettle}
           disabled={busy || Boolean(vendorMovement || selection)}
-          onReload={() => refreshSaved(value => value + 1)} />}
-      {actions}
+          onReload={() => refreshSaved(value => value + 1)}>{summary}</SettlementDecision> : summary}
+      {focused && actions ? <details className="finance-review-more">
+        <summary>Other actions</summary>
+        {actions}
+      </details> : actions}
     </CardRepayment>;
   }
 

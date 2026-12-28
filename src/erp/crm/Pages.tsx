@@ -46,7 +46,7 @@ export function PipelinePage({ api, bootstrap, navigate }: PageProps) {
   const totals = useMemo(() => board?.columns.reduce((sum, column) => sum + column.total_items, 0) ?? 0, [board]);
 
   return <ApplicationPage className="crm-pipeline-page" maxWidth="full">
-    <ApplicationPageHeader
+    <ApplicationPageHeader data-onboarding-anchor="deal-views"
       eyebrow="Sales · Deals"
       title={mode === "board" ? "Deal pipeline" : "All deals"}
       description={mode === "board" ? "Track every active opportunity across the CRM pipeline. Open a card for its complete CRM record." : "Search and inspect the complete deal collection in a compact table."}

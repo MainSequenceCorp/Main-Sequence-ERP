@@ -116,8 +116,8 @@
         "overview": false,
         "pages": [
           "user-preferences",
-          "modules",
           "connectors",
+          "modules",
           "operating-companies",
           "number-sequences",
           "settings",

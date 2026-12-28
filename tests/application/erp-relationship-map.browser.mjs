@@ -158,6 +158,29 @@ try {
     await page.goBack();
     await guide.click();
     await page.getByRole("heading", { name: "Connectors", exact: true }).waitFor();
+    await page.goto(origin + "/docs/relationship-map/?concept=posting");
+    await button(selected, "Journal entry").click();
+    await selected.getByText("Journal entry contains a Ledger entry.", {exact: true}).waitFor();
+    await button(selected, "Ledger entry").click();
+    await button(selected, "Ledger account").click();
+    await selected.getByText("Ledger account can receive a Ledger entry.", {exact: true}).waitFor();
+    await button(selected, "Bank account").click();
+    await selected.getByText("Bank account can be mapped to a Ledger account.", {exact: true}).waitFor();
+    await button(selected, "Ledger account").click();
+    await guide.click();
+    await page.locator("h2#accounting-workspace").filter({hasText: "Accounting workspace"}).waitFor();
+    await page.goto(origin + "/docs/relationship-map/?concept=posting");
+    for (const [concept, sentence] of [
+      ["Operating company", "Operating company can have a Ledger entry."],
+      ["Currency", "Currency can express the amount of a Ledger entry."],
+    ]) {
+      await button(selected, concept).click();
+      await selected.getByText(sentence, {exact: true}).waitFor();
+      await button(selected, "Ledger entry").click();
+      await selected.getByRole("heading", {name: "Ledger entry", exact: true}).waitFor();
+    }
+    await guide.click();
+    await page.getByRole("heading", {name: "Invoices and bills", exact: true}).waitFor();
     await page.goto(origin + "/docs/relationship-map/?concept=merchant-alias");
     await selected.getByText("Merchant alias is limited to a Bank account.", { exact: true }).waitFor();
     await button(selected, "Bank account").click();
@@ -168,6 +191,18 @@ try {
     await button(selected, "Merchant alias").click();
     await guide.click();
     await page.locator("h3#confirm-a-bank-merchant-alias").waitFor();
+    await page.goto(origin + "/docs/relationship-map/?concept=settlement-decision");
+    for (const [concept, sentence] of [
+      ["Payment allocation", "Payment allocation can be proposed by a Settlement decision."],
+      ["Recorded payment", "Recorded payment can be proposed by a Settlement decision."],
+      ["Merchant alias", "Merchant alias can inform a Settlement decision."],
+    ]) {
+      await button(selected, concept).click();
+      await selected.getByText(sentence, { exact: true }).waitFor();
+      await button(selected, "Settlement decision").click();
+    }
+    await guide.click();
+    await page.locator("h3#review-a-proposed-match").waitFor();
     for (const [id, source, forward, target, reverse, heading] of [
       ["invoice-delivery", "Invoice delivery", "can identify a", "Supplier bill", "can be identified by an", "review-repeated-deliveries"],
       ["statement-entry", "Statement entry", "can describe a", "Bank transaction", "can be described by a", "check-an-uploaded-statement-entry"],
@@ -184,21 +219,65 @@ try {
       await page.locator("h3#" + heading).waitFor();
     }
     await page.goto(origin + "/docs/relationship-map/?concept=bill");
-    await selected.getByText("Supplier bill can retain an Original invoice file.", { exact: true }).waitFor();
-    await button(selected, "Original invoice file").click();
-    await selected.getByText("Original invoice file can support a Supplier bill.", { exact: true }).waitFor();
+    await selected.getByText(/Finance can track the balance even when the supplier gives no due date/).waitFor();
+    for (const [concept, forward, reverse] of [
+      ["Accounting status", "has an", "describes a"],
+      ["Collection method", "can specify a", "can be specified on a"],
+      ["Payment confirmation", "shows", "describes a"],
+    ]) {
+      await selected.getByText("Supplier bill " + forward + " " + concept + ".", { exact: true }).waitFor();
+      await button(selected, concept).click();
+      await selected.getByText(concept + " " + reverse + " Supplier bill.", { exact: true }).waitFor();
+      await selected.getByText(concept + " " + reverse + " Customer invoice.", { exact: true }).waitFor();
+      await button(selected, "Supplier bill").click();
+    }
+    await selected.getByText("Supplier bill can retain an Invoice file.", { exact: true }).waitFor();
+    await button(selected, "Invoice file").click();
+    await selected.getByText("Invoice file can support a Supplier bill.", { exact: true }).waitFor();
     await button(selected, "Supplier bill").click();
     await selected.getByRole("heading", { name: "Supplier bill", exact: true }).waitFor();
+    await selected.getByText("Supplier bill can retain a Supporting document.", { exact: true }).waitFor();
+    await button(selected, "Supporting document").click();
+    await selected.getByText("Supporting document can support a Supplier bill.", { exact: true }).waitFor();
+    await selected.getByText("Supporting document can support a Customer invoice.", { exact: true }).waitFor();
     await guide.click();
     await page.waitForURL("**/docs/finance/invoices/");
     await page.locator("h3#attach-or-download-the-original-invoice").waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await page.goto(origin + "/docs/relationship-map/?concept=employee-expense");
+    await selected.getByText("Employee expense retains an Invoice file.", { exact: true }).waitFor();
+    await button(selected, "Invoice file").click();
+    await selected.getByText("Invoice file can support an Employee expense.", { exact: true }).waitFor();
+    await button(selected, "Employee expense").click();
+    await selected.getByText("Employee expense can link to an Employee.", { exact: true }).waitFor();
+    await button(selected, "Employee").click();
+    await selected.getByText("Employee can be linked to an Employee expense.", { exact: true }).waitFor();
+    await button(selected, "Employee expense").click();
+    await guide.click();
+    await page.waitForURL("**/docs/finance/employee-expenses/");
+    await page.locator("h3#review-the-draft-and-download-the-invoice").waitFor();
     await page.goto(origin + "/docs/relationship-map/?concept=person");
     await selected.getByText("Person can have a Person email address.", { exact: true }).waitFor();
     await button(selected, "Person email address").click();
     await selected.getByText("Person email address belongs to exactly one Person.", { exact: true }).waitFor();
     await guide.click();
     await page.getByRole("heading", { name: "People", exact: true }).waitFor();
+    await page.goto(origin + "/docs/relationship-map/?concept=workspace-roster-enrollment");
+    await selected.getByText("Workspace roster enrollment can use the company in Shared defaults.", { exact: true }).waitFor();
+    await button(selected, "Shared defaults").click();
+    await selected.getByText("Shared defaults can supply the company for a Workspace roster enrollment.", { exact: true }).waitFor();
+    await button(selected, "Workspace roster enrollment").click();
+    await selected.getByText("Workspace roster enrollment can authorize registration of an Employee.", { exact: true }).waitFor();
+    await button(selected, "Employee").click();
+    await selected.getByText("Employee can be registered through a Workspace roster enrollment.", { exact: true }).waitFor();
+    await guide.click();
+    await page.waitForURL("**/docs/people/employees/");
+    await page.locator("h3#check-employees-imported-from-google-workspace").waitFor();
+    await page.goBack();
+    await button(selected, "Workspace roster enrollment").click();
+    await guide.click();
+    await page.waitForURL("**/docs/directory/people/");
+    await page.locator("h2#google-workspace-users").waitFor();
     assert.deepEqual(errors, []);
     await context.close();
   }

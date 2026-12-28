@@ -27,7 +27,7 @@ The website and Catalog service references remain fixed after creation.
 
 ## Understand what you see
 
-Unit prices exclude tax. Checkout uses the server's published price and the Catalog
+Unit prices exclude tax. Checkout uses the published price and the Catalog
 service's default unit. Quantities must match that unit's increment. Offers do not
 accept physical products. A draft website hides all its offers even if an offer is
 published. Existing checkouts retain their original quantities and prices.

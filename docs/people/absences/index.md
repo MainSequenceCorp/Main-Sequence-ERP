@@ -32,7 +32,9 @@ reason together. Avoid private or medical information in request descriptions.
 3. Choose **Save record**. Check the displayed **Calendar days** and saved dates.
 4. Choose **Submit request**, then **Continue**. Its status becomes **Submitted** and its fields become read-only.
 
-Dates must fit the employment period. Submission cannot overlap another submitted
+Dates must fit the employment period. If the employee's start date is unknown,
+open [Employees](../employees/index.md) and save the verified employment start date first.
+Submission cannot overlap another submitted
 or approved request for that employee. Draft requests can be edited before submission.
 
 ### Approve or reject

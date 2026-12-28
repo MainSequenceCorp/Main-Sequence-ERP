@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 import { createServer } from "vite";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-const server = await createServer({ configFile: false, envDir: false, server: { host: "127.0.0.1", port: 0 },
+const server = await createServer({ configFile: false, envDir: false, cacheDir: "node_modules/.vite-merchant-alias",
+  server: { host: "127.0.0.1", port: 0, watch: null, hmr: false },
   optimizeDeps: { entries: ["tests/erp/finance/browser/merchant-alias.fixture.tsx"] } });
 await server.listen();
 const browser = await chromium.launch({ executablePath: process.env.ERP_TEST_CHROME || "/opt/google/chrome/chrome" });
@@ -95,7 +96,8 @@ try {
     await evidence.fill("SC-275");
     await button("Review alias").click();
     await button("Confirm revocation").click();
-    await page.getByText("Alias revoked").waitFor();
+    const revoked = page.getByLabel("Alias status", {exact: true}).filter({hasText: /^Revoked$/});
+    await revoked.waitFor();
     assert.equal(writes[1].canonical_party_uid, null);
     reject = true;
     await button("Confirm merchant alias").click();
@@ -107,10 +109,10 @@ try {
     await page.getByText(/Could not verify the change/).waitFor();
     assert.equal(await button("Save alias").count(), 0);
     await button("Reload alias").click();
-    await page.getByText("Alias revoked").waitFor();
+    await revoked.waitFor();
     alias.can_configure = false;
     await page.reload();
-    await page.getByText("Alias revoked").waitFor();
+    await revoked.waitFor();
     assert.equal(await button("Confirm merchant alias").count(), 0);
     old = true;
     await page.goto(origin);

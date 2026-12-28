@@ -5,11 +5,13 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { localAgentProxy, platformRequestProxy } from "@dev-mainsequence/command-center-sdk/vite";
+import { resolveApiCheckout } from "./scripts/erp/crm/local-api.ts";
+import { checkBanking } from "./scripts/erp/crm/banking-readiness.ts";
 
 const localErpApiOrigin = process.env.ERP_LOCAL_API_ORIGIN ?? process.env.CRM_LOCAL_API_ORIGIN ?? "http://127.0.0.1:38641";
 const localTauOrigin = process.env.CRM_LOCAL_TAU_ORIGIN ?? "http://127.0.0.1:38642";
 const localGuideOrigin = process.env.ERP_LOCAL_GUIDE_ORIGIN ?? process.env.CRM_LOCAL_GUIDE_ORIGIN ?? "http://127.0.0.1:3015";
-const apiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../mainsequencecrmapi-b825d486-6f2f-42da-a79b-08e53f2fb2d5");
+const apiRoot = resolveApiCheckout(path.dirname(fileURLToPath(import.meta.url)), process.env.ERP_LOCAL_API_CHECKOUT);
 const execFileAsync = promisify(execFile);
 
 function tokenNeedsRenewal(token: string | undefined): boolean {
@@ -58,6 +60,23 @@ export default defineConfig({
   plugins: [
     react(),
     {
+      name: "erp:local-banking-readiness",
+      apply: "serve",
+      configureServer({ httpServer, config }) {
+        // The full launcher already probes before starting Vite. Standalone
+        // development only probes the configured loopback ERP API.
+        if (process.env.ERP_LOCAL_STACK_LAUNCHER === "true") return;
+        const match = /^http:\/\/127\.0\.0\.1:(\d{1,5})\/?$/.exec(localErpApiOrigin);
+        const port = Number(match?.[1]);
+        if (!port || port > 65535) return;
+        httpServer?.once("listening", async () => {
+          const result = await checkBanking(port, { financeIncluded: config.env.VITE_FINANCE_ENABLED !== "false" });
+          if (result.ready) config.logger.info(result.message);
+          else config.logger.warn(result.message);
+        });
+      },
+    },
+    {
       name: "erp:verify-command-center-build-origin",
       apply: "build",
       configResolved({ env }) {
@@ -67,7 +86,9 @@ export default defineConfig({
         }
       },
     },
-    localPlatformSignInRenewal(),
+    // Only the operator's stack injects a token from the API environment.
+    // Standalone Vite uses the SDK's shared Main Sequence session directly.
+    process.env.ERP_LOCAL_STACK_LAUNCHER === "true" && localPlatformSignInRenewal(),
     platformRequestProxy(),
     // The local Tau Agent, for the assistant's local source: only the chat's routes, this machine only.
     localAgentProxy({ path: "/tau", target: localTauOrigin }),

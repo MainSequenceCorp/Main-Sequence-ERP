@@ -1,6 +1,6 @@
 ---
 title: Help
-description: Find your way around the ERP and choose the guide for the work you need to do.
+description: Find the right ERP screen, follow a task or take a short guided tour.
 audience: end-user
 pageType: home
 slug: /
@@ -8,63 +8,74 @@ slug: /
 
 # Help
 
-Use the ERP to maintain customer relationships, shared business information,
-products and services, quotations, orders, invoices, payments, service delivery and workforce records, and the settings those activities use. You can explore
-all available modules from the same application.
+**New to ERP?** <a href="/tutorials">Open Tutorials</a> and choose a section to explore
+in the application. You can start with any step. The tour shows where to look
+and leaves decisions about saving, sharing and posting to you.
 
-This documentation follows that structure. **General** introduces the application.
-Under **Modules**, expand the module you need
-to find the relevant pages. The same navigation remains available throughout the
-guide, so you can move between modules without returning here first.
+If you already know the screen name, expand **Modules** in this guide.
+Select **Back to application** to return to ERP. On a phone, open the
+navigation menu and choose **Back to main menu** to find that link.
+
+## Start with a task
+
+- **Find a person.** Look in [Business Directory → People](base/people/index.md)
+  for shared contact details, [CRM → Contacts](crm/contacts/index.md) for sales
+  history or [People → Employees](people/employees/index.md) for employment details.
+- **Quote a customer.** Check [Products and services](catalog/items/index.md),
+  prepare a [quotation](sales/orders/index.md) and follow the accepted order to
+  [Invoices and bills](finance/invoices/index.md).
+- **Bring in Google records.** [Set up Google Workspace](crm/google-workspace/set-up-google-access.md),
+  then choose whether to save a contact, a meeting or a [shared email](crm/emails/index.md).
+- **Find an imported bill.** Check [Invoices and bills](finance/invoices/index.md)
+  for a company purchase and [Employee expenses](finance/employee-expenses/index.md)
+  for a purchase addressed to a person.
+- **Check a bank charge.** [Connect a bank account](base/connectors/banking.md),
+  then compare a saved debit with the supplier’s bill in
+  [Bank reconciliation](finance/bank-reconciliation/index.md).
 
 ## Find a feature
 
-Explore the [ERP relationship map](relationship-map/index.md). Open modules side by side to see how their work connects.
-
-| Module | Use it for |
+| Section | What you can do |
 | --- | --- |
-| [CRM](crm/index.md) | Contacts, companies, opportunities, follow-ups, conversations and Outreach Sequences. |
-| [Business Directory](base/index.md) | Shared people, business entities, affiliations, addresses and your personal preferences. |
-| [Catalog](catalog/index.md) | Products, services, product categories, measurement units and quantity conversion. |
-| [Sales](sales/index.md) | Customer quotations, commercial terms, order confirmation and cancellation. |
-| [Finance](finance/index.md) | Invoices, bills, observed payments and outstanding amounts. |
-| [Projects and services](projects/index.md) | Customer delivery projects, tasks, effort and service-order billing. |
-| [People](people/index.md) | Employees, departments, whole-day absence requests and delivery staffing. |
-| [Collaboration](collaboration/index.md) | Shared work and project conversations with explicit audiences. |
-| [Marketing](marketing/index.md) | Subscriptions, local mailing previews and simulated outcomes. |
-| [Inventory](inventory/index.md) | Stock locations, movements, reservations and full returns. |
-| [Purchasing](purchasing/index.md) | Supplier orders, full receipts and linked supplier bills. |
-| [Manufacturing](manufacturing/index.md) | Recipes, component reservations and full-batch production. |
-| [Website and commerce](commerce/index.md) | Published services, scoped customer access and traceable checkouts. |
-| [Reporting and automation](reporting/index.md) | Saved cross-module reports, source checks and local refresh schedules. |
-| Settings | Operating companies, number sequences, shared defaults, countries, subdivisions, languages and currencies. Expand **Modules → Settings** for those guides. |
+| [CRM](crm/index.md) | Track deals, conversations and follow-ups. |
+| [Business Directory](base/index.md) | Find people, organizations, their relationships and addresses. |
+| [Catalog](catalog/index.md) | Define products, services and units of measure. |
+| [Sales](sales/index.md) | Prepare quotations and confirm customer orders. |
+| [Finance](finance/index.md) | Review bills, invoices, expenses and payments. |
+| [Projects and services](projects/index.md) | Plan delivery, track time and prepare billing. |
+| [People](people/index.md) | Manage employees, departments and absence requests. |
+| [Collaboration](collaboration/index.md) | Discuss shared work or a particular project. |
+| [Marketing](marketing/index.md) | Check subscribers and preview mailings without sending email. |
+| [Inventory](inventory/index.md) | Check stock, reserve goods and trace movements. |
+| [Purchasing](purchasing/index.md) | Order from suppliers and check receipts and bills. |
+| [Manufacturing](manufacturing/index.md) | Plan components and follow a production batch. |
+| [Website and commerce](commerce/index.md) | Preview a service website and follow customer orders. |
+| [Reporting and automation](reporting/index.md) | Run saved reports and schedule refreshes. |
+| [Settings](base/user-preferences/index.md) | Choose your menu, manage [modules](base/modules/index.md) and open [Connectors](base/connectors/index.md). |
 
-## Move around the application
+Use the [ERP relationship map](relationship-map/index.md) to see how records
+connect across sections. For example, you can follow an order from Sales to Finance.
 
-1. Choose a module in the application's main left menu to open its submenu.
-2. Choose a page in that submenu to open it. Opening a submenu alone keeps your current page in place.
-3. On a phone, open the navigation menu first to see the same choices.
+## Follow a tutorial
 
-Choose **Documentation** at the bottom of the application menu to open this guide.
-Use a page’s **Help** action to open its feature guide directly. **Back to application**
-returns to the ERP. In the documentation, expand the left-menu groups; on a phone,
-open its navigation menu to see them.
+1. Choose **Tutorials** near **Documentation** at the bottom of the ERP menu.
+2. Choose a section. Start at the beginning or select a step to go straight there.
+3. Use **Next** to move on. Selecting something outside the highlighted area
+   pauses the tour. Choose **Continue** to return to the step, or press **Escape**
+   during the tour to end it.
 
-## Work with records
-
-Available actions depend on your access. Viewing a record does not necessarily
-allow editing it. Save changes before leaving a form; if you are asked whether
-to discard unsaved changes, cancel to keep editing or explicitly discard them.
-An archived record is retained for history and may be restorable where permitted.
-
-If another person changes a record while you are editing, reload the saved record
-and review the differences before trying again. If a save times out, check whether
-your change was saved before repeating it. Each feature guide explains its specific
-rules, important states and recovery actions.
+You can repeat any tour. Reloading the application ends the current walkthrough.
+For written instructions, choose **Documentation** or a page’s **Help** action.
 
 ## If something goes wrong
 
-If a module cannot connect, read the message and use **Retry** when available.
-If access is denied or an action is missing, ask your administrator to check your
-access. Use the module guides below **Modules** for help with particular records,
-relationships or settings.
+- **Missing section?** Open [Settings → User Preferences](base/user-preferences/index.md).
+  Show a hidden module and save your menu preferences. If it is inactive or
+  restricted, ask your administrator for access.
+- **Missing record?** Clear the search and filters. Check the company and
+  include archived records if the list offers that option.
+- **Unsaved work?** Choose **Cancel** when asked to leave a form. Save the
+  draft before opening another page. If a save times out, reopen the record
+  and check what was saved before you try again.
+- **Unable to connect?** Use **Retry** when available. If the problem persists,
+  tell your administrator which screen you opened and what the message said.

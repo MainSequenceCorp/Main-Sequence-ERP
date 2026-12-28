@@ -9,6 +9,9 @@ CRM extraction was implemented in step 2; see the
 
 ## Ownership and navigation
 
+See the [merchant and supplier decision](merchant-supplier-adr.md) for the
+distinction between a scoped assignment and merging duplicate organizations.
+
 The shared `src/app/App.tsx` owns one host connection, theme/locale, submenu
 expansion, navigation shell and startup gate. CRM, Business Directory, Catalog and
 Settings are the main left-navigation entries. Clicking one opens its submenu without

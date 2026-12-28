@@ -55,7 +55,8 @@ uses the API checkout's Python environment.
 
 ### Language integration
 
-The frontend pins Command Center SDK 0.5.19. `src/platform/localization/localization.ts` owns one i18next
+See [the tutorial decision](../architecture/erp-tutorials-adr.md) for SDK compatibility.
+`src/platform/localization/localization.ts` owns one i18next
 instance and the bundled SDK message catalogs in `src/platform/localization/locales/` for `en`, `es`, `de`,
 `fr`, and `it`. The stable `CrmLocalizationProvider` connects that instance to the
 SDK's public localization provider. The existing iframe client's validated

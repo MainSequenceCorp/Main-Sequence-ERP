@@ -1,0 +1,59 @@
+.books-stack,
+.books-grid {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--application-section-gap);
+}
+
+.books-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+}
+
+.books-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .75rem;
+}
+
+.books-actions > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.books-table {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+
+.books-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  color: var(--foreground);
+}
+
+.books-table :is(th, td) {
+  padding: .75rem;
+  text-align: start;
+  border-block-end: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.books-table :is(thead, tfoot) {
+  background: var(--muted);
+  font-weight: var(--font-weight-bold);
+}
+
+.books-table tbody th {
+  white-space: normal;
+  min-inline-size: 9rem;
+}
+
+.books-table tbody th p {
+  font-weight: var(--font-weight-regular);
+}

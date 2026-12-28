@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="411" viewBox="0 0 448 411" role="img" aria-labelledby="title details">
+  <title id="title">When a debit can settle a vendor bill</title>
+  <desc id="details">The bank debit and posted vendor bill can arrive in either order. Check the supplier, company, amount, currency and payment evidence. Only a verified allocation changes the balance.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#46627c"/></marker>
+  </defs>
+  <rect width="448" height="411" rx="18" fill="#f3f6fa"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#122d46" text-anchor="middle">
+    <text x="224" y="31" font-size="15" font-weight="700" letter-spacing="1.6">BANK RECONCILIATION</text>
+    <rect x="20" y="49" width="198" height="66" rx="10" fill="#dbe9f8"/>
+    <rect x="230" y="49" width="198" height="66" rx="10" fill="#dbe9f8"/>
+    <text x="119" y="77" font-size="18" font-weight="700">Booked debit</text>
+    <text x="119" y="99" font-size="16">Saved movement</text>
+    <text x="329" y="77" font-size="18" font-weight="700">Posted bill</text>
+    <text x="329" y="99" font-size="16">Open balance</text>
+    <rect x="20" y="155" width="408" height="96" rx="10" fill="#fff" stroke="#b8cbdd"/>
+    <text x="224" y="184" font-size="19" font-weight="700">Is there one eligible bill?</text>
+    <text x="224" y="210" font-size="16">Check company, supplier, amount and currency.</text>
+    <text x="224" y="231" font-size="16">Missing proof? Review the proposed match.</text>
+    <rect x="20" y="291" width="198" height="100" rx="10" fill="#e1e7ee" stroke="#b42318" stroke-width="2"/>
+    <rect x="230" y="291" width="198" height="100" rx="10" fill="#caefe6"/>
+    <text x="119" y="319" font-size="18" font-weight="700">Unclear</text>
+    <text x="119" y="346" font-size="16">Keep unmatched</text>
+    <text x="119" y="368" font-size="16">and check evidence</text>
+    <text x="329" y="319" font-size="18" font-weight="700">Match confirmed</text>
+    <text x="329" y="346" font-size="16">Allocate payment</text>
+    <text x="329" y="368" font-size="16">and verify balance</text>
+  </g>
+  <g stroke="#46627c" fill="none" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M119 115V135H224V153"/><path d="M329 115V135H224V153"/>
+    <path d="M224 251V271H119V289"/><path d="M224 251V271H329V289"/>
+  </g>
+</svg>

@@ -6,4 +6,5 @@ This map and the Docusaurus sidebar are generated from `documentation/finance/na
 - [Invoices and bills](invoices/index.md)
 - [Employee expenses](employee-expenses/index.md)
 - [Payments](payments/index.md)
-- [Banking connector](bank-reconciliation/index.md)
+- [Bank reconciliation](bank-reconciliation/index.md)
+- [Automatic posting](automatic-posting/index.md)

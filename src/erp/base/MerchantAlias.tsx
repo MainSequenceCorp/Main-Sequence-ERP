@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationCard, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { ResourceActionConfirmationDialog } from "@dev-mainsequence/command-center-sdk/views";
-import { FormField } from "../FormField";
+import { FormField, ReadOnlyField } from "../FormField";
 import { ReferencePicker } from "../ReferencePicker";
 import { normalizeDisplayName, recordDisplayName } from "../reference-display";
 import { ApiError, BUSINESS_ENTITY_KIND, ROOT, type BaseApi, type BaseRecord } from "./api";
@@ -73,7 +73,6 @@ export function AliasReview({ api, alias, disabled, onReload }: {
   const name = normalizeDisplayName(alias.descriptor);
   const company = normalizeDisplayName(alias.operating_company_display_name, alias.operating_company_uid);
   const account = normalizeDisplayName(alias.bank_account_display_name, alias.bank_account_uid);
-  const source = normalizeDisplayName(alias.source);
   const saved = normalizeDisplayName(alias.canonical_party_display_name, alias.canonical_party_uid ?? undefined);
   const chosen = supplier?.uid === selection ? recordDisplayName(supplier) : undefined;
   const revoke = action === "revoke";
@@ -95,8 +94,8 @@ export function AliasReview({ api, alias, disabled, onReload }: {
     return () => controller.abort();
   }, [api, selection]);
 
-  if (!name || !company || !account || !source) return null;
-  const scope = [company, account, source].join(" · ");
+  if (!name || !company || !account || !normalizeDisplayName(alias.source)) return null;
+  const scope = [company, account].join(" · ");
   function cancel() {
     setAction(undefined); setSupplier(undefined); select(""); setReference(""); setError("");
   }
@@ -130,25 +129,29 @@ export function AliasReview({ api, alias, disabled, onReload }: {
     }
   }
 
-  return <section aria-label="Bank merchant alias">
+  return <section aria-label="Bank merchant alias" className="erp-control-surface">
     <ApplicationPageStack>
-      <strong>Merchant alias · {name}</strong>
-      <span>{scope} · {alias.descriptor_source === "card_merchant" ? "Card merchant" : "Remittance text"}</span>
-      {alias.decision === "verified" && <span role="status">Confirmed supplier · {saved && alias.canonical_party_uid
-        ? <a href={"/directory/business-entities/" + encodeURIComponent(alias.canonical_party_uid)}>{saved}</a>
-        : "Name unavailable"}</span>}
+      <div className="base-alias-facts">
+        <ReadOnlyField label="Merchant alias" value={name} help="The exact merchant name on the bank record." />
+        {alias.decision === "verified" && <ReadOnlyField label="Confirmed supplier"
+          help="The supplier linked to this name on this account. Confirming the supplier does not approve any payment."
+          value={saved && alias.canonical_party_uid
+            ? <a href={"/directory/business-entities/" + encodeURIComponent(alias.canonical_party_uid)}>{saved}</a>
+            : "Name unavailable"} />}
+        <ReadOnlyField label="Operating company" value={company} help="Only this company can use this alias." />
+        <ReadOnlyField label="Bank account" value={account} help="Only charges on this account can use this alias." />
+      </div>
       {alias.decision === "conflict" && <p role="alert">Supplier evidence conflicts. Review the saved alias before reuse.</p>}
-      {alias.decision === "revoked" && <span role="status">Alias revoked</span>}
-      <span>Only exact matches for this merchant, company, account and bank source can reuse the alias.
-        Posting a bill and recording a payment are separate steps.</span>
+      {alias.decision === "revoked" && <ReadOnlyField label="Alias status" value="Revoked"
+        help="Finance no longer uses this name to identify the supplier for new charges." />}
       {alias.can_configure && !action && <div className="base-merge-actions">
-        {alias.decision !== "conflict" && <Button disabled={locked} onClick={() => setAction("assign")}>
+        {alias.decision !== "conflict" && <Button variant="secondary" disabled={locked} onClick={() => setAction("assign")}>
           {alias.decision === "verified" ? "Correct merchant alias" : "Confirm merchant alias"}
         </Button>}
-        {alias.can_revoke && <Button disabled={locked} onClick={() => setAction("revoke")}>Revoke alias</Button>}
+        {alias.can_revoke && <Button variant="secondary" className="erp-destructive" disabled={locked} onClick={() => setAction("revoke")}>Revoke alias</Button>}
       </div>}
       {error && <p role="alert">{error}</p>}
-      {blocked && <Button onClick={onReload}>Reload alias</Button>}
+      {blocked && <Button variant="secondary" onClick={onReload}>Reload alias</Button>}
       {action && !blocked && <form onSubmit={event => { event.preventDefault(); if (ready) setConfirm(true); }}>
         <ApplicationPageStack>
           {!revoke && <FormField required label="Legal supplier" disabled={locked}
@@ -163,8 +166,8 @@ export function AliasReview({ api, alias, disabled, onReload }: {
               onChange={event => setReference(event.target.value)} />
           </FormField>
           <div className="base-merge-actions">
-            <Button type="submit" disabled={!ready}>Review alias</Button>
-            <Button type="button" disabled={pending} onClick={cancel}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={!ready}>Review alias</Button>
+            <Button variant="secondary" type="button" disabled={pending} onClick={cancel}>Cancel</Button>
           </div>
         </ApplicationPageStack>
       </form>}

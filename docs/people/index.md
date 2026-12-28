@@ -9,7 +9,8 @@ slug: /people/
 # People
 
 Keep employment information and absence decisions together. People connects each
-employee to a person and operating company in Business Directory. Creating an
+employee to a [person in Business Directory](../base/people/index.md) and an
+[operating company in Settings](../base/operating-companies/index.md). Creating an
 employee does not create a login or grant access to the application.
 
 ## What you can do

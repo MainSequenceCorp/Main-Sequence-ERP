@@ -1,20 +1,29 @@
-import {useMemo} from "react";
+import {lazy, Suspense, useMemo} from "react";
 import {ApplicationPage} from "@dev-mainsequence/command-center-sdk/layout";
 import {ResourceListPage} from "@dev-mainsequence/command-center-sdk/views";
 import {FinanceApi} from "./api";
 import {Editor} from "./Editor";
 import {EmployeeExpenses} from "./EmployeeExpenses";
+import {AutomaticPostingSettings} from "./AutomaticPostingSettings";
+import {automaticPostingPath} from "./navigation";
 import {IntakeReviews} from "./IntakeReviews";
 import {documentContract, reviewPath} from "./intake";
 import {Button} from "@dev-mainsequence/command-center-sdk/controls";
+const AccountingWorkspace = lazy(() => import("./accounting/AccountingWorkspace")
+  .then(module => ({default: module.AccountingWorkspace})));
 export function FinanceWorkspace({api,capabilities,salesEnabled,path,navigate}:{api:FinanceApi;capabilities:string[];salesEnabled:boolean;path:string;navigate:(path:string)=>void}) {
  const [, , section, expenseUid] = path.split("/");
+ if(section==="accounting") return <Suspense fallback={<p role="status">Opening accounting…</p>}>
+   <AccountingWorkspace api={api.accounting} capabilities={capabilities} navigate={navigate} path={path} />
+ </Suspense>;
+ if(api.accounting && !capabilities.includes("finance.read")) return <ApplicationPage><p role="alert">You don’t have access to Finance.</p></ApplicationPage>;
  if (path === reviewPath) return <ApplicationPage className="erp-control-surface" maxWidth="content">
    <Button onClick={() => navigate("/finance/invoices")}>Back to invoices and bills</Button>
    {api.contracts.includes(documentContract)
      ? <IntakeReviews api={api} scope={{review:true}} canWrite={capabilities.includes("finance.write")} />
      : <p role="status">Invoice import review is unavailable.</p>}
  </ApplicationPage>;
+ if(path===automaticPostingPath) return <AutomaticPostingSettings api={api} canPost={capabilities.includes("finance.post")}/>;
  if(section==="employee-expenses") return <EmployeeExpenses api={api} uid={expenseUid} canWrite={capabilities.includes("finance.write")} navigate={navigate}/>;
  return <FinanceDocuments api={api} capabilities={capabilities} salesEnabled={salesEnabled} path={path} navigate={navigate}/>;
 }
@@ -23,7 +32,7 @@ function FinanceDocuments({api,capabilities,salesEnabled,path,navigate}:{api:Fin
  const canWrite=capabilities.includes("finance.write"),canPost=capabilities.includes("finance.post");
  const definition=useMemo(()=>api.definition({key:resource,label:resource==="invoices"?"Invoices and bills":"Payments"}),[api,resource]);
  const invoices = resource === "invoices";
- return <ApplicationPage maxWidth="wide" className={!uid && invoices ? "erp-control-surface" : undefined}>
+ return <ApplicationPage data-onboarding-anchor="finance-records" maxWidth="wide" className={!uid && invoices ? "finance-invoice-list erp-control-surface" : undefined}>
    {uid
      ? <Editor key={resource + ":" + uid} api={api} resource={resource} uid={uid} canWrite={canWrite} canPost={canPost} navigate={navigate} />
      : <ResourceListPage definition={definition} tablePresentation="auto" searchable refreshable pageSize={25}

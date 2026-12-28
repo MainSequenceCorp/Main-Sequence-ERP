@@ -1,6 +1,6 @@
 ---
 title: Subscribers
-description: Record a shared person’s mailing subscription and preserve evidence when subscribing or withdrawing.
+description: Check which address someone subscribed with and record a change of mind.
 audience: end-user
 pageType: feature
 slug: /marketing/subscribers/
@@ -8,25 +8,24 @@ slug: /marketing/subscribers/
 
 # Subscribers
 
-Subscribers connect shared people to an email address and the recorded basis for
-including that address in Marketing. This is separate from creating a CRM Contact.
+A subscription records which address a person chose for mailings and how
+they signed up. A CRM contact needs a separate subscription.
 
 ## Open this page
 
-Choose **Marketing → Subscribers**. Marketing read access lets you browse; write
-access lets you subscribe or record a withdrawal. Shared-person choices also require
-Business Directory access.
+Choose **Marketing → Subscribers**. You need Marketing write access to change
+a subscription and Business Directory access to choose a person.
 
 ## What you can do
 
-Search by person name or email, filter by subscription status and review the latest
-subscription evidence. A normalized email can appear only once, preventing duplicate
-subscriptions for the same address.
+Search by name or email address, filter by status and check the latest
+subscription details. Each email address can have one subscription.
 
 ## Common tasks
 
 1. Choose **New subscriber** and select **Person**. The first recorded email is suggested.
-2. Choose a recorded **Email** for that person and enter **Subscription evidence**.
+2. Check the **Email** they chose. Under **Subscription evidence**, record
+   how and when they signed up, for example their request at a trade fair.
 3. Choose **Save record**. The saved subscription appears as **subscribed**.
 
 To withdraw, open the subscriber and choose **Unsubscribe**. Enter **Decision evidence**
@@ -35,21 +34,21 @@ evidence and confirm. The address must still belong to an active shared person.
 
 ## Understand what you see
 
-The person and email are fixed after creation. Change shared contact details in
-Business Directory; a different email needs its own explicitly evidenced subscription.
-**Unsubscribed** prevents future local captures. Previously captured content and
-mailing outcomes remain as history.
+The person and email are fixed after you save. Update contact details in
+[Business Directory → People](../../base/people/index.md). For a different
+address, record a separate subscription.
 
-Adding someone to a draft audience does not guarantee a capture: the subscription,
-shared person and recorded address are checked again at capture time. A withdrawal
-that wins a concurrent update prevents a stale capture from committing.
+ERP checks the person, address and subscription again when it saves each
+mailing preview. If someone unsubscribes after you add them to a draft
+but before their preview is saved, ERP skips them. Previous previews stay
+in the mailing history.
 
 ## If something goes wrong
 
-If the email is unavailable, update the shared person's addresses first. If the
-address already has a subscription, find that subscriber rather than creating another.
-After a version conflict use **Reload saved record** and review the current state.
-After an uncertain creation use **Check saved record** before trying again.
+If an email is missing, check the person’s addresses. If it already has a
+subscription, search for it here. If someone else made a change, choose
+**Reload saved record** and review the status. If the connection dropped
+during a save, choose **Check saved record** before trying again.
 
 Save or discard a new subscription draft before leaving. Recording evidence does
 not itself establish legal permission for external delivery. No email is sent here.

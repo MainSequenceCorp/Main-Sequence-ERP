@@ -1,5 +1,18 @@
 # Marketing companion frontend — step 9
 
+## Website experiments · local development
+
+- [Reviewing website experiments in Marketing](campaigns-and-experiments-adr.md)
+  specifies how to link an external test, read its results and preserve the
+  evidence behind a decision.
+- [Website analytics and A/B testing through connectors](../architecture/website-analytics-connectors-adr.md)
+  defines provider boundaries and the measurement handoff.
+- [GA4 connector analysis](ga4-connector-analysis.md) describes the tagged
+  event example. [Dependency drafts](experiment-dependencies.md) identify
+  the missing API and connector support. Browser tests use synthetic reports.
+
+## Current release
+
 Independent Marketing transport/readiness and module-owned Mailings/Subscribers
 screens in the one ERP site. The API repository owns the source review, API ADR,
 five models and independent migration, capture/eligibility rules and optional CRM

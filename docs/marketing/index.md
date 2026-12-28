@@ -1,6 +1,6 @@
 ---
 title: Marketing
-description: Review mailing audiences, capture message previews locally and trace simulated engagement to existing CRM work.
+description: Check subscribers, prepare a mailing and test a follow-up without sending email.
 audience: end-user
 pageType: section
 slug: /marketing/
@@ -8,24 +8,22 @@ slug: /marketing/
 
 # Marketing
 
-Marketing handles mailing preparation and results. CRM manages Outreach Sequences.
-This release uses **local capture mode**: messages stay inside the application.
-No email is sent, and engagement events are explicitly simulated.
+Choose **Marketing** in the ERP menu to prepare and test a mailing.
+In **local capture mode**, ERP saves a preview for each recipient.
+No one receives an email.
 
 ## What you can do
 
-Maintain subscriptions tied to shared people, prepare plain-text mailings, review
-an explicit audience and capture the resulting messages in bounded batches. Review
-suppressed recipients and simulated engagement. A simulated reply can link to an
-existing CRM follow-up for the same person.
+For example, to test a newsletter, check the intended recipients’ subscriptions,
+prepare the text and review the saved previews. If a recipient is marked
+**Suppressed**, check whether they unsubscribed or changed their address.
 
-CRM owns Contacts, Tasks and Outreach Sequences. Marketing links to existing
-follow-up work for the same person.
+You can simulate a reply and link it to an existing CRM task for the same
+person. Preview results tell you how the test went. Only a simulation can
+produce an open, click or reply here.
 
 ## Choose a feature
 
-- [Mailings](mailings/index.md): prepare content, review the audience and inspect local results.
-- [Subscribers](subscribers/index.md): record subscription evidence and withdrawals for shared people.
-
-Choose **Marketing** in the main left menu to expand these destinations. **Documentation**
-opens the shared ERP guide; a page's **Help** opens its instructions.
+- [Subscribers](subscribers/index.md) shows who has subscribed or withdrawn.
+- [Mailings](mailings/index.md) lets you prepare the content, review the audience
+  and check previews.

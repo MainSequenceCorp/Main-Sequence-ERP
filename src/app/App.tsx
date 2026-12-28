@@ -38,7 +38,8 @@ import { bankReconciliationPath, buildFinanceApplication, financeDestinationId }
 import {SalesApi, ROOT as SALES_ROOT} from "../erp/sales/api";
 import {SalesWorkspace} from "../erp/sales/Workspace";
 import {buildSalesApplication} from "../erp/sales/navigation";
-import { documentationApplication, documentationDestination } from "./navigation";
+import { documentationApplication, documentationDestination, tutorialsApplication, tutorialsDestination } from "./navigation";
+import { TutorialLayer, TutorialsPage, useErpTours } from "./tutorials/Tutorials";
 import { CatalogApi, ROOT as CATALOG_ROOT, type ResourceInfo as CatalogResourceInfo } from "../erp/catalog/api";
 import { CatalogWorkspace } from "../erp/catalog/Workspace";
 import { buildCatalogApplication } from "../erp/catalog/navigation";
@@ -165,7 +166,8 @@ export default function App() {
   const connectorRoute = /^\/connectors(?:\/([a-z0-9-]+)(\/agent(?:\/providers)?)?)?\/?$/.exec(path);
   const inConnectors = connectorRoute !== null;
   const connectorAgentPath = connectorRoute?.[2] ? `/connectors/${connectorRoute[1]}/agent` : null;
-  const inErpSettings = inUserPreferences || inModuleSettings || inConnectors;
+  const inTutorials = path === tutorialsDestination.href;
+  const inErpSettings = inTutorials || inUserPreferences || inModuleSettings || inConnectors;
   const inDirectory = path === "/directory" || path.startsWith("/directory/");
   const inReporting = path === "/reporting" || path.startsWith("/reporting/");
   const [reporting,setReporting] = useState<{api:ReportingApi;capabilities:string[]}|null>(null);
@@ -177,6 +179,7 @@ export default function App() {
   const [purchasing,setPurchasing] = useState<{api:PurchasingApi;capabilities:string[];inventoryEnabled:boolean;financeEnabled:boolean}|null>(null);
   const inInventory = path === "/inventory" || path.startsWith("/inventory/");
   const [inventory,setInventory] = useState<{api:InventoryApi;capabilities:string[];salesEnabled:boolean;financeEnabled:boolean}|null>(null);
+  const [inventoryAccounting, setInventoryAccounting] = useState<InventoryApi>();
   const inMarketing = path === "/marketing" || path.startsWith("/marketing/");
   const [marketing,setMarketing] = useState<{api:MarketingApi;capabilities:string[];crmEnabled:boolean;captureAvailable:boolean}|null>(null);
   const inCollaboration = path === "/collaboration" || path.startsWith("/collaboration/");
@@ -506,11 +509,12 @@ export default function App() {
     if(!financeIncluded){setError("Finance has not been connected to this site.");return;}
     const controller=new AbortController();startupAbortRef.current=controller;blockedRef.current=false;
     setGate("readiness");
-    void new FinanceApi(erpTransport).request<{ capabilities: string[]; sales_enabled: boolean; contracts?: string[] }>({
+    void new FinanceApi(erpTransport).request<{ capabilities: string[]; sales_enabled: boolean; contracts?: string[]; accounting_session?: string }>({
       path: `${FINANCE_ROOT}/ready/`, signal: controller.signal,
     }).then(metadata => {
       if (controller.signal.aborted || blockedRef.current) return;
-      const api = new FinanceApi(erpTransport, Array.isArray(metadata.contracts) ? metadata.contracts : []);
+      const api = new FinanceApi(erpTransport, Array.isArray(metadata.contracts) ? metadata.contracts : [],
+        metadata.capabilities.includes("finance.read") ? metadata.accounting_session : undefined);
       setFinance({ api, capabilities: metadata.capabilities, salesEnabled: metadata.sales_enabled });
       setGate("ready");
       setApplicationReady(true);
@@ -571,6 +575,23 @@ export default function App() {
     void(async()=>{try{setGate("readiness");const metadata=await api.request<{capabilities:string[];sales_enabled:boolean;finance_enabled:boolean}>({path:`${INVENTORY_ROOT}/ready/`,signal:controller.signal});if(!controller.signal.aborted&&!blockedRef.current){setInventory({api,capabilities:metadata.capabilities,salesEnabled:metadata.sales_enabled,financeEnabled:metadata.finance_enabled});setGate("ready");setApplicationReady(true);}}catch(cause){if(!controller.signal.aborted&&!blockedRef.current)setError(cause instanceof Error?cause.message:"Inventory is unavailable.");}})();
     return()=>{controller.abort();if(startupAbortRef.current===controller)startupAbortRef.current=null;};
   },[context?.userUid,epoch,moduleGeneration,attempt,inInventory, erpReady, routeAccess, erpTransport]);
+  // An Inventory deep link can open before the user visits Finance.
+  const checkInventoryAccounting = inInventory && erpReady && routeAccess === "allowed" &&
+    inventory?.financeEnabled && financeIncluded && moduleAccess(erp, "finance") === "allowed";
+  useEffect(() => {
+    setInventoryAccounting(undefined);
+    if (!checkInventoryAccounting || !inventory) return;
+    const controller = new AbortController();
+    void new FinanceApi(erpTransport).request<{ capabilities: string[]; contracts?: string[]; accounting_session?: string }>({
+      path: `${FINANCE_ROOT}/ready/`, signal: controller.signal,
+    }).then(metadata => {
+      if (controller.signal.aborted || blockedRef.current || !metadata.capabilities.includes("finance.read")) return;
+      if (new FinanceApi(erpTransport, metadata.contracts, metadata.accounting_session).accounting) {
+        setInventoryAccounting(inventory.api);
+      }
+    }).catch(() => { /* An optional Finance outage must leave stock movements readable. */ });
+    return () => controller.abort();
+  }, [inventory, checkInventoryAccounting, erpTransport]);
   useEffect(() => {
     if (!erpReady || routeAccess !== "allowed") return;
     if (!inPurchasing || !localDevelopment && (!context || !iframeRef.current)) return;
@@ -638,19 +659,28 @@ export default function App() {
     setAttempt(value => value + 1);
     iframeRef.current?.announceReady();
   } } : undefined} />;
-  const shell = (applications: NavigationApplicationDefinition[], activeDestinationId: string, page: ReactNode) => applications.length === 1 ? <ApplicationNavigationPanelShell
-    application={{ ...applications[0], subApplications: [...applications[0].subApplications, { id: "erp.help", label: "Help", destinations: [documentationDestination] }] }} activeDestinationId={activeDestinationId} ariaLabel="ERP navigation"
+  const viewerUid = erp?.current_user?.uid ?? context?.userUid;
+  const helpLinks = viewerUid ? [tutorialsApplication, documentationApplication] : [documentationApplication];
+  const shell = (applications: NavigationApplicationDefinition[], activeDestinationId: string, page: ReactNode) => <>
+    {viewerUid && <TutorialLayer tours={tours} path={path} ready={gate === "ready" && !error} userUid={viewerUid} navigate={navigate} />}
+    {applications.length === 1 ? <ApplicationNavigationPanelShell
+    application={{ ...applications[0], subApplications: [...applications[0].subApplications, { id: "erp.help", label: "Help", destinations: helpLinks }] }} activeDestinationId={activeDestinationId} ariaLabel="ERP navigation"
     className="erp-navigation" menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} presentation="auto"
-    onNavigate={intent => { const href = intent.destinationId === documentationDestination.id ? documentationDestination.href : destinationHref(applications, intent.destinationId); if (href) navigate(href); }}
+    onNavigate={intent => { const href = helpLinks.find(item => item.id === intent.destinationId)?.href ?? destinationHref(applications, intent.destinationId); if (href) navigate(href); }}
   >{page}</ApplicationNavigationPanelShell> : <ApplicationNavigationShell
     activeApplicationId={applications.some(item => item.id === activeNavigationId) ? activeNavigationId : "administration"}
-    activeDestinationId={activeDestinationId} applications={applications} footerApplications={[documentationApplication]}
+    activeDestinationId={activeDestinationId} applications={applications} footerApplications={helpLinks}
     ariaLabel="ERP navigation" className="erp-navigation" label="ERP" collapsed={railCollapsed}
     menuOpen={menuOpen} onCollapsedChange={setRailCollapsed} onMenuOpenChange={setMenuOpen}
     onNavigate={intent => { const href = destinationHref(applications, intent.destinationId); if (href) navigate(href); }}
-    onOpenApplicationChange={id => { if (id === documentationApplication.id) navigate(documentationDestination.href); else setOpenApplicationId(id); }} openApplicationId={applications.some(item => item.id === openApplicationId) ? openApplicationId : "administration"}
+    onOpenApplicationChange={id => {
+      const help = helpLinks.find(item => item.id === id);
+      if (help?.href) { setMenuOpen(false); navigate(help.href); }
+      else setOpenApplicationId(id);
+    }} openApplicationId={applications.some(item => item.id === openApplicationId) ? openApplicationId : "administration"}
     overlayTrigger="floating" presentation="auto"
-  >{page}</ApplicationNavigationShell>;
+  >{page}</ApplicationNavigationShell>}
+  </>;
   const resolvedAssistant = erp?.current_user ? assistantConfiguration(erp) : null;
   const assistantConfig = resolvedAssistant?.mode === "local" && !localDevelopment ? null : resolvedAssistant;
   const crmApplication = buildCrmApplication(ready?.bootstrap.capabilities ?? []);
@@ -660,12 +690,14 @@ export default function App() {
     ...(solutionSellingEnabled ? buildSolutionSellingApplication().subApplications : []),
     ...(outreachSequencesEnabled ? buildOutreachSequencesApplication().subApplications : []),
   ] };
+  const accountingEnabled = !!finance?.api.accounting && finance.capabilities.includes("finance.read")
+    && moduleAccess(erp, "finance") === "allowed";
   const applications = [
     ...(visibleModule(erp, "crm") ? [application] : []),
     buildDirectoryApplication(),
     ...(catalogIncluded && visibleModule(erp, "catalog") ? [buildCatalogApplication()] : []),
     ...(salesIncluded && visibleModule(erp, "sales") ? [buildSalesApplication()] : []),
-    ...(financeIncluded && visibleModule(erp, "finance") ? [buildFinanceApplication()] : []),
+    ...(financeIncluded && visibleModule(erp, "finance") ? [buildFinanceApplication(accountingEnabled)] : []),
     ...(projectsIncluded && visibleModule(erp, "projects") ? [buildProjectsApplication()] : []),
     ...(peopleIncluded && visibleModule(erp, "people") ? [buildPeopleApplication()] : []),
     ...(collaborationIncluded && visibleModule(erp, "collaboration") ? [buildCollaborationApplication()] : []),
@@ -677,6 +709,7 @@ export default function App() {
     ...(reportingIncluded && visibleModule(erp, "reporting") ? [buildReportingApplication()] : []),
     buildAdministrationApplication(erp?.can_manage),
   ];
+  const tours = useErpTours(applications, JSON.stringify([epoch, erp?.organization_environment_uid, viewerUid]));
   const visibleDestinationIds = new Set(application.subApplications
     .flatMap(section => section.destinations.map(destination => destination.id)));
   const { activeDestinationId, routeParts, problem: routeProblem } = resolveApplicationRoute(path, visibleDestinationIds, solutionSellingEnabled, outreachSequencesEnabled);
@@ -685,7 +718,7 @@ export default function App() {
     directory?.resources.find(item => item.key === directoryKey && item.key !== "parties")?.key ?? partyDirectories.people.key;
   const catalogResource = catalog?.resources.find(item => item.key === path.split("/")[2])?.key ?? "items";
   const selectedDestination = inBankReconciliation ? "finance.bank-reconciliation" :
-    inReporting ? `reporting.${["runs","schedules"].includes(path.split("/")[2]) ? path.split("/")[2] : "definitions"}` : inCommerce ? `commerce.${["offers","grants","checkouts"].includes(path.split("/")[2]) ? path.split("/")[2] : "sites"}` : inManufacturing ? `manufacturing.${path.split("/")[2] === "orders" ? "orders" : "boms"}` : inPurchasing ? "purchasing.orders" : inInventory ? `inventory.${["balances","stock-items","locations"].includes(path.split("/")[2])?path.split("/")[2]:"movements"}` : inMarketing ? `marketing.${path.split("/")[2] === "subscribers" ? "subscribers" : "mailings"}` : inCollaboration ? `collaboration.${path.split("/")[2] === "projects" ? "projects" : "shared"}` : inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? financeDestinationId(path) : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
+    inReporting ? `reporting.${["runs","schedules"].includes(path.split("/")[2]) ? path.split("/")[2] : "definitions"}` : inCommerce ? `commerce.${["offers","grants","checkouts"].includes(path.split("/")[2]) ? path.split("/")[2] : "sites"}` : inManufacturing ? `manufacturing.${path.split("/")[2] === "orders" ? "orders" : "boms"}` : inPurchasing ? "purchasing.orders" : inInventory ? `inventory.${["balances","stock-items","locations"].includes(path.split("/")[2])?path.split("/")[2]:"movements"}` : inMarketing ? `marketing.${path.split("/")[2] === "subscribers" ? "subscribers" : "mailings"}` : inCollaboration ? `collaboration.${path.split("/")[2] === "projects" ? "projects" : "shared"}` : inPeople ? `people.${["departments","absences"].includes(path.split("/")[2]) ? path.split("/")[2] : "employees"}` : inProjects ? `projects.${path.split("/")[2] === "tasks" ? "tasks" : "projects"}` : inFinance ? financeDestinationId(path, accountingEnabled) : inSales ? "sales.orders" : inCatalog ? `catalog.${catalogResource}` : inDirectory ? `directory.${directoryResource}` : activeDestinationId;
   if (!erpReady || !applicationReady) return status;
   const renderPage = (destination: string, page: ReactNode) => {
     const renderShell = (content: ReactNode) => shell(applications, destination, content);
@@ -709,6 +742,9 @@ export default function App() {
     </Suspense>;
   };
 
+  if (inTutorials) return renderPage(tutorialsDestination.id, viewerUid ? <TutorialsPage tours={tours} /> :
+    <ApplicationStatusScreen variant="contained" state="error" title="Tutorials unavailable"
+      message="Open ERP with your account to start a tour." action={{ label: "Documentation", onSelect: () => navigate(documentationDestination.href) }} />);
   if (inAssistant) return renderPage(selectedDestination, <ApplicationStatusScreen
     variant="contained" state="error" title="ERP assistant unavailable"
     message="The assistant is unavailable for this session."
@@ -758,7 +794,7 @@ export default function App() {
   if (inCommerce && commerce) return renderPage(selectedDestination, <CommerceWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={commerce.api} capabilities={commerce.capabilities} financeEnabled={commerce.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
   if (inManufacturing && manufacturing) return renderPage(selectedDestination, <ManufacturingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={manufacturing.api} capabilities={manufacturing.capabilities} financeEnabled={manufacturing.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
   if (inPurchasing && purchasing) return renderPage(selectedDestination, <PurchasingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={purchasing.api} capabilities={purchasing.capabilities} inventoryEnabled={purchasing.inventoryEnabled && moduleAccess(erp, "inventory") === "allowed"} financeEnabled={purchasing.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
-  if (inInventory && inventory) return renderPage(selectedDestination, <InventoryWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={inventory.api} capabilities={inventory.capabilities} salesEnabled={inventory.salesEnabled && moduleAccess(erp, "sales") === "allowed"} financeEnabled={inventory.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
+  if (inInventory && inventory) return renderPage(selectedDestination, <InventoryWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={inventory.api} capabilities={inventory.capabilities} salesEnabled={inventory.salesEnabled && moduleAccess(erp, "sales") === "allowed"} accountingEnabled={!!checkInventoryAccounting && inventoryAccounting === inventory.api} financeEnabled={inventory.financeEnabled && moduleAccess(erp, "finance") === "allowed"} path={path} navigate={navigate} />);
   if (inMarketing && marketing) return renderPage(selectedDestination, <MarketingWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={marketing.api} capabilities={marketing.capabilities} crmEnabled={marketing.crmEnabled && moduleAccess(erp, "crm") === "allowed"} captureAvailable={marketing.captureAvailable} path={path} navigate={navigate} />);
   if (inCollaboration && collaboration) return renderPage(selectedDestination, <CollaborationWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={collaboration.api} capabilities={collaboration.capabilities} projectsEnabled={collaboration.projectsEnabled && moduleAccess(erp, "projects") === "allowed"} path={path} navigate={navigate} />);
   if (inPeople && people) return renderPage(selectedDestination, <PeopleWorkspace key={`${epoch}:${context?.userUid ?? "local"}`} api={people.api} capabilities={people.capabilities} projectsEnabled={people.projectsEnabled && moduleAccess(erp, "projects") === "allowed"} actorUid={people.actorUid} path={path} navigate={navigate} />);

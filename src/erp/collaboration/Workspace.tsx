@@ -12,7 +12,7 @@ export function CollaborationWorkspace({api,capabilities,projectsEnabled,path,na
  const query=scope==='projects'&&projectUid?`?project=${encodeURIComponent(projectUid)}`:'';
  const label=scope==='shared'?'Shared discussions':'Project discussions';
  const definition=useMemo(()=>api.definition({key:'discussions',label},scope==='projects'?projectUid:undefined),[api,scope,projectUid,label]);
- return <ApplicationPage maxWidth="wide">{uid?<Editor key={`${scope}:${uid}`} api={api} uid={uid} scope={scope} projectUid={projectUid} canWrite={capabilities.includes('collaboration.write')} navigate={navigate}/>:<ApplicationPageStack>
+ return <ApplicationPage data-onboarding-anchor="discussion-records" maxWidth="wide">{uid?<Editor key={`${scope}:${uid}`} api={api} uid={uid} scope={scope} projectUid={projectUid} canWrite={capabilities.includes('collaboration.write')} navigate={navigate}/>:<ApplicationPageStack>
  {scope==='projects'&&<ApplicationCard header={<h1>Project discussions</h1>}><ApplicationPageStack>
   {projectsEnabled?<FormField label="Project" help="Choose the project whose discussions you want to browse or add to.">
    <Reference api={api} resource="projects" label="Project" value={projectUid} onChange={value=>navigate(`/collaboration/projects?project=${encodeURIComponent(value)}`)}/>

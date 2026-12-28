@@ -13,16 +13,22 @@
       "applicationRoute": "/user-preferences"
     },
     {
+      "id": "connectors",
+      "label": "Connectors",
+      "kind": "feature",
+      "applicationRoute": "/connectors",
+      "pages": [
+        {
+          "id": "banking",
+          "label": "Connect a bank account"
+        }
+      ]
+    },
+    {
       "id": "modules",
       "label": "Modules",
       "kind": "feature",
       "applicationRoute": "/module-settings"
-    },
-    {
-      "id": "connectors",
-      "label": "Connectors",
-      "kind": "feature",
-      "applicationRoute": "/connectors"
     },
     {
       "id": "countries",

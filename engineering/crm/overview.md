@@ -17,7 +17,8 @@ ports are `38641` for the ERP API, `38642` for Tau, `38643` for the user guide a
 `/tau/` to Tau, and `/docs/` to the guide server.
 The launcher reuses the configured MetaTables local runtime or starts it on
 `127.0.0.1:38645`. It requires ready SQLite and the configured DataSource UID
-before starting the ERP API.
+before applying provisioned ERP and connector migrations. Startup then uses
+that same database for ERP and both connectors.
 
 The launcher reads `config/erp/local-checkouts.json` for the sibling connector
 checkouts and their local deployment identities. It starts both the API and
@@ -52,6 +53,62 @@ Clicking the action again shows logs from the running stack. The local settings
 file supplies launch overrides. **Stop local ERP** stops the service. Ctrl+C
 closes the log view. Other Codex launches run in the foreground and stop with
 Ctrl+C. VS Code uses the debugger's Stop control.
+
+### Check Banking at startup
+
+The full operator launcher prints the resolved ERP API checkout, Git revision
+and clean or dirty state before starting services. Missing Git metadata is
+reported as unverified. The default is the workbench's ERP API sibling.
+To select a different local checkout, set `ERP_LOCAL_API_CHECKOUT` to an
+absolute path or a path relative to the frontend root in
+`.local/erp/dev-stack.env`. The API, migrations, Tau and Vite sign-in renewal
+use that same selection. A terminal environment override takes precedence.
+Stop an existing service first. Reopening its log does not restart the API.
+
+After registration the launcher reads the serving API's ERP bootstrap,
+connector catalog and, when needed, Finance readiness and `/openapi.json`.
+It checks POST operations under
+`/api/finance/v1/bank-movements/{movement_uid}/reconciliation/`.
+
+| Enabled workflow | Required suffixes |
+| --- | --- |
+| Banking with accessible Finance | `vendor-directory/`, `vendor-assignment/`, `vendor-candidates/`, `vendor-settlement/` |
+| Saved debits with Banking off and `finance.post` | `vendor-candidates/`, `vendor-settlement/` |
+
+Excluded, unprovisioned, inactive or inaccessible Finance skips discovery.
+Hiding Finance in the menu still allows direct access. Banking off without
+posting access skips the route check. Discovery uses only GET requests.
+
+Starting Vite directly with `npm run dev` runs the same diagnostic for an
+`http://127.0.0.1:<port>` proxy target. It uses `ERP_LOCAL_API_ORIGIN`, then
+`CRM_LOCAL_API_ORIGIN`, defaulting to `http://127.0.0.1:38641`. It does not
+start an API or probe remote targets. The full launcher supplies its selected
+API origin and checks once before starting Vite.
+
+Missing methods are listed individually. An unreadable contract reports
+**unverified**. Both cases leave the frontend available and suppress the
+full stack ready message. Compare the logged checkout and port with the
+intended API build, select a compatible revision in the operator launch
+settings and restart. Recheck after switching Banking on or changing access.
+
+For frontend-only work, use Node 24 and the following commands. The first
+runs isolated HTTP tests. The second runs the same check against an already
+running local ERP API using the configured port, defaulting to `38641`.
+An optional numeric port selects a different loopback API.
+
+```sh
+node --test tests/application/erp-banking-readiness.test.ts
+node scripts/erp/crm/check-banking.mjs
+```
+
+The check exits with 0 for compatible or skipped, 1 for missing or unverified
+and 2 for invalid usage. It never starts other projects, signs in, registers
+connectors or runs migrations. Agents use this check or the fixtures and
+stay in the frontend repository. The full launcher below is for operators.
+See the [compatibility record](../architecture/connector-compatibility.md)
+for the limits of route discovery and release evidence.
+
+### Operator setup and sign-in
 
 Open `http://127.0.0.1:38644/contacts` directly for local development. This
 top-level Vite page calls `/api/crm/v1/` through the same-origin proxy. It does

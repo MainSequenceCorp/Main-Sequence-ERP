@@ -1,6 +1,6 @@
 ---
 title: Reporting and automation
-description: Review saved business snapshots and schedule local refreshes.
+description: Compare sales orders with invoices, check work in progress and refresh saved reports.
 audience: end-user
 pageType: section
 slug: /reporting/
@@ -8,27 +8,26 @@ slug: /reporting/
 
 # Reporting and automation
 
-Use saved reports to review commercial figures and operational status across modules.
-Reports and schedules are private to their creator and require access to each source.
+Choose **Reporting and automation** in the ERP menu. Only you can see your
+saved reports and schedules. You need access to each module a report uses.
 
 ## What you can do
 
-Capture confirmed Sales orders and posted customer invoices, or count Projects, stock
-movements, Purchasing orders and Manufacturing production by status. Inspect source
-records, export CSV and check whether captured records have since changed. Schedule
-refreshes while the local worker is running.
+Choose **Commercial reconciliation** to compare confirmed sales orders
+with posted customer invoices. For example, if you see an order for €500
+and its invoice for €500, the two rows describe the same sale. Keep
+the totals separate. ERP groups amounts by company and currency.
 
-Each source is read separately. Results describe a **capture window**, not a simultaneous
-accounting snapshot. Money stays grouped by company and currency. Up to 200 matching
-records per source can be captured; larger results fail visibly. This release does not
-provide custom formulas, currency conversion, statutory reports, PDFs, shared reports,
-record-change rules, messages or hosted scheduling.
+Choose **Operations status** to count projects, stock movements, purchase
+orders and production orders by status.
+
+Each run reads one source at a time. The **capture window** shows when
+ERP collected the records. If a source has over 200 matches, narrow your
+search and run the report again.
 
 ## Choose a feature
 
-- [Saved reports](definitions/index.md): choose a report kind and search.
-- [Report runs](runs/index.md): capture, recover, inspect and export results.
-- [Schedules](schedules/index.md): control periodic local refreshes.
-
-Choose **Reporting and automation** in the main ERP menu. Each page has **Help**;
-**Documentation** opens this shared guide.
+- [Saved reports](definitions/index.md) lets you choose which records to include.
+- [Report runs](runs/index.md) shows results, changes since the run and a CSV download.
+- [Schedules](schedules/index.md) lets you request regular refreshes when your
+  local reporting service is available.

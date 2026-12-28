@@ -68,7 +68,8 @@ try {
       ['Manufacturing','/docs/manufacturing/','Manufacturing'],
       ['Purchasing','/docs/purchasing/','Purchasing'],
     ]) {
-      await menu.getByRole('link',{name:label,exact:true}).click();
+      // People is both a Directory guide and a module. Check the intended destination.
+      await menu.getByRole('link',{name:label,exact:true}).and(page.locator('a[href="'+path+'"]')).click();
       await page.waitForURL(`**${path}`);
       await page.getByRole('heading',{name:heading,level:1,exact:true}).waitFor();
       if(mobile)await openMobileMenu(page);
@@ -92,22 +93,40 @@ try {
     await rail.getByRole('link',{name:'Settings',exact:true}).click();
     assert.equal(new URL(page.url()).pathname,'/catalog/items');
     await page.getByRole('link',{name:'Currencies',exact:true}).waitFor();
+    assert.equal(await rail.getByRole('link',{name:'Tutorials',exact:true}).getAttribute('href'),'/tutorials');
     const documentation=rail.getByRole('link',{name:'Documentation',exact:true});
     assert.equal(await documentation.getAttribute('href'),'/docs/');
     await documentation.focus();await page.keyboard.press('Enter');
     await page.waitForURL('**/docs/');
     await page.getByRole('heading',{name:'Help',level:1,exact:true}).waitFor();
+    const tutorial=page.getByRole('link',{name:'Open Tutorials',exact:true});
+    assert.equal(await tutorial.getAttribute('href'),'/tutorials');
+    await tutorial.click();
+    await page.getByRole('heading',{name:'Tutorials',level:1,exact:true}).waitFor();
+    await page.locator('main').getByRole('link',{name:'Documentation',exact:true}).click();
+    await page.getByRole('heading',{name:'Help',level:1,exact:true}).waitFor();
+    const back=page.getByRole('link',{name:'Back to application',exact:true});
+    await page.locator('html[data-has-hydrated="true"]').waitFor();
+    if(mobile) {
+      await openMobileMenu(page);
+      await page.locator('.navbar-sidebar__back').click();
+    }
+    await back.click();
+    await page.waitForURL(appOrigin+'/');
+    await page.locator('[data-cc-navigation-depth]').waitFor();
     await page.close();
   }
   // Navigation never saves a record, and guards unsaved drafts before leaving.
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   await page.goto(`${appOrigin}/catalog/items/new`);
   await page.getByRole('textbox',{name:'Name',exact:true}).fill('Unsaved documentation check');
-  await page.getByRole('link',{name:'Documentation',exact:true}).click();
-  await page.getByRole('button',{name:'Discard and leave',exact:true}).waitFor();
-  assert.equal(new URL(page.url()).pathname,'/catalog/items/new');
-  await page.getByRole('button',{name:'Cancel',exact:true}).click();
-  assert.equal(await page.getByRole('textbox',{name:'Name',exact:true}).inputValue(),'Unsaved documentation check');
+  for(const label of ['Documentation','Tutorials']) {
+    await page.getByRole('link',{name:label,exact:true}).click();
+    await page.getByRole('button',{name:'Discard and leave',exact:true}).waitFor();
+    assert.equal(new URL(page.url()).pathname,'/catalog/items/new');
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal(await page.getByRole('textbox',{name:'Name',exact:true}).inputValue(),'Unsaved documentation check');
+  }
   const opened=page.context().waitForEvent('page');
   await page.getByRole('link',{name:'Documentation',exact:true}).click({modifiers:['Control']});
   const popup=await opened;

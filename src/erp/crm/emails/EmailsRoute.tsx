@@ -33,7 +33,7 @@ export default function EmailsRoute(props: Props) {
   const canCreate = bootstrap.capabilities.includes("crm.create");
   if (parts[1] === "new") return canCreate ? <ManualEmailPage {...props} /> : <ApplicationPage><p role="alert">You do not have permission to record emails.</p></ApplicationPage>;
   if (parts[1]) return <EmailDetail {...props} uid={parts[1]} />;
-  return <ApplicationPage maxWidth="full"><ApplicationPageStack><EmailCollection api={api} navigate={navigate} actions={[
+  return <ApplicationPage data-onboarding-anchor="crm-emails" maxWidth="full"><ApplicationPageStack><EmailCollection api={api} navigate={navigate} actions={[
     ...(canCreate ? [{ id: "manual", label: "Record email", onSelect: () => navigate("/emails/new") }] : []),
   ]} /></ApplicationPageStack></ApplicationPage>;
 }

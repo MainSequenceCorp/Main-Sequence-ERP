@@ -12,14 +12,24 @@ const sidebars = {
       "label": "User Preferences"
     },
     {
-      "type": "doc",
-      "id": "modules/index",
-      "label": "Modules"
+      "type": "category",
+      "label": "Connectors",
+      "link": {
+        "type": "doc",
+        "id": "connectors/index"
+      },
+      "items": [
+        {
+          "type": "doc",
+          "id": "connectors/banking",
+          "label": "Connect a bank account"
+        }
+      ]
     },
     {
       "type": "doc",
-      "id": "connectors/index",
-      "label": "Connectors"
+      "id": "modules/index",
+      "label": "Modules"
     },
     {
       "type": "doc",

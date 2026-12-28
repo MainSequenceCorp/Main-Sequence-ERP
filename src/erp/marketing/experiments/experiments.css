@@ -1,0 +1,26 @@
+.marketing-experiments {
+  container: experiments / inline-size;
+  overflow-wrap: anywhere;
+  line-height: var(--line-height-copy);
+}
+
+.marketing-experiments :is(h1, h2, h3, p) { margin: 0; }
+.marketing-experiments small { display: block; font-size: var(--font-size-body); }
+.marketing-experiments summary { cursor: pointer; font-weight: var(--font-weight-bold); }
+.marketing-experiments details[open] > summary { margin-block-end: 1rem; }
+.marketing-experiments button:not([aria-haspopup]) { white-space: normal; max-inline-size: 100%; }
+.experiment-actions, .experiment-list-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.experiment-list-row { justify-content: space-between; padding-block: .75rem; }
+.experiment-list-row + .experiment-list-row { border-top: 1px solid var(--border); }
+.experiment-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .5rem 1rem; }
+.experiment-report { display: grid; gap: 1.25rem; min-inline-size: 0; }
+.experiment-note { padding: .65rem 1rem; border-inline-start: .2rem solid var(--primary); background: var(--muted); }
+.experiment-metric table { width: 100%; margin-top: .5rem; border-collapse: collapse; table-layout: fixed; }
+.experiment-metric :is(th,td) { text-align: start; padding: .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.experiment-metric thead { background: var(--muted); }
+.experiment-metric tr > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.experiment-metric tbody th { font-weight: var(--font-weight-regular); }
+@container experiments (width < 32rem) {
+  .experiment-metric :is(th,td) { padding-inline: .2rem; }
+  .experiment-actions > button { flex: 1 1 auto; }
+}

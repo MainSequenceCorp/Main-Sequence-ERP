@@ -24,10 +24,47 @@ Keep the name, contact details and optional tax identifier for a company, charit
 
 Where available, select **Add to CRM** on a saved business entity to create a CRM company. If it already has a CRM company, select **Open CRM profile**.
 
+### Check a merchant against an invoice
+
+**Unassigned merchant** can represent several unrelated payments without
+reliable merchant details. Review each movement in Finance. A shared
+placeholder cannot be assigned to a single legal supplier.
+
+The name on a bank statement may be a short brand shared by several
+suppliers. Search **Business entities** for the merchant name and for the
+full legal name on the invoice. Compare the issuing company, tax identifier
+and address with the original document. Check the supplier's details
+separately from the buyer's.
+
+![Compare the bank merchant with the invoice issuer. Merge only confirmed duplicate organizations. Otherwise keep them separate and check the transaction assignment.](merchant-or-supplier.svg)
+
+If the payment points to the wrong supplier, review the saved debit in
+[Bank reconciliation](../../finance/bank-reconciliation/index.md).
+Changing which supplier a transaction belongs to affects that payment.
+Merging organizations affects every reference to the duplicate. Leave
+the records separate whenever the legal identity is uncertain.
+
+### Correct a supplier assignment
+
+1. Open the business that appears as the merchant. In **Supplier assignments**,
+   check the operating company, source and bank account. A provisional name
+   or a bill with the same amount is a lead to investigate.
+2. If you have permission and independent evidence, choose **Correct assignment**.
+   Search for the **Legal supplier** and enter an **Evidence reference** that
+   explains your choice. Keep personal details and account numbers out of it.
+3. Choose **Review assignment**. Confirm the company, account and legal
+   supplier before choosing **Save assignment**. Reload if another person
+   changed the assignment while you were reviewing it.
+
+The change applies to matching for that source. Both businesses and their
+original documents stay in place. To withdraw a saved assignment, choose
+**Revoke assignment**, give supporting evidence and review the change.
+If you cannot see a correction action, check your access with an administrator.
+
 ### Confirm a bank merchant alias
 
-Under **Bank merchant aliases**, compare the exact merchant, operating
-company, masked account and bank source with your evidence. Choose **Confirm
+Under **Bank merchant aliases**, check the merchant name, operating
+company and last digits of the bank account against your records. Choose **Confirm
 merchant alias**, select the **Legal supplier**, and enter an **Evidence
 reference**. Review the scope with **Review alias**, then choose **Save alias**.
 Check the confirmed supplier after the page refreshes.

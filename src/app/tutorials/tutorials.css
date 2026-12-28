@@ -1,0 +1,66 @@
+.erp-tutorials-heading {
+  margin: 0 0 0.75rem;
+  font-size: var(--font-size-body-lg);
+  color: var(--muted-foreground);
+}
+
+/* Leave the last card's controls above the floating navigation button. */
+@media (max-width: 767px) {
+  .erp-tutorials {
+    padding-block-end: calc(4rem + var(--application-safe-area-bottom, 0px));
+  }
+}
+
+.erp-tour h3 {
+  margin: 0;
+  font-size: var(--font-size-body-lg);
+}
+
+.erp-tour p {
+  margin: 0.5rem 0 1rem;
+  color: var(--muted-foreground);
+  line-height: var(--line-height-copy);
+}
+
+.erp-tour > [data-cc-application-card-content] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.erp-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: auto;
+}
+
+.erp-tutorials a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.erp-tour-actions a {
+  margin-inline-start: auto;
+}
+
+.erp-tour-outline {
+  margin-top: 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+
+.erp-tour-summary {
+  position: fixed;
+  inset-inline-end: 1rem;
+  bottom: 1rem;
+  max-width: calc(100vw - 2rem);
+  z-index: 190;
+  box-shadow: var(--shadow-panel);
+}
+
+.erp-tour-summary .erp-tour-actions {
+  margin-top: 0.5rem;
+}

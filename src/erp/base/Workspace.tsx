@@ -28,7 +28,7 @@ export function DirectoryWorkspace({ api, resources, path, navigate, crmApi }: {
   const listPath = info.key === "parties" ? (directory ?? partyDirectories.people).path : `/directory/${info.key}`;
   if (redirect) return null;
 
-  return <ApplicationPage maxWidth="wide" className="base-page">
+  return <ApplicationPage data-onboarding-anchor="directory-records" maxWidth="wide" className="base-page">
     {uid ? <Editor key={`${viewKey}/${uid}`} api={api} crmApi={crmApi} navigate={navigate} info={info} directory={directory} uid={uid} back={() => navigate(listPath)} /> :
       <ResourceListPage key={viewKey} definition={definition} tablePresentation="auto" searchable refreshable pageSize={25}
         emptyContent={directory ? `No ${directory.label.toLowerCase()} yet.` : undefined}

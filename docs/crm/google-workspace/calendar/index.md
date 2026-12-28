@@ -1,6 +1,6 @@
 ---
 title: Calendar events
-description: Review Google Calendar events and create or update CRM Interactions with their participants.
+description: Record a Google Calendar meeting in CRM or link it to an existing interaction.
 audience: end-user
 pageType: feature
 slug: /google-workspace/calendar/
@@ -10,22 +10,30 @@ slug: /google-workspace/calendar/
 
 ## Open this page
 
-Open **Settings → Connectors → Google Workspace → Configure** and grant access to the source.
+Open **Settings → Connectors → Google Workspace → Configure** and choose **Calendar**.
 
 ## What you can do
 
-Select a Calendar event and review it in the connector.
+Find a meeting and keep a record of it in [CRM → Interactions](../../interactions/index.md).
 
 ## Common tasks
 
-1. Select **Review available records**, then **Review selected record**.
-2. Review the meeting subject and optionally select a participant.
-3. Choose **Create interaction** or link the selection to an existing record.
+1. Choose the calendar. Enter part of the title in **Search events**.
+2. Check the date, then choose **Review** beside the event.
+3. If the meeting is already in CRM, choose **Link existing Interaction**
+   under **CRM action**, find the interaction and select **Link selected record**.
+4. For a new interaction, check **Meeting subject**, the time and the
+   participant. Select **Create interaction**.
 
 ## Understand what you see
 
-If the source already has a CRM association, the connector reports the existing result. Pending decisions are available in the connector when you reopen it with the same account.
+Linking keeps the existing interaction’s details. You can reopen an unfinished
+review under **Pending CRM reviews** with the same Google account.
 
 ## If something goes wrong
 
-If the source or grant has changed, reconnect if needed and select the current record again.
+- **Missing event?** Search covers the events already on the page. Select
+  **More events** to include another page. If you only see your primary
+  calendar, check [Google access](../set-up-google-access.md).
+- **Create interaction is unavailable?** Check the subject. If the organizer
+  is missing, choose a CRM contact who attended under **Participant**.

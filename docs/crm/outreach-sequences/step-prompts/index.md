@@ -14,7 +14,7 @@ Select **Outreach Sequences → Step prompts**. You need permission to create re
 
 ## What you can do
 
-A step prompt is an Agent Prompt plus a contract: the **inputs** it expects (name, type, required) and the **result fields** a completed task must report. One prompt can serve several steps. Two prompts used as A/B variants of the same step must declare the same contract.
+Use a step prompt to tell the person or assistant what to do. Specify which **inputs** they need and which **result fields** to fill in when the task is complete. If you compare two versions of a step, use the same inputs and result fields for both.
 
 ## Common tasks
 
@@ -22,7 +22,7 @@ Select **New step prompt** and either write a new Markdown prompt or **specializ
 
 ## Understand what you see
 
-Editing the Markdown or the contract advances the shared prompt version, blocks open sequence tasks that were assigned this prompt until they are reconciled, and marks their A/B assignments as changed exposure. Archiving the prompt from the Prompts section has the same effect on open work; a participant's stored assignment is never switched to another variant.
+Changing the instructions or fields creates a new version. Review open tasks that used the earlier version before continuing. Their A/B results will show that the instructions changed. Archiving the prompt from the Prompts section has the same effect on open work; a participant's stored assignment is never switched to another variant.
 
 ## If something goes wrong
 

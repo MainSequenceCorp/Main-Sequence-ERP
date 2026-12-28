@@ -24,6 +24,13 @@ try {
     const fixtureSourceUid = "00000000-0000-4000-8000-000000000108";
     const fixtureBankAccountUid = "00000000-0000-4000-8000-000000000109";
     const fixtureBankLabel = "Bank account •••• 0042";
+    const movementUid = "00000000-0000-4000-8000-000000000110";
+    const vendorUid = "00000000-0000-4000-8000-000000000111";
+    const billUid = "00000000-0000-4000-8000-000000000112";
+    const paymentUid = "00000000-0000-4000-8000-000000000113";
+    const suggestedVendorUid = "00000000-0000-4000-8000-000000000114";
+    const vendorPath = `/api/finance/v1/bank-movements/${movementUid}/reconciliation/`;
+    const useExisting = viewport.pointer === "coarse";
     let canManage = true;
     let enabled = false;
     let financeActive = false;
@@ -35,6 +42,11 @@ try {
     let version = 1;
     let bankingInstalled = false;
     let reconciliationAllowed = false;
+    let financeCanPost = false;
+    let showMovement = false;
+    let workflowReads = 0;
+    let settlementRequest;
+    let settlementResult;
     let linkWrites = 0;
     let intakeReads = 0;
     let bankingRequests = 0;
@@ -78,6 +90,7 @@ try {
       return route.abort();
     });
     await page.route("**/api/erp/v1/integrations/**", route => {
+      workflowReads++;
       if (route.request().method() !== "GET") policyWrites++;
       return route.fulfill({ json: { policy_version: 1, can_manage: canManage, integrations: bankingInstalled ? [{
         key: bankBinding, module_key: "finance", provisioned: true, active: true,
@@ -98,10 +111,45 @@ try {
       return route.fulfill({ json: { items } });
     });
     await page.route("**/api/finance/v1/ready/", route =>
-      route.fulfill({ json: { capabilities: ["finance.read", "finance.configure"], sales_enabled: false } }));
+      route.fulfill({ json: { capabilities: ["finance.read", "finance.configure", ...(financeCanPost ? ["finance.post"] : [])], sales_enabled: false } }));
     await page.route("**/api/finance/v1/bank-accounts/", route =>
       route.fulfill({ json: { items: [{ uid: fixtureBankAccountUid, masked_label: "Linked bank account" }] } }));
-    await page.route("**/api/finance/v1/bank-movements/?*", route => route.fulfill({ json: { items: [] } }));
+    await page.route(url => url.pathname === "/api/finance/v1/bank-movements/", route => route.fulfill({ json: { items: showMovement ? [{
+      uid: movementUid, bank_account_uid: fixtureBankAccountUid,
+      state: settlementResult ? "reconciled" : "needs_review", version: settlementResult ? 5 : 4,
+      payment_uid: settlementResult ? paymentUid : null, party_uid: settlementResult ? vendorUid : useExisting ? suggestedVendorUid : null,
+      booking_date: "2026-11-05",
+      signed_amount: "-24.00", currency_code: "EUR", evidence: { booking_status: "booked", counterparty_name: "OPENAI *CHATGPT" },
+    }] : [] } }));
+    await page.route("**/api/finance/v1/bank-movements/*/settlement-decision/", route => route.fulfill({ status: 404, json: {} }));
+    await page.route("**/api/finance/v1/references/parties/?*", route => route.fulfill({ json: {
+      items: [{ uid: vendorUid, display_name: "OpenAI" }, { uid: suggestedVendorUid, display_name: "Cloud services" }],
+      pageInfo: { hasNextPage: false },
+    } }));
+    await page.route(`**${vendorPath}vendor-candidates/`, route => {
+      const request = route.request().postDataJSON();
+      if (useExisting && request.party_uid === suggestedVendorUid) return route.fulfill({ json: {
+        movement_uid: movementUid, movement_version: 4, payment_uid: null,
+        candidate_parties: [{ party_uid: suggestedVendorUid, label: "Cloud services" }], candidate_bills: [], candidate_payments: [], next_cursor: null,
+      } });
+      assert.deepEqual(request, { expected_movement_version: 4, party_uid: vendorUid });
+      return route.fulfill({ json: {
+        movement_uid: movementUid, movement_version: 4, payment_uid: null,
+        candidate_parties: [{ party_uid: vendorUid, label: "OpenAI" }],
+        candidate_bills: [{ invoice_uid: billUid, version: 3, reference: "FIN-123", supplier_reference: "OA-123", remaining: "24.00", currency_code: "EUR" }],
+        candidate_payments: useExisting ? [{ payment_uid: paymentUid, version: 6, reference: "PMT-024", total: "24.00",
+          remaining: "0.00", currency_code: "EUR", document_date: "2026-11-05", applied_allocations: [{}] }] : [], next_cursor: null,
+      } });
+    });
+    await page.route(`**${vendorPath}vendor-settlement/`, route => {
+      settlementRequest = route.request().postDataJSON();
+      settlementResult = { movement_uid: movementUid, movement_version: 5, payment_uid: paymentUid, unallocated_amount: "0.00" };
+      return useExisting ? route.fulfill({ json: settlementResult }) : route.fulfill({ status: 503, json: {} });
+    });
+    await page.route("**/api/finance/v1/intake/operations/*/", route => {
+      assert.ok(new URL(route.request().url()).pathname.endsWith(`/${settlementRequest.request_uid}/`));
+      return route.fulfill({ json: settlementResult });
+    });
     await page.route("**/api/finance/v1/bank-accounts/source-mappings/", route => {
       linkWrites++;
       return route.abort();
@@ -210,13 +258,54 @@ try {
     await assertCommandCenterPageLayout(page, { viewports: [viewport] });
 
     reconciliationAllowed = false;
+    showMovement = true;
+    const previousWorkflowReads = workflowReads;
     await page.goto(origin + "/finance/bank-reconciliation");
     await page.getByRole("heading", { name: "Bank reconciliation", exact: true }).waitFor();
     await page.getByText("No transactions to review.", { exact: true }).waitFor();
     assert.equal(await page.getByRole("button", { name: "Link account", exact: true }).count(), 0);
+    const movement = page.getByRole("region", { name: "Saved movements" }).locator("[data-cc-data-table-row]").filter({ hasText: "-24.00 EUR" });
+    await movement.click();
+    const settle = page.getByRole("button", { name: "Reconcile vendor payment", exact: true });
+    assert.equal(await settle.count(), 0);
+
+    financeCanPost = true;
+    await page.reload();
+    await movement.click();
+    await settle.click();
+    await page.getByRole("button", { name: "Vendor", exact: true }).click();
+    await page.getByRole("option", { name: "OpenAI", exact: true }).click();
+    const allocation = page.getByRole("textbox", { name: "Allocate to OA-123", exact: true });
+    await allocation.waitFor();
+    const help = page.getByRole("button", { name: "Help for Allocate to OA-123", exact: true });
+    await help.click();
+    await page.getByRole("tooltip", { name: "24.00 EUR is outstanding. Leave blank to skip this bill." }).waitFor();
+    await help.press("Escape");
+    const review = page.getByRole("button", { name: "Review settlement", exact: true });
+    assert.equal(await review.isEnabled(), false);
+    if (useExisting) {
+      await page.getByRole("button", { name: "Vendor payment", exact: true }).click();
+      await page.getByRole("option", { name: /PMT-024/ }).click();
+    } else {
+      await allocation.fill("25.00");
+      await page.getByText("This exceeds the outstanding bill balance.", { exact: true }).waitFor();
+      assert.equal(await review.isEnabled(), false);
+      await allocation.fill("24.00");
+    }
+    await assertCommandCenterPageLayout(page, { viewports: [viewport] });
+    await review.click();
+    await page.getByRole("button", { name: "Record settlement", exact: true }).click();
+    await page.getByRole("link", { name: "Open recorded payment", exact: true }).waitFor();
+    const { request_uid, ...command } = settlementRequest;
+    assert.match(request_uid, /^[0-9a-f-]{36}$/i);
+    assert.deepEqual(command, { expected_movement_version: 4, party_uid: vendorUid,
+      payment_choice: useExisting ? { mode: "use_existing", payment_uid: paymentUid, expected_payment_version: 6 } : { mode: "create" },
+      allocations: useExisting ? [] : [{ invoice_uid: billUid, expected_version: 3, amount: "24.00" }],
+    });
+    assert.equal(workflowReads, previousWorkflowReads);
     await context.close();
   }
-  console.log("Connector catalog passed activation, operator access, and transaction-only Bank reconciliation on desktop and phone.");
+  console.log("Connector catalog passed activation, operator access, and independent Finance vendor settlement on desktop and phone.");
 } finally {
   await browser.close();
 }

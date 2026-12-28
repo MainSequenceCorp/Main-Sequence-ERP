@@ -32,7 +32,7 @@ export function UserPreferencesPage({ api, baseApi, bootstrap, refresh }: Props 
     <ApplicationPageHeader eyebrow="Settings" title="User Preferences" description="Your preferences apply only to you in this environment." actions={<Button onClick={() => window.location.assign("/docs/settings/user-preferences/")}>Help</Button>} />
     <ApplicationPageStack>
       <LocalePreferences api={baseApi} />
-      <ApplicationCard header={<h2>Menu preferences</h2>}>
+      <ApplicationCard data-onboarding-anchor="menu-preferences" header={<h2>Menu preferences</h2>}>
         <ApplicationPageStack>
           <p>Choose the optional modules shown in your left menu. Hiding a module keeps authorized direct links usable.</p>
           {error ? <p role="alert">{error} Reload the latest settings before trying again.</p> : null}

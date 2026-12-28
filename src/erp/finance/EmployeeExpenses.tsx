@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import {link} from "./accounting/model";
 import { Button } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationCard, ApplicationPage, ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
 import { EntitySummary, ResourceDetailShell, ResourceListPage } from "@dev-mainsequence/command-center-sdk/views";
 import {
-  ApiError, employeeExpenseAmount, employeeExpensePersonStatus, employeeExpensesPath,
+  ApiError, employeeExpenseAmount, employeeExpensePersonStatus, employeeExpenseState, employeeExpensesPath,
   type EmployeeExpense, type FinanceApi,
 } from "./api";
 import { FormField } from "../FormField";
@@ -175,7 +176,7 @@ function ExpenseDetail({ api, uid, canWrite, navigate }: {
       summary={record && <EntitySummary onLinkSelect={navigate} summary={{
         entity: { id: record.uid, type: "employee-expense", title: record.display_name || record.name },
         badges: [
-          { key: "state", label: "Draft", tone: "neutral" },
+          { key: "state", label: employeeExpenseState(record), tone: "neutral" },
           { key: "person-link", label: employeeExpensePersonStatus(record), tone: record.employee_uid ? "success" : "warning" },
         ],
         inline_fields: [
@@ -186,12 +187,17 @@ function ExpenseDetail({ api, uid, canWrite, navigate }: {
           { key: "person", label: "Person", value: record.person_name || "Pending match" },
           { key: "document-date", label: "Document date", value: record.document_date || "Not available" },
         ],
-        highlight_fields: [{ key: "total", label: "Total", value: employeeExpenseAmount(record) }],
+        highlight_fields: [{ key: "total", label: "Total", value: employeeExpenseAmount(record) },
+          ...(record.outstanding != null ? [{key: "outstanding", label: "Outstanding",
+            value: [record.outstanding, record.currency_code].filter(Boolean).join(" ")}] : [])],
         stats: [],
       }}/>}
     >
       {record && <ApplicationPageStack>
-        {canWrite && <ExpensePersonForm key={`${record.version}:${reload}`} api={api} expense={record}
+        {api.accounting && <div><Button onClick={() => navigate(link("review", record.operating_company_uid, "expense", record.uid))}>
+          {record.state === "draft" ? "Review accounting" : "View journal entries"}
+        </Button></div>}
+        {canWrite && record.state === "draft" && <ExpensePersonForm key={`${record.version}:${reload}`} api={api} expense={record}
           onSave={setRecord} onReload={() => setReload(value => value + 1)} />}
         <ExpenseDocuments api={api} expense={record} />
         <IntakeReviews api={api} scope={{ target_kind: "expense", target_uid: record.uid, company: record.operating_company_uid }} />
@@ -208,7 +214,7 @@ export function EmployeeExpenses({ api, uid, canWrite, navigate }: {
 }) {
   const definition = useMemo(() => api.employeeExpensesDefinition(), [api]);
   return (
-    <ApplicationPage maxWidth="wide" className="erp-control-surface">
+    <ApplicationPage data-onboarding-anchor="employee-expenses" maxWidth="wide" className="erp-control-surface">
       {uid
         ? <ExpenseDetail key={uid} api={api} uid={uid} canWrite={canWrite} navigate={navigate} />
         : <ResourceListPage definition={definition} tablePresentation="auto" searchable refreshable pageSize={25}

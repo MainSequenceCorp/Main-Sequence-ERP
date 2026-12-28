@@ -1,32 +1,25 @@
 ---
-title: Banking connector
-description: Open Banking from ERP and set up an account for its operating company.
+title: Bank reconciliation
+description: Review bank transactions, investigate unmatched debits and check how payments were applied to bills.
 audience: end-user
 pageType: feature
 slug: /finance/bank-reconciliation/
 ---
 
-# Banking connector
+# Bank reconciliation
 
 ## Open this page
 
-Open **Settings → Connectors**, find **Banking**, and select **Configure**.
-An ERP administrator can turn on Banking once the Finance module is active.
+Choose **Finance → Bank reconciliation**. You need Finance access to see
+saved movements. Recording a payment requires permission to post in Finance.
 
 ## What you can do
 
-Connect a bank account with read-only access and review submitted transactions
-against Finance records. Bank approval may share account details, balances and
-transactions. Banking uses account details for setup, retrieves transactions
-for the dates you choose, and cannot move money.
+Check whether a bank charge has been recorded, whether it belongs to a
+supplier bill and how much is still due. To connect an account or schedule
+a sync, follow [Connect a bank account](../../base/connectors/banking.md).
 
 ## Common tasks
-
-Select **Add bank** and choose the operating company that owns the account. Under **Find your bank**, choose the bank's country and select **Find business banks**. Choose your bank and review the access details before selecting **Connect** to open the bank page. Approve access at the bank and return to Banking. Banking checks for approval automatically.
-
-Review the accounts your bank approved. Choose **Link account** beside the account you want, even if only one appears. Banking connects that account and shows it under **Connections**.
-
-When you want to review transactions, open **Connections** and choose **Sync transactions** on the account. Enter a date range and select **Sync and preview**. Choose the transactions you want Finance to review. Open **Finance → Bank reconciliation** to review the proposed receipt and allocations before posting.
 
 1. In **Transactions to review**, look for the booking date, amount and
    currency from your statement. Select the transaction row to compare
@@ -34,6 +27,9 @@ When you want to review transactions, open **Connections** and choose **Sync tra
 2. For an entry already in Finance, go to **Saved movements** and select
    the **Finance bank account**. Select a row to see its details and actions.
    Use **Why unmatched?** to investigate a debit.
+3. After a match, open the payment and check the amount applied to the
+   bill and the balance that remains. If the evidence is unclear, leave
+   the movement unmatched.
 
 ## Review a possible duplicate
 
@@ -124,10 +120,118 @@ same date and amount. Choose **Keep separate** for a distinct purchase,
 give the reason and confirm. If you cannot tell them apart, leave the entry
 for review. A statement entry by itself does not confirm payment of a bill.
 
+## Settle a saved bank debit
+
+In **Finance → Bank reconciliation → Saved movements**, select the bank account, open the booked debit and choose **Reconcile vendor payment**. Select the vendor and choose an eligible posted payment or **Record a new vendor payment**. Enter the amounts to apply to posted vendor bills. You can link an existing payment with allocations without entering new amounts. Choose **Review settlement**, then **Record settlement**. Finance shows any unallocated amount. **Open recorded payment** opens its accounting record.
+
+### Why a debit can remain unmatched
+
+An imported debit can appear under **Saved movements** before the related
+bill is posted. Check the bill in [Invoices and bills](../invoices/index.md)
+and compare the bank's merchant with the legal supplier on the original.
+
+Under **Saved movements**, choose **Why unmatched?** on a booked debit.
+Check the reason, the supplier assignment and any related bills. A related
+bill may be only a possible match. Use **Check supplier assignment** to
+review the merchant in Business Directory. If a next check is shown, the
+movement may be reconsidered then. A manual hold requires a separate
+decision. Use **Refresh** to read the latest status.
+
+![A booked debit and a posted bill must refer to the same company and supplier. When evidence supports a unique match, confirm the payment and allocation. Otherwise keep the debit unmatched.](match-a-debit.svg)
+
+- **Draft bill.** With manual posting, an authorized person must post it before
+  it can receive an allocation.
+- **Different suppliers.** A brand can represent several legal companies.
+  [Check the business entities](../../base/business-entities/index.md#check-a-merchant-against-an-invoice)
+  before changing an assignment or merging records.
+- **No reliable payment reference.** An equal amount and similar merchant
+  name can help you investigate. Check the statement or supplier receipt
+  before applying the debit. A recurring payment without a reference needs
+  separate authorization, one eligible posted bill and independent evidence
+  tying the debit to the supplier. A model suggestion cannot authorize it.
+  Leave the movement unmatched if the evidence is unclear.
+
+After settlement, use **Payment details** or **Open recorded payment** to
+check allocations and the remaining balance. A saved movement alone does
+not mean that a bill has been paid.
+
+### Review a proposed match
+
+Choose **Why unmatched?** and **Open this debit** to keep a link to the
+booking. Check the original bill and the supplier before proceeding.
+
+- **Posting required** means the bill is still a draft. Choose **Review bill
+  for posting** to open the bill separately. Return to the debit and select
+  **Refresh decision** after an authorized person has posted the bill.
+- Under **Proposed match**, compare **Bank debit** with **Posted bill**.
+  Check the company, account, merchant, verified supplier, dates, currency
+  and outstanding balance. Open the bill number to check the original.
+  The supplier and amount can match even when the bank details don’t say
+  which invoice was paid. Look for the invoice number on the supplier’s
+  receipt or in their billing history. Check that the charge paid that
+  invoice. If you’re unsure, choose **Leave unmatched**.
+- Expand **Match details and related bills** to check the payment status
+  and see other bills. Open **Supplier alias** to review a saved merchant
+  assignment.
+- Choose **Leave unmatched** to close without changing the balance, or
+  **Reconcile vendor payment** to review other choices. On a single debit,
+  this action is under **Other actions**. **Confirm match**
+  records the payment and applies the full amount to this bill only. It
+  does not send money or approve future debits.
+
+If the decision changes, review the new result. If confirmation is
+interrupted, check the saved result before attempting payment again.
+Verify the linked payment, active allocation and zero balance together.
+
+### Set up recurring matching
+
+Open **Why unmatched?** on the saved debit. Check the company, masked
+account, merchant and verified supplier. If the supplier is provisional,
+choose **Check supplier assignment** and verify the legal entity first.
+An unidentified merchant cannot have a shared rule.
+
+Automatic bank checks schedule a review of the account. [Automatic posting](../invoices/index.md#manage-automatic-posting)
+records a liability. **Recurring matching** controls when Finance may apply
+a debit that lacks a trusted payment reference. Turning on one setting leaves
+the other two unchanged.
+
+1. If you have permission to configure and post, choose **Set up recurring
+   matching** or **Change recurring rule**. Check the supplier and account
+   again. Changes affect other qualifying charges in that scope.
+2. Select **Mandate** or **Billing account** and the maximum time between
+   the bill and booking dates, from 1 to 90 days.
+3. If available, choose **Verified bank and invoice evidence** to use
+   independently supplied identifiers. Enter the exact **Identifier scheme**
+   agreed by the two sources. Without a supported shared identifier this
+   option cannot settle a charge. Choose **Operator approval for each debit**
+   for separately reviewed evidence.
+4. Give a reason and cite the supporting agreement. Select **Review change**,
+   check the scope and confirm. Read back the saved rule. **Turn off recurring
+   matching** stops future use of that rule and preserves previous payments.
+
+### Review a single debit
+
+**Review payment evidence** appears when Finance needs corroboration and
+there is an eligible posted bill. Choose the bill and read the reference
+independently from each source. Cite the approval record. Confirming
+evidence may allow the next authorized check to settle that debit.
+An amount, card description or AI suggestion alone cannot prove a match.
+
+To keep a debit out of automatic matching, choose **Exclude this debit**,
+cite the review record and confirm the exclusion. This leaves other
+movements unchanged. An automatic check cannot lift this hold. When an eligible
+posted bill and verified rule are available, an authorized operator can choose
+**Review evidence to lift hold**. Check both sources and confirm **Lift hold
+and confirm evidence** only for the intended debit and bill.
+
+If a request times out or the decision changes,
+reload the saved rule and movement before trying again. Only the recorded
+payment, allocation and bill balance establish the outcome.
+
 ### Remember a merchant on future debits
 
 Open **Why unmatched?** on a saved debit. If **Confirm merchant alias**
-appears, check the exact merchant, company, masked account and bank source.
+appears, check the merchant name, company and last digits of the bank account.
 Use independent evidence to choose the **Legal supplier**. Enter an
 **Evidence reference**, choose **Review alias**, and confirm with **Save alias**.
 After the debit refreshes, compare the confirmed supplier with
@@ -136,17 +240,21 @@ After the debit refreshes, compare the confirmed supplier with
 Only matching debits in that scope can reuse the supplier. When you open
 **Reconcile vendor payment**, check the suggested vendor before allocating
 anything. If the alias changes, reopen the review. A correction
-for one movement stays separate. An alias leaves a draft unpaid and leaves
-posting and recurring payment rules unchanged. If a save is interrupted,
+for one movement stays separate. An alias alone cannot confirm payment or change
+posting and recurring payment rules. If a save is interrupted,
 reload the assignment before trying again. If the merchant is unclear or
 the action is unavailable, review the movement individually.
 
 ## Understand what you see
 
-In **Connections**, choose **Automatic sync** beside an account’s **Sync configuration**. Choose **Daily** for midnight UTC every day or **Weekly** for midnight UTC on Mondays, then save. Choose **Off** to unsubscribe. Open **Sync history** to review completed periods. **Manual only** means you start each sync and choose its booking dates. **Next sync** then shows **Not scheduled**. You can also see when you linked the account and when it last synced successfully. **Date unavailable** means Banking has no recorded time for that event. **No sync yet** means the account has never completed a sync.
-
-Banking tracks account access and brings in transactions. Finance owns the resulting payments, allocations and ledger entries. Disconnecting an account preserves posted Finance records.
+**No transactions to review** means the review queue is empty. Check
+**Saved movements** for transactions already recorded. A payment can still
+have an unallocated amount if only part of it was applied to bills.
 
 ## If something goes wrong
 
-If the connector is unavailable, check its switch and access with your administrator. If the operating company is missing, check **Business Directory → Operating companies**.
+- If you expected a transaction, check the account and booking dates in
+  [Banking](../../base/connectors/banking.md), then choose **Refresh**.
+- If the saved list fails to load, choose **Reload movements**. Verify the
+  account and any recorded payment before retrying a settlement.
+- If the company is missing, check [Settings → Operating companies](../../base/operating-companies/index.md).

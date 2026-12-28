@@ -26,9 +26,15 @@
     },
     {
       "id": "bank-reconciliation",
-      "label": "Banking connector",
+      "label": "Bank reconciliation",
       "kind": "feature",
-      "applicationRoute": "/connectors/banking"
+      "applicationRoute": "/finance/bank-reconciliation"
+    },
+    {
+      "id": "automatic-posting",
+      "label": "Automatic posting",
+      "kind": "feature",
+      "applicationRoute": "/finance/settings/automatic-posting"
     }
   ]
 }

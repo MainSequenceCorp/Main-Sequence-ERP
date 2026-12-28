@@ -1,6 +1,6 @@
 ---
 title: Google Workspace
-description: Connect your Google account and review people or Calendar events before bringing them into CRM.
+description: Choose what to bring into ERP from Google and check where each item appears.
 audience: end-user
 pageType: section
 slug: /google-workspace/
@@ -8,12 +8,23 @@ slug: /google-workspace/
 
 # Google Workspace
 
+Open **Settings → Connectors** and choose **Configure** beside **Google Workspace**.
+If this is your first visit, [set up Google access](set-up-google-access.md).
+
 ## What you can do
 
-Review people, meetings and selected emails inside the Google Workspace connector. CRM stores records after you confirm the action. Saved records follow the usual CRM access rules and remain available after a provider account disconnects.
+Review one item at a time and decide what belongs in ERP. Check the account
+and audience before sharing. A person you find in Gmail and the email they
+sent are two separate choices. Disconnecting an account leaves saved ERP
+records available to colleagues who have access.
 
 ## Choose a feature
 
-Open **Settings → Connectors → Google Workspace → Configure** and choose your source. Review [Google Contacts](contacts/index.md) or [Gmail correspondents](gmail/index.md) to create or link a Contact. Review [Calendar events](calendar/index.md) to create an Interaction. To work with saved messages, open [CRM → Emails](../emails/index.md).
-
-For installation access, see [Set up Google access](set-up-google-access.md). Manage provider consent, source selection and disconnect in the same connector window.
+| Your goal | What to check |
+| --- | --- |
+| Save someone from [Google Contacts](contacts/index.md) | Check for a match in **Business Directory → People** before adding someone. |
+| Find a [Gmail correspondent](gmail/index.md) | Compare the sender or recipient’s address with **CRM → Contacts**. |
+| Share a [Gmail message](../emails/index.md) | Check the message content and who will be able to read it in CRM. |
+| Record a [Calendar event](calendar/index.md) | Confirm the meeting and participants, then check **CRM → Interactions**. |
+| Find an imported Inbox document | Look for a company bill in [Invoices and bills](../../finance/invoices/index.md) or a personal purchase in [Employee expenses](../../finance/employee-expenses/index.md). |
+| Check a staff import from **Workspace users** | Compare the work email in [Business Directory → People](../../base/people/index.md#google-workspace-users) with the [employee record](../../people/employees/index.md#check-employees-imported-from-google-workspace). |

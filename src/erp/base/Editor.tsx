@@ -2,6 +2,7 @@ import { DirectoryAliases } from "./MerchantAlias";
 import { IdentityFields } from "./IdentityFields";
 import { CrmProfileAction } from "./CrmProfileAction";
 import { MergeBusinessEntity } from "./MergeBusinessEntity";
+import { SupplierAssignments } from "./SupplierAssignments";
 import { useEffect,useState } from "react";
 import { Button,Input,Textarea,useFieldControlProps } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationCard,ApplicationPageHeader,ApplicationPageStack } from "@dev-mainsequence/command-center-sdk/layout";
@@ -91,6 +92,9 @@ export function Editor({ api,info,directory,uid,back,crmApi,navigate }: { api: B
       {error&&<ApplicationCard><p role="alert">{error}</p>{blocked&&<Button onClick={() => setReload(value => value+1)}>Reload saved record</Button>}</ApplicationCard>}
       {record && activeBusinessEntity && <DirectoryAliases key={record.uid} api={api} party={record.uid}
         disabled={dirty || pending || blocked} />}
+      {record && activeBusinessEntity && <SupplierAssignments
+        key={record.uid + "/" + record.version} api={api} party={record} disabled={dirty || pending || blocked}
+      />}
       {record && activeBusinessEntity && info.can_merge && <MergeBusinessEntity
         api={api}
         source={record}

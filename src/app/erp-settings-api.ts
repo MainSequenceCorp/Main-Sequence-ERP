@@ -145,6 +145,6 @@ export function visibleModule(bootstrap: ErpBootstrap | null, key: string): bool
 /** Existing CRM URLs stay owned by CRM; Base and ERP settings are permanent destinations. */
 export function routeModule(path: string): OptionalModuleKey | null {
   const root = path.split("/")[1];
-  if (["directory", "user-preferences", "module-settings", "connectors", "assistant", "docs"].includes(root)) return null;
+  if (["directory", "user-preferences", "module-settings", "connectors", "assistant", "tutorials", "docs"].includes(root)) return null;
   return isOptionalModule(root) ? root : "crm";
 }

@@ -1,6 +1,6 @@
 ---
 title: Mailings
-description: Prepare a fixed mailing audience, capture previews locally and review traceable simulated outcomes.
+description: Prepare a mailing, check a preview for each recipient and test a follow-up.
 audience: end-user
 pageType: feature
 slug: /marketing/mailings/
@@ -8,25 +8,24 @@ slug: /marketing/mailings/
 
 # Mailings
 
-Mailings hold plain-text content and an explicit audience. All delivery is local
-capture; no inbox delivery, email opening or customer response is inferred.
+**Local capture** means ERP saves the message as a preview. No email is sent.
 
 ## Open this page
 
-Choose **Marketing → Mailings**. Read access permits inspection; write access permits
-draft preparation; management access permits queueing, capture, cancellation,
-simulated outcomes and existing CRM follow-up links.
+Choose **Marketing → Mailings**. You need write access to prepare a draft.
+Management access lets you queue, capture or cancel a mailing, simulate
+results and link an existing CRM task.
 
 ## What you can do
 
-Create draft mailings, add up to 100 unique subscribed recipients, freeze content
-and audience, capture ten pending recipients per batch and review local results.
-Open an audience row to see its captured content, reasons and outcome history.
+Write a plain-text message and add up to 100 [subscribers](../subscribers/index.md).
+Review previews in batches of ten. Open a recipient’s row to see the saved
+message or the reason they were skipped.
 
 ## Common tasks
 
 1. Choose **New mailing**. Enter **Mailing name**, **Subject**, **Sender email** and
-   **Message text**; optionally enter **Source label**. Choose **Save record**.
+   **Message text**. Add a **Source label** if useful. Choose **Save record**.
 2. Select **Subscriber** and choose **Add recipient** for each intended member.
 3. Choose **Queue local capture**, review that no email will be sent and confirm
    with **Continue**. Content and audience are now fixed.
@@ -40,30 +39,25 @@ Create a new draft for another wave.
 
 Open a captured recipient and choose **Simulate opened**, **Simulate clicked**,
 **Simulate replied** or **Simulate bounced**. Enter **Simulation evidence** and confirm.
-The history explicitly marks the event **Simulated**. A bounce cannot coexist with
-positive engagement; an event cannot be recorded twice.
+The history marks the event **Simulated**. You can record each event once.
+Choose a bounce only for a recipient without a simulated open, click or reply.
 
 After a simulated reply, select **Existing CRM task** and choose **Link follow-up**.
 The selected task must be active and belong to the same person's CRM Contact.
-Create the task through CRM first if needed; adopt the person into CRM if necessary.
-**Open CRM follow-up** opens that existing task. Linking leaves the person's
-Outreach Sequence enrollment and progress as they are. CRM connection and
-permissions must be available.
+If needed, open the person in [Business Directory](../../base/people/index.md),
+choose **Add to CRM** and create the task in CRM first. **Open CRM follow-up**
+opens that task. Linking preserves the person’s Outreach Sequence progress.
 
 ## Understand what you see
 
 **Draft** allows content and audience edits. **Queued** means ready for local capture.
-**Completed** means every audience member has a local result; it does not mean email
-was delivered. **Cancelled** preserves previous results and cancels pending work.
+**Completed** means every audience member has a local result.
+**Cancelled** preserves previous results and cancels pending work.
 
-**Captured** stores the local sender/address/subject/text preview. **Suppressed** means
+**Captured** means you can review the sender, address, subject and message. **Suppressed** means
 the subscription was withdrawn, the person is unavailable or the email is no longer
-recorded on that person. **Pending** waits for a later batch. Simulated engagement
-counts are separate from captures and are not real campaign measurements.
-
-The sender is a preview value, not an outbound verified identity. Captured message
-text is shown safely as plain text. There are no attachments, provider sends,
-schedulers, tracking pixels, public unsubscribe pages or A/B tests in this release.
+recorded on that person. **Pending** waits for a later batch. The sender
+address is used only for the preview. All engagement counts are simulated.
 
 ## If something goes wrong
 

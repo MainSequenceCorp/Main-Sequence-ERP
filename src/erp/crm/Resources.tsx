@@ -76,7 +76,7 @@ function DetailPage({ api, resource, uid, navigate, bootstrap }: { api: CrmApi; 
 
 export function ResourceRoute({ api, bootstrap, parts, navigate }: Props) {
   const resource = (Object.hasOwn(labels, parts[0]) ? parts[0] : "contacts") as Resource;
-  return parts[1] && parts[1] !== "new" ? <DetailPage api={api} bootstrap={bootstrap} resource={resource} uid={parts[1]} navigate={navigate} /> : <ApplicationPage className="crm-resource-page" maxWidth="full">
+  return parts[1] && parts[1] !== "new" ? <DetailPage api={api} bootstrap={bootstrap} resource={resource} uid={parts[1]} navigate={navigate} /> : <ApplicationPage data-onboarding-anchor="crm-records" className="crm-resource-page" maxWidth="full">
     <ApplicationPageStack><ResourceCollection api={api} bootstrap={bootstrap} resource={resource} navigate={navigate} /></ApplicationPageStack>
   </ApplicationPage>;
 }

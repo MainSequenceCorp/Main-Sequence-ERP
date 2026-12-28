@@ -24,7 +24,12 @@ const sidebars = {
     {
       "type": "doc",
       "id": "bank-reconciliation/index",
-      "label": "Banking connector"
+      "label": "Bank reconciliation"
+    },
+    {
+      "type": "doc",
+      "id": "automatic-posting/index",
+      "label": "Automatic posting"
     }
   ]
 };

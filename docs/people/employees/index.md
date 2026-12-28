@@ -37,6 +37,22 @@ open the record, change its fields and choose **Save record**. There is one empl
 record per person/company pair, including archived records. Restore an existing
 record instead of creating a duplicate. This action does not create a login.
 
+### Check employees imported from Google Workspace
+
+The **Workspace users** sync registers active staff with the selected operating company.
+If the administrator leaves the company blank, ERP uses the operating company in
+**Settings → Shared defaults**. Repeat syncs preserve existing employment details,
+including ended and archived records.
+
+If **Start date** shows **Unknown**, open the employee, enter the verified first day
+of employment and choose **Save record**. You need that date before requesting an
+absence or assigning delivery work. Google account dates do not establish when someone
+started or left a job.
+
+An inactive Workspace account keeps its Business Directory person and any employment
+history. Someone first imported with an inactive account can appear in **Business
+Directory → People** without an employee record.
+
 ### Request an absence
 
 Open an active employee and choose **New absence request**. The employee is already
@@ -71,6 +87,10 @@ The list can be searched, filtered by status, refreshed and paged. An empty list
 no records match. Names shown on employment records reflect their most recent save.
 
 ## If something goes wrong
+
+If an active person appears only in Business Directory, ask the administrator to check
+the **Workspace users** sync results, the operating company and People editing access.
+After correcting the issue, choose **Sync now** and refresh **Employees**.
 
 If another operation changes the employee, choose **Reload saved record**, review it
 and reapply your intended change. Related absence operations can also change its version.

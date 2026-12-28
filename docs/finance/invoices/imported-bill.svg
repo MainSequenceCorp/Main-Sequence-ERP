@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="632" viewBox="0 0 448 632" role="img" aria-labelledby="title details">
+  <title id="title">From an emailed invoice to a posted vendor bill</title>
+  <desc id="details">Orange marks the AI reading the invoice. Finance checks the original and detects duplicates. A new draft posts automatically only if the company policy and evidence checks pass. Otherwise it stays in draft for an authorized decision. Payment matching comes later.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#46627c"/></marker>
+  </defs>
+  <rect width="448" height="632" rx="18" fill="#f3f6fa"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#122d46" text-anchor="middle">
+    <text x="224" y="31" font-size="15" font-weight="700" letter-spacing="1.6">VENDOR BILL · POSTING DECISION</text>
+    <rect x="20" y="49" width="408" height="71" rx="10" fill="#ff9d39"/>
+    <text x="224" y="78" font-size="20" font-weight="700" fill="#3c2005">AI reads the email and files</text>
+    <text x="224" y="102" font-size="16" fill="#3c2005">Select the original and extract invoice details</text>
+    <rect x="20" y="148" width="408" height="71" rx="10" fill="#dbe9f8"/>
+    <text x="224" y="177" font-size="20" font-weight="700">Finance checks the bill</text>
+    <text x="224" y="201" font-size="16">Supplier, original, totals and duplicates</text>
+    <rect x="20" y="259" width="198" height="79" rx="10" fill="#fff" stroke="#b8cbdd"/>
+    <rect x="230" y="259" width="198" height="79" rx="10" fill="#dbe9f8"/>
+    <text x="119" y="287" font-size="18" font-weight="700">Same bill</text>
+    <text x="119" y="313" font-size="16">Keep existing record</text>
+    <text x="329" y="287" font-size="18" font-weight="700">New bill</text>
+    <text x="329" y="313" font-size="16">Save draft and file</text>
+    <rect x="20" y="375" width="408" height="71" rx="10" fill="#dbe9f8"/>
+    <text x="224" y="404" font-size="19" font-weight="700">Can Finance post automatically?</text>
+    <text x="224" y="428" font-size="16">Company policy, authority and evidence</text>
+    <rect x="20" y="486" width="198" height="98" rx="10" fill="#fff" stroke="#b8cbdd"/>
+    <rect x="230" y="486" width="198" height="98" rx="10" fill="#caefe6"/>
+    <text x="119" y="514" font-size="17" font-weight="700">No · Keep draft</text>
+    <text x="119" y="539" font-size="15">Post manually or</text>
+    <text x="119" y="560" font-size="15">recheck posting</text>
+    <text x="329" y="514" font-size="17" font-weight="700">Yes · Post once</text>
+    <text x="329" y="539" font-size="15">Record the liability</text>
+    <text x="329" y="560" font-size="15">and open balance</text>
+    <text x="224" y="613" font-size="16" fill="#385672">Payment allocation is a separate step.</text>
+  </g>
+  <g stroke="#46627c" fill="none" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M224 120V146"/>
+    <path d="M224 219V239H119V257"/>
+    <path d="M224 219V239H329V257"/>
+    <path d="M329 338V373"/>
+    <path d="M224 446V466H119V484"/>
+    <path d="M224 446V466H329V484"/>
+  </g>
+</svg>

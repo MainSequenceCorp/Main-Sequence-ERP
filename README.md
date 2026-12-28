@@ -1,8 +1,8 @@
 # Main Sequence ERP frontend
 
-One static site contains CRM, Business Directory, Catalog and Settings in the main left navigation.
-ERP Base is the architectural backend module; its screens are organized into Business Directory and Settings.
-Those two entries always appear. Administrators activate optional modules under
+One static site contains ERP, its [user guide](docs/index.md) and
+[section tutorials](engineering/architecture/erp-tutorials-adr.md).
+Business Directory and Settings always appear. Administrators activate optional modules under
 **Settings → Modules**, and each user can customize their menu under
 **Settings → User Preferences**. [Module settings and local setup](engineering/architecture/module-activation-plan.md)
 
@@ -18,7 +18,7 @@ one `dist/` artifact with all included modules and their user guides. The existi
 `.mainsequence/workflows/crm-site.yaml` owns the one static-site resource.
 Platform deployment requires explicit user approval.
 
-Open **Documentation** at the bottom of the left menu for the shared help site.
-Its sidebar starts with **General**, followed by **Modules**: CRM, Business
-Directory, Catalog and Settings. `npm run docs:dev` previews the complete guide;
-`npm run docs:check` validates its module pages and shared navigation.
+Choose **Documentation** at the bottom of the ERP menu for the shared guide
+at `/docs/`. Choose **Tutorials** for guided walkthroughs at `/tutorials`,
+including Banking and Google Workspace. `npm run docs:dev` previews the guide.
+`npm run docs:check` validates the module pages and shared navigation.

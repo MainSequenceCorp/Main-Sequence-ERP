@@ -1,6 +1,6 @@
 ---
 title: Google Contacts
-description: Review saved Google Contacts and choose which people to add or link in CRM.
+description: Find someone in Google Contacts and check for a match in Business Directory.
 audience: end-user
 pageType: feature
 slug: /google-workspace/contacts/
@@ -10,22 +10,29 @@ slug: /google-workspace/contacts/
 
 ## Open this page
 
-Open **Settings → Connectors → Google Workspace → Configure** and grant access to the source.
+Open **Settings → Connectors → Google Workspace → Configure** and choose
+**Contacts**. Check the Google account shown at the top.
 
 ## What you can do
 
-Select a saved person and review it in the connector.
+Add a saved contact to [Business Directory → People](../../../base/people/index.md).
+To add someone to CRM from a message, use [Gmail correspondents](../gmail/index.md).
 
 ## Common tasks
 
-1. Select **Review available records**, then **Review selected record**.
-2. Check the name and any matching Contacts.
-3. Choose **Create contact** or link the selection to an existing record.
+1. In **Search contacts**, enter a name, email address or phone number.
+2. Open the name. Compare the email and phone with the person you mean.
+3. Choose **Add to People**. If **Possible matches in People** appears,
+   choose **Use** only beside a person you recognize as the same individual.
+4. Close the window and look for the person in **Business Directory → People**.
 
 ## Understand what you see
 
-If the source already has a CRM association, the connector reports the existing result. Pending decisions are available in the connector when you reopen it with the same account.
+**Added to People** means ERP created a person. **Already in People** means
+the person was found in the directory. Neither result creates a sales deal.
 
 ## If something goes wrong
 
-If the source or grant has changed, reconnect if needed and select the current record again.
+Check the account and choose **Refresh contacts**. If needed, use **Load more
+contacts**. Someone who has only emailed you may be absent from your saved
+Google contacts. Look for them in Gmail.

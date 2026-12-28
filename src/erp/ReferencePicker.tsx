@@ -12,6 +12,7 @@ export type ReferenceFieldProps = {
   onChange: (value: string) => void;
   optional?: boolean;
   selectedLabel?: unknown;
+  onSelectionLabel?: (label: string) => void;
   optionSubtitle?: (row: ReferenceRow) => string | undefined;
 };
 
@@ -53,7 +54,7 @@ function toOption(row: ReferenceRow, disableChoice?: ReferencePickerProps["disab
 
 export function ReferencePicker({
   api, path, query, match, detailPath, disableChoice, excludeUid, emptyLabel = "Not linked", emptyMessage, placeholder,
-  label, value, onChange, optional = false, selectedLabel, optionSubtitle,
+  label, value, onChange, optional = false, selectedLabel, onSelectionLabel, optionSubtitle,
 }: ReferencePickerProps) {
   const control = useFieldControlProps();
   const [search, setSearch] = useState("");
@@ -144,6 +145,7 @@ export function ReferencePicker({
       onValueChange={next => {
         const option = options.find(item => item.value === next);
         if (option) setKnown({ scope, option });
+        onSelectionLabel?.(option?.label ?? "");
         onChange(next);
       }}
     />

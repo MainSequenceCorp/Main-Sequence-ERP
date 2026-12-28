@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="1286" viewBox="0 0 1060 1286" role="img" aria-labelledby="title description">
+  <title id="title">Confirm the supplier once and review each proposed payment</title>
+  <desc id="description">Confirm an exact merchant alias once per company and bank account. Finance can propose a full allocation only when the bill is posted and the supplier is verified. Missing payment proof requires explicit human confirmation. Only an active allocation changes the balance.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L7 3L0 6Z" fill="#202020"/></marker>
+    <marker id="again" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L7 3L0 6Z" fill="#202020"/></marker>
+  </defs>
+  <rect width="1060" height="1286" rx="24" fill="#fff"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#202020">
+    <text x="44" y="46" font-weight="700" font-size="16" letter-spacing="2.2" fill="#202020">FINANCE WORKFLOW  /  SUPPLIER BILLS</text>
+    <text x="42" y="93" font-size="36" font-weight="700">Confirm the supplier once, then review the payment</text>
+    <text x="44" y="126" font-size="19" fill="#202020">Either source can arrive first. Red borders mark unmet November checks.</text>
+    <rect x="790" y="109" width="20" height="20" rx="5" fill="#FF9500" stroke="#606060" stroke-width="1.6"/>
+    <text x="820" y="125" font-size="18" font-weight="700">AI assistance only</text>
+    <g text-anchor="middle">
+      <rect x="44" y="160" width="470" height="64" rx="10" fill="#fff" stroke="#606060" stroke-width="1.6"/>
+      <rect x="546" y="160" width="470" height="64" rx="10" fill="#fff" stroke="#606060" stroke-width="1.6"/>
+      <g font-weight="700" font-size="22" fill="#202020">
+        <text x="279" y="200">Invoice received</text>
+        <text x="781" y="200">Debit booked</text>
+      </g>
+      <rect x="44" y="254" width="470" height="91" rx="12" fill="#FF9500" stroke="#606060" stroke-width="1.6"/>
+      <rect x="546" y="254" width="470" height="40" rx="10" fill="#fff" stroke="#FF0000" stroke-width="3"/>
+      <rect x="546" y="307" width="470" height="38" rx="10" fill="#FF9500" stroke="#606060" stroke-width="1.6"/>
+      <g fill="#202020">
+        <text x="279" y="289" font-weight="700" font-size="22">AI selects and reads the invoice</text>
+        <text x="279" y="319" font-size="18">Cite the supplier, buyer, amounts and tax.</text>
+      </g>
+      <text x="781" y="281" font-size="19" font-weight="700">Check the saved debit for an exact alias</text>
+      <text x="781" y="332" fill="#202020" font-size="18" font-weight="700">If ambiguous, AI can rank supplier candidates</text>
+      <rect x="44" y="375" width="972" height="106" rx="12" fill="#fff" stroke="#FF0000" stroke-width="3"/>
+      <text x="530" y="407" font-size="22" font-weight="700">Verify the invoice issuer and the bank merchant independently</text>
+      <text x="530" y="436" font-size="18">For a repeatable merchant, confirm the legal supplier once for this company and account.</text>
+      <text x="530" y="460" font-size="18">Keep the original merchant label. A conflict requires review.</text>
+      <rect x="44" y="511" width="470" height="130" rx="12" fill="#fff" stroke="#FF0000" stroke-width="3"/>
+      <rect x="546" y="511" width="470" height="130" rx="12" fill="#fff" stroke="#FF0000" stroke-width="3"/>
+      <text x="279" y="545" font-size="22" font-weight="700">Check posting authority</text>
+      <text x="279" y="573" font-size="18">Original, duplicates, tax, period and authority</text>
+      <text x="279" y="600" font-size="18">Post under an existing rule or obtain</text>
+      <text x="279" y="622" font-size="18">separate approval for a manual draft.</text>
+      <text x="781" y="545" font-size="22" font-weight="700">Reuse the confirmed supplier</text>
+      <text x="781" y="573" font-size="18">An exact match skips another approval.</text>
+      <text x="781" y="600" font-size="18">Recheck changed decisions. An alias</text>
+      <text x="781" y="622" font-size="18">alone cannot authorize payment.</text>
+      <g font-size="16" font-weight="700" fill="#202020">
+        <text x="279" y="671">POSTED BILL</text>
+        <text x="781" y="671">ASSIGNED DEBIT</text>
+      </g>
+      <rect x="97" y="710" width="866" height="89" rx="12" fill="#fff" stroke="#606060" stroke-width="1.6"/>
+      <text x="530" y="745" font-size="22" font-weight="700" fill="#202020">Check for one eligible posted bill</text>
+      <text x="530" y="775" font-size="18" fill="#202020">Same company, verified supplier, currency, full balance and permitted dates</text>
+      <rect x="44" y="841" width="298" height="96" rx="12" fill="#fff" stroke="#FF0000" stroke-width="3"/>
+      <rect x="361" y="841" width="338" height="96" rx="12" fill="#fff" stroke="#606060" stroke-width="1.6"/>
+      <rect x="718" y="841" width="298" height="96" rx="12" fill="#fff" stroke="#606060" stroke-width="1.6"/>
+      <text x="193" y="874" font-size="20" font-weight="700">Automatic path</text>
+      <text x="193" y="901" font-size="17">Trusted reference or verified</text>
+      <text x="193" y="922" font-size="17">recurring proof under policy</text>
+      <g fill="#202020">
+        <text x="530" y="874" font-size="20" font-weight="700">Manual confirmation</text>
+        <text x="530" y="901" font-size="17">Missing proof with one eligible bill</text>
+        <text x="530" y="922" font-size="17">Propose €57.25 for review</text>
+      </g>
+      <text x="867" y="874" font-size="20" font-weight="700">Keep open</text>
+      <text x="867" y="901" font-size="17">No bill, conflicting facts,</text>
+      <text x="867" y="922" font-size="17">ambiguity or a hold</text>
+      <rect x="44" y="977" width="655" height="100" rx="12" fill="#fff" stroke="#606060" stroke-width="1.6"/>
+      <text x="371" y="1009" font-size="21" font-weight="700">Finance checks permission before recording payment</text>
+      <text x="371" y="1037" font-size="18">Manual path requires explicit confirmation of this allocation.</text>
+      <text x="371" y="1060" font-size="18">Recheck the supplier, versions, uniqueness and open balance.</text>
+      <rect x="44" y="1127" width="506" height="96" rx="12" fill="#fff" stroke="#606060" stroke-width="1.6"/>
+      <rect x="586" y="1127" width="430" height="96" rx="12" fill="#fff" stroke="#606060" stroke-width="1.6"/>
+      <text x="297" y="1160" font-size="21" font-weight="700">Verify the payment and allocation</text>
+      <text x="297" y="1188" font-size="17">Record or reuse one payment. Allocate once.</text>
+      <text x="297" y="1209" font-size="17">Confirm the remaining balance is €0.00.</text>
+      <text x="801" y="1160" font-size="21" font-weight="700">Leave the debit unallocated</text>
+      <text x="801" y="1188" font-size="17">Recheck after posting, supplier correction</text>
+      <text x="801" y="1209" font-size="17">or new proof, subject to authorization.</text>
+      <g font-size="15" font-weight="700" fill="#202020">
+        <text x="229" y="1107">APPROVED</text>
+        <text x="736" y="1107">CANCELLED OR BLOCKED</text>
+      </g>
+      <text x="530" y="1261" font-size="17" fill="#202020">The alias can be reused. A manual confirmation applies only to the selected debit and bill.</text>
+    </g>
+  </g>
+  <g stroke="#202020" fill="none" stroke-width="2.2" marker-end="url(#arrow)">
+    <path d="M279 224V251"/><path d="M781 224V251"/>
+    <path d="M279 345V372"/><path d="M781 345V372"/>
+    <path d="M1016 274H1032V359H911V372"/>
+    <path d="M279 481V508"/><path d="M781 481V508"/>
+    <path d="M279 680V707"/><path d="M781 680V707"/>
+    <path d="M193 799V838"/><path d="M530 799V838"/><path d="M867 799V838"/>
+    <path d="M193 937V974"/><path d="M530 937V974"/>
+    <path d="M867 937V1124"/><path d="M297 1077V1124"/><path d="M627 1077V1124"/>
+  </g>
+  <path d="M781 294V304" stroke="#202020" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <path d="M1016 1174H1037V755H966" stroke="#202020" stroke-width="2.5" stroke-dasharray="7 6" fill="none" marker-end="url(#again)"/>
+</svg>

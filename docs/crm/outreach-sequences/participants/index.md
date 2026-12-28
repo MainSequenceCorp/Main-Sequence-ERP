@@ -28,4 +28,4 @@ If the step, prompt or sequence changed after you prepared the briefing, submitt
 
 ## If something goes wrong
 
-Commands check the participant's version. After a conflict or a lost response, select **Read saved version** before trying again; a task cannot be created twice for the same step.
+If another person saved first or the page stopped responding, choose **Read saved version**. Check the current step and task before you try again.

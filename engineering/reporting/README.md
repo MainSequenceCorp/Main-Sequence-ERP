@@ -12,9 +12,16 @@ screens use SDK lists/details/controls/pickers and normalized backend contracts.
 retain exact server-formatted money, capture times, source row identity and source links.
 Current-source checks do not alter saved results. CSV is produced by the authorized API.
 
-Each module has its own readiness, capabilities and transport. Reporting routes use
-Reporting uses the shared ERP transport for `/api/reporting`. The
-local worker is a separate API-repository process; its recent successful heartbeat is
+Reporting checks its own readiness and capabilities through the
+[shared ERP transport](../application/single-erp-site.md). Vite proxies
+`/api/reporting` and `/api/commerce` to `ERP_LOCAL_API_ORIGIN`, falling back to
+`CRM_LOCAL_API_ORIGIN` and then `http://127.0.0.1:38641`. This shared target
+supersedes the separate ports in [issue #1](https://github.com/MainSequenceCorp/Main-Sequence-ERP/issues/1).
+Vite ignores `COMMERCE_LOCAL_API_ORIGIN` and `REPORTING_LOCAL_API_ORIGIN`.
+Run `node --test tests/application/erp-local-proxy.test.ts` with Node 24 to
+check both routes without starting any services.
+
+The local worker is a separate API-repository process. Its recent successful heartbeat is
 shown truthfully. Runs poll progress while queued/running. Schedule detail offers explicit
 refresh and latest-run navigation. Failed/expired work requires explicit recovery.
 

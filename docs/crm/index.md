@@ -1,6 +1,6 @@
 ---
 title: CRM
-description: Learn what you can do in this application and how to complete common tasks.
+description: Find contacts and companies, review conversations and decide who should follow up.
 audience: end-user
 pageType: section
 slug: /crm/
@@ -30,7 +30,7 @@ record conversations. Additional CRM work areas appear when available to you.
 
 ## Choose a feature
 
-Choose a feature from the guide navigation. The labels and order follow the CRM navigation.
+Choose a feature from the guide navigation. Open Google Workspace from **Settings → Connectors** and the Assistant from its own button.
 
 | Feature | Use it when you need to… |
 | --- | --- |
@@ -42,7 +42,7 @@ Choose a feature from the guide navigation. The labels and order follow the CRM 
 | [Tasks](tasks/index.md) | Find follow-up work and see whether it is open or done. |
 | [Activity](activity/index.md) | Review the dated history of CRM interactions. |
 | [Prompts](prompts/index.md) | Save, edit, read, and copy fixed Markdown instructions. |
-| [Assistant](assistant/index.md) | Ask questions in a right rail or full conversation page when your deployment enables the assistant. |
+| [Assistant](assistant/index.md) | Ask questions beside your work or in a full conversation when the assistant is available. |
 | [Solution Selling](solution-selling/index.md) | Pursue selected Contacts, prepare outreach, and maintain opportunity assessments when the optional section is enabled. |
 | [Outreach Sequences](outreach-sequences/index.md) | Plan follow-up steps, enroll Contacts and complete their sequence Tasks. |
 | [Google Workspace](google-workspace/index.md) | Connect your Google account and review Contacts, Gmail correspondents, and Calendar events before importing. |
@@ -79,12 +79,11 @@ have its own owner and history, but the CRM shows their links together.
 Features such as **Data transfer** and **Settings** appear only when your Main Sequence access
 allows them. If a record is missing, clear the current search and refresh the list. Ask your
 administrator for help with access; an unsaved record cannot be recovered from the CRM.
-**Solution Selling** appears only when your deployment includes it. Its records remain separate
+**Solution Selling** appears only when your team has enabled it. Its records remain separate
 from core CRM Contacts, Companies, Deals, Tasks, and Interactions.
 Open **Settings → Connectors → Google Workspace → Configure** to select, review and import records. [Google Workspace access](google-workspace/set-up-google-access.md)
-The shared **Assistant** launcher appears when ERP bootstrap supplies an available assistant. Local development
-uses the local Tau runtime; a deployed Agent uses its Organization Environment. Its answers may
-be inaccurate; verify important information before acting.
+
+If **Assistant** is available, check important answers against the original records before acting.
 
 ## If ERP or CRM cannot connect
 

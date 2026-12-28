@@ -1,20 +1,27 @@
 import { execFile, spawn } from "node:child_process";
 import { constants } from "node:fs";
-import { readFile, access } from "node:fs/promises";
+import { readFile, access, realpath } from "node:fs/promises";
 import net from "node:net";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv, promisify } from "node:util";
 import { probeBootstrap } from "./bootstrap-probe.mjs";
+import { checkBanking, stackStatus } from "./banking-readiness.ts";
+import { checkoutDescription, launchSettings, resolveApiCheckout } from "./local-api.ts";
 import { prepareLocalConnectors, registerLocalConnectors } from "./local-connectors.mjs";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const apiRoot = path.resolve(siteRoot, "../mainsequencecrmapi-b825d486-6f2f-42da-a79b-08e53f2fb2d5");
+const localEnvFile = path.join(siteRoot, ".local/erp/dev-stack.env");
+const launchEnv = await launchSettings(siteRoot);
+const checkout = resolveApiCheckout(siteRoot, launchEnv.ERP_LOCAL_API_CHECKOUT);
+const apiRoot = await realpath(checkout).catch(() => {
+  console.error(`ERP API checkout unavailable: ${checkout}. Set ERP_LOCAL_API_CHECKOUT in ${localEnvFile}.`);
+  process.exit(1);
+});
 const apiPython = path.join(apiRoot, ".venv/bin/python");
 const mainsequence = path.join(apiRoot, ".venv/bin/mainsequence");
 const metatables = path.join(apiRoot, ".venv/bin/metatables");
-const localEnvFile = path.join(siteRoot, ".local/erp/dev-stack.env");
 const execFileAsync = promisify(execFile);
 const children = new Map();
 let stopping = false;
@@ -44,15 +51,6 @@ function stop(exitCode = 0) {
   }, 5000);
   timer.unref();
   if (children.size === 0) process.exit(exitCode);
-}
-
-async function readLocalSettings() {
-  try {
-    return parseEnv(await readFile(localEnvFile, "utf8"));
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-    return {};
-  }
 }
 
 async function localRuntimeStatus(env) {
@@ -158,8 +156,7 @@ process.on("SIGINT", () => stop());
 process.on("SIGTERM", () => stop());
 
 try {
-  const localSettings = await readLocalSettings();
-  const launchEnv = { ...localSettings, ...process.env };
+  console.log(await checkoutDescription(apiRoot));
   const ports = {
     api: Number(launchEnv.ERP_LOCAL_API_PORT ?? launchEnv.CRM_LOCAL_API_PORT ?? 38641),
     tau: Number(launchEnv.CRM_LOCAL_TAU_PORT ?? 38642),
@@ -215,6 +212,8 @@ try {
     await assertPortFree(connector.label, connector.port);
     await access(connector.python);
   }
+  await runOnce("ERP local migrations", apiPython,
+    ["-c", "from jobs.erp.crm.migrate import main; main(local=True)"], apiRoot, sharedEnv);
   for (const connector of connectors.config) {
     await runOnce(`${connector.label} local migrations`, connector.python, connector.migration, connector.root, connector.env);
     const child = start(connector.label, connector.python,
@@ -253,6 +252,8 @@ try {
     ...launchEnv,
     MAINSEQUENCE_ENDPOINT: session.endpoint,
     MAINSEQUENCE_ACCESS_TOKEN: session.access_token,
+    ERP_LOCAL_API_CHECKOUT: apiRoot,
+    ERP_LOCAL_STACK_LAUNCHER: "true",
     ERP_LOCAL_API_ORIGIN: apiOrigin,
     CRM_LOCAL_TAU_ORIGIN: `http://127.0.0.1:${ports.tau}`,
     ERP_LOCAL_GUIDE_ORIGIN: `http://127.0.0.1:${ports.guide}`,
@@ -264,6 +265,9 @@ try {
     ["-m", "uvicorn", "api.erp.local:create_app", "--factory", "--host", "127.0.0.1", "--port", String(ports.api)], apiRoot, apiEnvForProcess);
   await waitFor("ERP API", `${apiOrigin}/healthz`, api);
   await registerLocalConnectors(apiOrigin, connectors.config);
+  const banking = await checkBanking(ports.api, { financeIncluded: siteEnv.VITE_FINANCE_ENABLED !== "false" });
+  if (banking.ready) console.log(banking.message);
+  else console.warn(banking.message);
 
   const tau = start("Tau local", apiPython,
     ["-m", "uvicorn", "api.agents.crm.main:app", "--host", "127.0.0.1", "--port", String(ports.tau)], apiRoot, tauEnv);
@@ -316,9 +320,7 @@ try {
   } catch {
     console.warn("Vite to Main Sequence: not responding yet; local ERP remains available");
   }
-  console.log(ready && tauReady
-    ? `ERP local stack is ready: ${siteUrl}`
-    : `ERP frontend remains available: ${siteUrl} (${!ready ? "backend not ready" : "Tau not ready"})`);
+  console.log(stackStatus(siteUrl, { ready, tauReady, bankingReady: banking.ready }));
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   stop(1);
