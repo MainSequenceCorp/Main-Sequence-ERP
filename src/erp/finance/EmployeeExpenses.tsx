@@ -200,7 +200,8 @@ function ExpenseDetail({ api, uid, canWrite, navigate }: {
         {canWrite && record.state === "draft" && <ExpensePersonForm key={`${record.version}:${reload}`} api={api} expense={record}
           onSave={setRecord} onReload={() => setReload(value => value + 1)} />}
         <ExpenseDocuments api={api} expense={record} />
-        <IntakeReviews api={api} scope={{ target_kind: "expense", target_uid: record.uid, company: record.operating_company_uid }} />
+        <IntakeReviews api={api} canWrite={canWrite}
+          scope={{ target_kind: "expense", target_uid: record.uid, company: record.operating_company_uid }} />
       </ApplicationPageStack>}
     </ResourceDetailShell>
   );

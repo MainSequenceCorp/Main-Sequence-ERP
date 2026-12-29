@@ -24,8 +24,11 @@ reference**, **Printed buyer** and **Total**. Check the person linked to the
 expense and find the supplier’s invoice under **Supporting documents**.
 Select the supplier’s name to open the linked record in Business Directory.
 
-When **Source history** appears, it shows the permitted deliveries linked
-to this expense. To compare a new copy with an existing record, see
+When **Source history** appears, it shows the deliveries you can view for
+this expense. Several copies can refer to one purchase. If you have
+**Download submitted original**, use it to inspect a particular delivery.
+**Download** under **Supporting documents** retrieves the file saved on
+the expense. To compare a new copy with an existing record, see
 [Review repeated deliveries](../invoices/index.md#review-repeated-deliveries).
 
 ## Common tasks
@@ -61,9 +64,11 @@ An empty list can mean no drafts have arrived or the search excludes them.
 
 ## If something goes wrong
 
-Clear the search and choose **Refresh** if you cannot find a draft. In **Settings
-→ Connectors → Google Workspace → Email imports**, open the Invoices review
-queue to check whether the message still needs attention.
+Clear the search and choose **Refresh** if you cannot find a draft. If
+**Review imports** is available under **Invoices and bills**, check for a
+delivery awaiting a decision. A receipt without a printed number can stay
+in review without creating an expense. For email, the account owner can
+also check the Invoices review queue in Google Workspace email imports.
 
 If saving the person link returns a conflict or the result is uncertain, choose
 **Reload saved expense** and verify the link before saving a correction.

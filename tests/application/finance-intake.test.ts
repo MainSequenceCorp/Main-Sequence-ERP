@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
+import { registerLocalConnectors } from "../../scripts/erp/crm/local-connectors.mjs";
 import {
-  choices, confirmed, documentContract, exportCitation, exportContract, exportPath, operationPath, pathFor,
-  queryFor, statementContract, validatePage, type Item, type Scope,
+  choices, confirmed, currentDecision, documentContract, documentContractV2, documentPathV2, exportCitation, exportContract,
+  exportPath, operationPath, pathFor, queryFor, selectDocumentContract, sourceLabel, statementContract,
+  validatePage, type DeliveryV2, type Item, type Scope,
 } from "../../src/erp/finance/intake.ts";
 
 const invoice = { contract: documentContract, receipt_uid: "scan", version: 1, source: "drive",
@@ -12,6 +15,100 @@ const invoice = { contract: documentContract, receipt_uid: "scan", version: 1, s
   candidates: [{ target_uid: "bill", target_kind: "invoice", display_name: "A-104", version: 4 }] } satisfies Item;
 const linked = { ...invoice, status: "linked", target_kind: "invoice", target_uid: "bill", target_version: 4, version: 2 } satisfies Item;
 const scope: Scope = { review: true };
+const company = "00caefce-e4b1-480a-ab41-04636c155ba2";
+const target = "939d04c5-0d8c-4c96-8eb9-c5258bf9acde";
+const receipt: DeliveryV2 = {
+  contract: documentContractV2, receipt_uid: "e67bd04e-fc64-4f90-b2d1-aeabc52bed76", version: 3,
+  operating_company_uid: company, operating_company_display_name: "Test Bikes", reference: null, status: "review",
+  occurred_at: null, target_uid: null, target_kind: null, target_version: null, original_confirmed: true,
+  differences: ["original"], actions: ["link", "defer"], source_channel: "cloud_storage", source_display_name: "Other drive",
+  document_kind: "purchase_receipt", segment: 1, can_download_original: true,
+  summary: { supplier_display_name: "Café Verde", issue_date: "2026-12-01", currency: "EUR", gross_total: "25.0000" },
+  candidates: [{ target_uid: target, target_kind: "invoice", display_name: "A-104 · Test Bikes", version: 4 }],
+};
+const review: Scope = { review: true, company, contract: documentContractV2 };
+const history: Scope = { target_kind: "invoice", target_uid: target, company, contract: documentContractV2 };
+const resolved: DeliveryV2 = { ...receipt, status: "linked", target_kind: "invoice", target_uid: target,
+  version: 4, target_version: 4, actions: [], candidates: [] };
+const queue = { contract: documentContractV2, page_index: 0, items: [receipt], has_next: false };
+
+test("first local Google registration offers Drive without changing an existing account's workflow selection", async t => {
+  const key = "google-workspace";
+  const fixtures = JSON.parse(await readFile(new URL("../../config/erp/local-checkouts.json", import.meta.url), "utf8"));
+  const google = { key, label: "Google", ...fixtures[key], release: fixtures[key].apiReleaseUid,
+    site: fixtures[key].siteReleaseUid, requiredModuleKeys: ["finance"] };
+  const writes: Record<string, unknown>[] = [];
+  let registered = false;
+  let bound = false;
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/connector-catalog/")) return Response.json({ connectors: registered ? [{ key, site: true }] : [] });
+    if (url.endsWith("/connector-registry/")) return Response.json({ revision: 3, bindings: bound ? [{ connector_key: key }] : [] });
+    if (url.endsWith("/connector-bindings/google-workspace/")) writes.push(JSON.parse(String(init.body)));
+    else assert.ok(url.endsWith("/connector-catalog/google-workspace/deployment/"));
+    return Response.json({});
+  });
+  const register = () => registerLocalConnectors("https://example.invalid", [google]);
+  await register();
+  bound = true;
+  await register();
+  bound = false;
+  registered = true;
+  await register();
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].expected_revision, 3);
+  assert.deepEqual((writes[0].workflows as string[]).filter(key => key.startsWith("finance.")),
+    ["finance.mail-import", "finance.drive-import"]);
+});
+
+test("one negotiated review contract also covers historic email and cloud sources", () => {
+  assert.equal(selectDocumentContract([statementContract]), undefined);
+  assert.equal(selectDocumentContract([documentContract]), documentContract);
+  assert.equal(selectDocumentContract([documentContract, documentContractV2]), documentContractV2);
+  assert.equal(selectDocumentContract([documentContractV2]), documentContractV2);
+  assert.equal(pathFor(review), documentPathV2);
+  assert.equal(operationPath(review), documentPathV2 + "operations/");
+  assert.deepEqual(queryFor(review), { review: true, operating_company_uid: company });
+  assert.deepEqual(queryFor(history), { target_kind: "invoice", target_uid: target, operating_company_uid: company });
+  assert.equal(sourceLabel(receipt), "Other drive");
+  assert.equal(sourceLabel({ ...receipt, source_display_name: null }), "Cloud storage");
+  const legacy: DeliveryV2 = { ...resolved, receipt_uid: "8609c676-336e-497c-97da-150632ed478f",
+    document_kind: null, source_channel: "email", source_display_name: "", can_download_original: false };
+  assert.equal(sourceLabel(legacy), "Email");
+  const sources = { ...queue, items: [resolved, legacy] };
+  assert.equal(validatePage(sources, history, 0), sources);
+  assert.throws(() => validatePage(sources, review, 0));
+  assert.throws(() => validatePage(sources, { ...history, target_kind: "expense" }, 0));
+  assert.throws(() => validatePage(sources, { ...history, company: target }, 0));
+});
+
+test("reject malformed v2 and connector-only projections instead of interpreting them as v1", () => {
+  assert.equal(validatePage(queue, review, 0), queue);
+  assert.throws(() => validatePage(queue, scope, 0));
+  assert.throws(() => validatePage({ ...queue, items: [receipt, receipt] }, review, 0));
+  assert.throws(() => validatePage({ ...queue, items: [invoice] }, review, 0));
+  for (const change of [
+    { source_channel: "drive" }, { receipt_uid: "bad" }, { source_display_name: company }, { segment: 0 },
+    { operating_company_uid: target }, { summary: { ...receipt.summary, gross_total: 25 } }, { target_kind: "expense" },
+    { candidates: [{ ...receipt.candidates[0], version: 0 }] }, { original_sha256: "hidden" }, { actions: ["post"] },
+    { can_download_original: false }, { original_confirmed: false }, { source_display_name: "file\npath" },
+    { source_display_name: "person@example.invalid" }, { source_display_name: "folder/invoice.pdf" },
+  ]) assert.throws(() => validatePage({ ...queue, items: [{ ...receipt, ...change } as DeliveryV2] }, review, 0));
+});
+
+test("decisions check current access, candidate identity and version, and the recorded delivery", () => {
+  assert.ok(currentDecision(receipt, receipt, review, "link", target));
+  assert.ok(currentDecision(receipt, receipt, review, "defer", ""));
+  assert.ok(!currentDecision(receipt, receipt, review, "separate", ""));
+  assert.ok(!currentDecision(receipt, { ...receipt, actions: ["defer"] }, review, "link", target));
+  assert.ok(!currentDecision(receipt, { ...receipt, candidates: [{ ...receipt.candidates[0], version: 5 }] },
+    review, "link", target));
+  assert.ok(confirmed(receipt, resolved, review, "link", target));
+  assert.ok(confirmed(receipt, { ...resolved, target_version: 5 }, review, "link", target));
+  assert.ok(!confirmed(receipt, { ...resolved, target_version: 6 }, review, "link", target));
+  assert.ok(!confirmed(receipt, { ...resolved, segment: 2 }, review, "link", target));
+  assert.ok(!confirmed(receipt, { ...resolved, source_channel: "email" }, review, "link", target));
+  assert.ok(confirmed(receipt, { ...receipt, status: "deferred", version: 4 }, review, "defer", ""));
+});
 const statement = { contract: statementContract, receipt_uid: "entry", version: 1, bank_account_uid: "card",
   movement_uid: null, movement_version: null, origin: "user_upload", entry_kind: "purchase", signed_amount: "-30.00",
   currency_code: "EUR", booking_date: "2026-12-01", page: 2, row_locator: 7, reason: null,

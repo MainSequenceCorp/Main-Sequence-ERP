@@ -11,7 +11,8 @@ import { reviewPath } from "../../../../src/erp/finance/intake";
 applyBaseTestTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 const params = new URLSearchParams(location.search);
 const api = new FinanceApi((path, init) => fetch(path, init), params.has("legacy") ? [] : [
-  "finance.document-admission@v1",
+  ...(!params.has("onlyV2") ? ["finance.document-admission@v1"] : []),
+  ...(params.has("v2") ? ["finance.document-admission@v2"] : []),
   ...(!params.has("onlyExport") ? ["finance.statement-intake@v1"] : []),
   ...(params.has("exports") ? ["finance.export-intake@v1"] : []),
 ]);
@@ -23,6 +24,7 @@ createRoot(document.getElementById("root")!).render(
     : <div className="erp-control-surface">
         <IntakeReviews api={api} canWrite={writer} scope={params.has("bank")
           ? { bank_account_uid: "card" }
-          : { target_kind: "invoice", target_uid: "bill", company: "company" }} />
+          : { target_kind: params.has("expense") ? "expense" : "invoice",
+              target_uid: params.get("target") ?? "bill", company: params.get("company") ?? "company" }} />
       </div>
 );

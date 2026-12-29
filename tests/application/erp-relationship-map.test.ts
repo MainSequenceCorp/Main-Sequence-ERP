@@ -42,6 +42,16 @@ test("search combines module and words, and the company hierarchy retains its di
     from === "subsidiary" && forward === "belongs to a" && to === "parent-company" && reverse === "is the parent of a"));
 });
 
+test("Finance imports distinguish supplier receipts from Purchasing fulfillment and submitted files from saved invoice files", () => {
+  const delivery = readGraphLocation("?concept=invoice-delivery").selected;
+  assert.equal(concepts.get(delivery).name, "Document delivery");
+  assert.equal(findConcepts("finance", "purchase receipt")[0].id, "supplier-receipt");
+  assert.equal(findConcepts("purchasing", "purchase receipt")[0].id, "purchase-receipt");
+  const neighbors = concepts.get(delivery).connections.map(edge => edge.target);
+  assert.ok(neighbors.includes("supplier-receipt") && !neighbors.includes("purchase-receipt"));
+  assert.ok(neighbors.includes("submitted-original") && !neighbors.includes("original-invoice-file"));
+});
+
 test("fresh entry, All modules and legacy links contain the full catalog and every business relationship", () => {
   for (const url of ["", "?open=", "?module=directory", "?concept=operating-company&open=module:settings,operating-company"]) {
     const state = readGraphLocation(url);

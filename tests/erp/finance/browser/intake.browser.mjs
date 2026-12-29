@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createServer } from "vite";
+import { checkDocumentReviews } from "./document-reviews.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const entry = "tests/erp/finance/browser/intake.fixture.tsx";
@@ -200,14 +201,14 @@ try {
     assert.deepEqual(decision, { action: "link", expected_version: 1, reason: "Verified both files",
       movement_uid: "other", expected_movement_version: 5 });
     // Exercise the real readiness gate and entry point as well as the scoped fixture.
-    let advertised = false;
+    let advertised = [];
     await page.route("**/api/erp/v1/bootstrap/", route => route.fulfill({ json: {
       modules: ["base", "finance"].map(key => ({ key, provisioned: true, active: true, can_access: true, prerequisites: [] })),
       preferences: { hidden_module_keys: [], version: 1 }, policy_version: 1, can_manage: false,
       current_user: { uid: "operator" }, organization_environment_uid: "local",
     } }));
     await page.route("**/api/finance/v1/ready/", route => route.fulfill({ json: {
-      capabilities: ["finance.read"], sales_enabled: false, contracts: advertised ? [doc.contract] : [],
+      capabilities: ["finance.read"], sales_enabled: false, contracts: advertised,
     } }));
     await page.route("**/api/finance/v1/invoices/discovery/", route => route.fulfill({ json: {
       contract: "command-center.resource_discovery@v1",
@@ -225,12 +226,34 @@ try {
       throw error;
     });
     assert.equal(await button("Review imports").count(), 0);
-    advertised = true;
+    advertised = [doc.contract];
     await page.reload();
     await button("Review imports").click();
     await page.waitForURL("**/finance/document-reviews");
     await page.getByText("No entries found.").waitFor();
     assert.equal(writes.length, 3);
+    // Synthetic response from Finance #31's authenticated SQLite route test.
+    const version2 = "finance.document-admission@v2";
+    advertised = [doc.contract, version2];
+    await page.route("**/api/finance/v2/document-deliveries/?*", route => route.fulfill({ json: {
+      contract: version2, page_index: 0, has_next: false,
+      items: [{ contract: version2, receipt_uid: "11e965a0-5591-53d5-8ff4-f58a0d64ba5b", version: 1,
+        source_channel: "cloud_storage", source_display_name: "Google Drive",
+        operating_company_uid: "3652e02f-777b-4325-8501-476b842d6f30",
+        operating_company_display_name: "Finance fixture 64460f73", segment: 1,
+        document_kind: "purchase_receipt", reference: null,
+        summary: { supplier_display_name: "Finance fixture e2a4b80a", issue_date: "2026-12-01",
+          currency: "EUR", gross_total: "120.00" }, status: "review", original_confirmed: true,
+        can_download_original: true, occurred_at: "2026-12-29T14:04:32.349050Z",
+        target_kind: null, target_uid: null, target_version: null,
+        differences: ["purchase_receipt", "reference"], candidates: [], actions: ["defer"] }],
+    } }));
+    await page.goto(server.resolvedUrls.local[0] + "finance/invoices");
+    await button("Review imports").click();
+    await page.getByText(/Purchase receipt · Finance fixture e2a4b80a · 2026-12-01 · EUR 120.00/).waitFor();
+    assert.equal(await button("Defer").count(), 0);
+    assert.equal(await button("Download submitted original").count(), 0);
+    await checkDocumentReviews(page, go, button);
     assert.deepEqual(errors, []);
     console.log("Intake review passed", mobile ? "phone" : "desktop", colorScheme);
     await page.close();

@@ -80,26 +80,61 @@ bank charge has its own assignment for that account.
 If you see no new draft, check for an existing bill with the same supplier
 and invoice number. A second delivery can point to that bill. An invoice
 addressed to a person may appear under [Employee expenses](../employee-expenses/index.md).
-If the import could not verify the evidence, check the Inbox review queue.
+For an email that still needs attention, check the Inbox review queue.
 
 ### Review repeated deliveries
 
-When **Source history** is available, check which copies came from Gmail
-or Google Drive. Two inboxes can receive the same bill. Each delivery keeps
-its own history, even when both refer to the same saved invoice.
+A delivery is one copy submitted to Finance. For example, two inboxes and
+Google Drive could supply the same invoice. **Source history** on the bill
+or [employee expense](../employee-expenses/index.md) can show all three
+deliveries against one record. A different scan may still need review.
+Leave the accounts connected. Other imports can continue.
 
-1. In **Finance → Invoices and bills**, choose **Review imports** if available.
-   Check the company, reference, original file status and differences. A
-   scanned copy may need review even when the amount matches.
-2. Choose **Link to existing** only if you verified the same document. For
-   a genuinely distinct invoice, choose **Keep separate** and enter its
-   distinct reference. Choose **Defer** if you need more evidence.
-3. Give a reason and confirm. If the result is uncertain, choose **Check
-   decision**. Open the saved bill or expense to verify it. Posting and
-   payment are separate actions.
+If your organization has enabled **Private Drive preview**, the account
+owner can open [Settings → Connectors](../../base/connectors/index.md) and
+choose **Configure** for Google Workspace. Open the Drive workflow and
+choose **Review with DocumentIntelligence**. Select the company, enter the
+folder ID and, for a Shared Drive, its drive ID. **Include subfolders**
+allows scanning the whole selected tree. **Start or resume preview** sends
+eligible files for extraction. Keep the preview open to advance it or
+return later to resume.
 
-Only permitted decisions appear. Leave the accounts connected. An unresolved
-delivery can wait while other invoices continue to import.
+Open the proposed details and compare each image citation with its source.
+Choose **I verified every image** only after checking them all. To deliver a
+reviewed copy, choose **Submit to Finance** and confirm **Send original to
+Finance**. An unreadable file may still need attention in Drive. If a
+delivery is uncertain, use **Check receipt**. Finance reviewers see only
+submitted copies they can access. An empty queue doesn't establish whether
+a folder scan finished.
+
+1. Choose **Finance → Invoices and bills → Review imports** if available.
+   Check the operating company, source and differences. When the document
+   details are available, compare the supplier, date, currency, total and
+   printed reference. **Email** or **Cloud storage** may appear when the
+   service name is unavailable.
+2. If offered, choose **Download submitted original** to inspect this copy.
+   Compare it with the file under **Supporting documents** on the proposed
+   bill or expense. A confirmed original means Finance retained the file.
+   Downloading the submitted copy and deciding a match require approval
+   rights as well as Finance editing access.
+3. Choose an available action below. Give a **Reason** and confirm. If the
+   result is uncertain, choose **Check decision**. If Finance still
+   cannot find the request, **Retry same decision** reuses it.
+   If the record changed, reload and compare the latest copies. After a
+   link or a new draft, open the saved record and check **Source history**.
+
+| Action | When to use it |
+| --- | --- |
+| **Link to existing** | Select the proposed bill or expense. Where available, choose **Compare supplier bill** or **Compare employee expense** to check the saved record before linking. Linking a scan keeps the earlier original intact. |
+| **Keep separate** | The evidence establishes a different purchase and Finance offers a new draft. If **Distinct reference** appears, enter only a verified reference. Otherwise Finance uses the details on the document. |
+| **Defer** | The match is uncertain or you need more evidence. The delivery stays open. This may be the only available action. |
+
+If a purchase receipt shows **Reference unavailable**, leave the number
+unknown. Two receipts for €25 on the same day could represent different
+purchases. Check each original. For a company purchase, link a verified
+bill if offered. Otherwise defer until you can establish the match. A
+receipt alone cannot tell you that an employee paid. Reviewing an import
+doesn't post a bill or record a payment.
 
 ### Manage automatic posting
 

@@ -7,7 +7,7 @@ import {EmployeeExpenses} from "./EmployeeExpenses";
 import {AutomaticPostingSettings} from "./AutomaticPostingSettings";
 import {automaticPostingPath} from "./navigation";
 import {IntakeReviews} from "./IntakeReviews";
-import {documentContract, reviewPath} from "./intake";
+import {selectDocumentContract, reviewPath} from "./intake";
 import {Button} from "@dev-mainsequence/command-center-sdk/controls";
 const AccountingWorkspace = lazy(() => import("./accounting/AccountingWorkspace")
   .then(module => ({default: module.AccountingWorkspace})));
@@ -19,7 +19,7 @@ export function FinanceWorkspace({api,capabilities,salesEnabled,path,navigate}:{
  if(api.accounting && !capabilities.includes("finance.read")) return <ApplicationPage><p role="alert">You don’t have access to Finance.</p></ApplicationPage>;
  if (path === reviewPath) return <ApplicationPage className="erp-control-surface" maxWidth="content">
    <Button onClick={() => navigate("/finance/invoices")}>Back to invoices and bills</Button>
-   {api.contracts.includes(documentContract)
+   {selectDocumentContract(api.contracts)
      ? <IntakeReviews api={api} scope={{review:true}} canWrite={capabilities.includes("finance.write")} />
      : <p role="status">Invoice import review is unavailable.</p>}
  </ApplicationPage>;
@@ -40,7 +40,7 @@ function FinanceDocuments({api,capabilities,salesEnabled,path,navigate}:{api:Fin
          primaryActions={[
            ...(canWrite ? [{id:"create", label: invoices ? "New invoice or bill" : "Record payment", tone:"primary" as const,
              onSelect: () => navigate("/finance/" + resource + "/new")}] : []),
-           ...(invoices && api.contracts.includes(documentContract)
+           ...(invoices && selectDocumentContract(api.contracts)
              ? [{id:"review-imports", label:"Review imports", onSelect: () => navigate(reviewPath)}] : []),
            ...(canWrite && salesEnabled && invoices
              ? [{id:"from-sales", label:"Invoice Sales order", onSelect: () => navigate("/finance/invoices/from-sales")}] : []),

@@ -1,5 +1,6 @@
 import { defineResourceApplication,type ResourceListResult } from "@dev-mainsequence/command-center-sdk/resource";
 import { invoiceStatusCell } from "./InvoiceStatusCell";
+import { documentPathV2 } from "./intake";
 import type { Accounting } from "./accounting/model";
 import { accountingClient } from "./accounting/client";
 import { createStaticCollectionAdapter } from "../collections";
@@ -201,6 +202,14 @@ export class FinanceApi {
   }
   async downloadInvoiceDocument(uid: string, documentUid: string, signal: AbortSignal) {
     return this.downloadDocument(`${ROOT}/invoices/${uid}/documents/${documentUid}/`, signal);
+  }
+  async downloadDeliveryOriginal(receiptUid: string, version: number, signal: AbortSignal) {
+    const path = `${documentPathV2}${encodeURIComponent(receiptUid)}/original/?expected_version=${version}`;
+    const { blob } = await this.downloadDocument(path, signal);
+    const suffix = new Map([["application/pdf", "pdf"], ["image/png", "png"], ["image/jpeg", "jpg"]])
+      .get(blob.type.split(";")[0]);
+    if (!suffix || !blob.size) throw new Error("Cannot verify the submitted file.");
+    return { blob, filename: "submitted-original." + suffix };
   }
   employeeExpense(uid: string, signal: AbortSignal) {
     return this.request<EmployeeExpense>({ path: `${expenseRoot}${encodeURIComponent(uid)}/`, signal });

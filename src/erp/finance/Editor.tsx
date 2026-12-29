@@ -168,7 +168,7 @@ export function Editor({api,resource,uid,canWrite,canPost,navigate}:{api:Finance
      operation(() => api.changeInvoiceDocument(record.uid, record.version, requestUid, command))}
  />}
  {posting && <ImportInformation check={posting} />}
- {invoice && record?.kind === "vendor" && <IntakeReviews api={api}
+ {invoice && record?.kind === "vendor" && <IntakeReviews api={api} canWrite={canWrite}
    scope={{target_kind:"invoice",target_uid:record.uid,company:record.operating_company_uid}} />}
  {record&&<>
  {!invoice&&canPost&&record.state==='posted'&&<ApplicationCard header={<h2>Allocate payment</h2>}><ApplicationPageStack><FormField label="Invoice or bill" help="Choose a posted invoice or bill with the same customer or vendor, company and currency as this payment." required disabled={pending||blocked}><Reference api={api} resource="invoices" label="Invoice or bill" value={invoiceUid} onChange={setInvoiceUid}/></FormField><FormField label="Allocation amount" help="Enter how much of this payment to apply. It cannot exceed either record's remaining balance." required disabled={pending||blocked}><Input inputMode="decimal" placeholder="e.g. 100.00" value={allocationAmount} onChange={e=>setAllocationAmount(e.target.value)}/></FormField><Button variant="primary" disabled={!invoiceUid||!allocationAmount||pending||blocked} onClick={()=>setDialog('allocate')}>Allocate payment</Button></ApplicationPageStack></ApplicationCard>}

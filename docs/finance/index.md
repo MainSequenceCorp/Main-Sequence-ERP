@@ -30,8 +30,10 @@ when a required action is unavailable.
 
 ## Choose a feature
 
-- [Invoices and bills](invoices/index.md): create customer invoices or vendor bills,
-  invoice a confirmed Sales order, and inspect amounts due.
+- [Invoices and bills](invoices/index.md) lets you create customer invoices or
+  vendor bills, invoice a confirmed Sales order and inspect amounts due. If
+  **Review imports** is available, you can also
+  [compare repeated deliveries](invoices/index.md#review-repeated-deliveries).
 - [Automatic posting](automatic-posting/index.md) lets you choose which
   imported bills Finance can record in the company’s accounts automatically.
 - [Employee expenses](employee-expenses/index.md) shows draft expenses from the

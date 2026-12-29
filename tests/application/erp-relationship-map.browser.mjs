@@ -203,8 +203,24 @@ try {
     }
     await guide.click();
     await page.locator("h3#review-a-proposed-match").waitFor();
+    await page.goto(origin + "/docs/relationship-map/?concept=invoice-delivery");
+    for (const [target, forward, reverse] of [
+      ["Operating company", "belongs to an", "can receive a"],
+      ["Connector installation", "can arrive through a", "can submit a"],
+      ["Submitted original", "can retain a", "belongs to a"],
+      ["Supplier receipt", "can contain a", "can arrive in a"],
+      ["Supplier bill", "can identify a", "can be identified by a"],
+      ["Employee expense", "can identify an", "can be identified by a"],
+    ]) {
+      await selected.getByText(`Document delivery ${forward} ${target}.`, {exact: true}).waitFor();
+      await button(selected, target).click();
+      await selected.getByText(`${target} ${reverse} Document delivery.`, {exact: true}).waitFor();
+      await button(selected, "Document delivery").click();
+    }
+    await guide.click();
+    await page.locator("h3#review-repeated-deliveries").waitFor();
+    await page.getByText("Download submitted original", {exact: true}).waitFor();
     for (const [id, source, forward, target, reverse, heading] of [
-      ["invoice-delivery", "Invoice delivery", "can identify a", "Supplier bill", "can be identified by an", "review-repeated-deliveries"],
       ["statement-entry", "Statement entry", "can describe a", "Bank transaction", "can be described by a", "check-an-uploaded-statement-entry"],
       ["card-repayment", "Card repayment match", "links each side to a", "Bank transaction", "can be one side of a", "match-a-card-repayment"],
       ["export-entry", "Transaction export entry", "can describe a", "Bank transaction", "can be described by a", "check-a-transaction-export"],
