@@ -272,6 +272,25 @@ developer session was restored. These checks cover separate handoffs.
 Production Drive authorization, workload delegation and delivery through
 the hosted ERP site remain separate release checks.
 
+### Drive handoff verified on 30 December 2026
+
+The Google owner verified `6d745a3` against the HTTP v1 response models,
+including recovery after a lost upload acknowledgement and checks on page
+and image evidence. A synthetic numberless PDF went through the Google
+adapter and the Finance owner's local v2 routes. Replay and two receipt
+lookups identified the same review. The handoff used synthetic identities
+and simulated upstream services. The ERP browser then consumed the Finance
+owner's read-only SQLite snapshot. On both desktop and phone it found the
+exact receipt once, downloaded the original on request and matched the
+source SHA-256. For this variant of the response check, pass
+`FINANCE_FIXTURE_RECEIPT_UID` and `FINANCE_FIXTURE_SHA256` in place of
+the shared bill UID. Use only a synthetic test original.
+
+[ERP #19](https://github.com/MainSequenceCorp/Main-Sequence-ERP/issues/19)
+adds [direct document intake](../base/direct-document-intake-adr.md) on the
+same page. This independent control can be absent while the Drive and email
+queue remains usable. A direct upload never submits a Finance decision.
+
 ### Activation and reversal
 
 Roll out after the API publishes the agreed projection. For rollback, stop

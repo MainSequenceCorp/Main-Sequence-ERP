@@ -52,6 +52,14 @@ test("Finance imports distinguish supplier receipts from Purchasing fulfillment 
   assert.ok(neighbors.includes("submitted-original") && !neighbors.includes("original-invoice-file"));
 });
 
+test("direct extraction belongs to one version and never implies an invoice or payment", () => {
+  const adjacent = (key: string) => concepts.get(key).connections.map(edge => edge.target).sort();
+  assert.deepEqual(adjacent("direct-document"), ["document-version", "operating-company"]);
+  assert.deepEqual(adjacent("document-version"), ["direct-document", "extraction-outcome"]);
+  assert.deepEqual(adjacent("extraction-outcome"), ["document-version"]);
+  assert.equal(findConcepts("directory", "direct document")[0].id, "direct-document");
+});
+
 test("fresh entry, All modules and legacy links contain the full catalog and every business relationship", () => {
   for (const url of ["", "?open=", "?module=directory", "?concept=operating-company&open=module:settings,operating-company"]) {
     const state = readGraphLocation(url);

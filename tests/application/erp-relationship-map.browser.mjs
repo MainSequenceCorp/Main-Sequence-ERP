@@ -203,6 +203,19 @@ try {
     }
     await guide.click();
     await page.locator("h3#review-a-proposed-match").waitFor();
+    for (const [id, source, forward, target, reverse] of [
+      ["direct-document", "Direct document", "belongs to an", "Operating company", "can own a"],
+      ["direct-document", "Direct document", "has a", "Document version", "belongs to a"],
+      ["document-version", "Document version", "can have an", "Extraction outcome", "describes a"],
+    ]) {
+      await page.goto(origin + "/docs/relationship-map/?concept=" + id);
+      await selected.getByText(source + " " + forward + " " + target + ".", {exact: true}).waitFor();
+      await button(selected, target).click();
+      await selected.getByText(target + " " + reverse + " " + source + ".", {exact: true}).waitFor();
+      await button(selected, source).click();
+    }
+    await guide.click();
+    await page.locator("h3#upload-and-track-a-document").waitFor();
     await page.goto(origin + "/docs/relationship-map/?concept=invoice-delivery");
     for (const [target, forward, reverse] of [
       ["Operating company", "belongs to an", "can receive a"],

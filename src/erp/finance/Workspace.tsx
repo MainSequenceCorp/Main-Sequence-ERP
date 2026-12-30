@@ -1,5 +1,7 @@
 import {lazy, Suspense, useMemo} from "react";
-import {ApplicationPage} from "@dev-mainsequence/command-center-sdk/layout";
+import {ApplicationPage, ApplicationPageStack} from "@dev-mainsequence/command-center-sdk/layout";
+import {DirectDocuments} from "../base/DirectDocuments";
+import {intakeContract} from "../base/documents";
 import {ResourceListPage} from "@dev-mainsequence/command-center-sdk/views";
 import {FinanceApi} from "./api";
 import {Editor} from "./Editor";
@@ -18,10 +20,13 @@ export function FinanceWorkspace({api,capabilities,salesEnabled,path,navigate}:{
  </Suspense>;
  if(api.accounting && !capabilities.includes("finance.read")) return <ApplicationPage><p role="alert">You don’t have access to Finance.</p></ApplicationPage>;
  if (path === reviewPath) return <ApplicationPage className="erp-control-surface" maxWidth="content">
-   <Button onClick={() => navigate("/finance/invoices")}>Back to invoices and bills</Button>
-   {selectDocumentContract(api.contracts)
-     ? <IntakeReviews api={api} scope={{review:true}} canWrite={capabilities.includes("finance.write")} />
-     : <p role="status">Invoice import review is unavailable.</p>}
+   <ApplicationPageStack>
+     <div><Button onClick={() => navigate("/finance/invoices")}>Back to invoices and bills</Button></div>
+     {api.contracts.includes(intakeContract) && <DirectDocuments api={api} alongsideReviews={!!selectDocumentContract(api.contracts)} />}
+     {selectDocumentContract(api.contracts)
+       ? <IntakeReviews api={api} scope={{review:true}} canWrite={capabilities.includes("finance.write")} />
+       : !api.contracts.includes(intakeContract) && <p role="status">Invoice import review is unavailable.</p>}
+   </ApplicationPageStack>
  </ApplicationPage>;
  if(path===automaticPostingPath) return <AutomaticPostingSettings api={api} canPost={capabilities.includes("finance.post")}/>;
  if(section==="employee-expenses") return <EmployeeExpenses api={api} uid={expenseUid} canWrite={capabilities.includes("finance.write")} navigate={navigate}/>;
@@ -40,7 +45,7 @@ function FinanceDocuments({api,capabilities,salesEnabled,path,navigate}:{api:Fin
          primaryActions={[
            ...(canWrite ? [{id:"create", label: invoices ? "New invoice or bill" : "Record payment", tone:"primary" as const,
              onSelect: () => navigate("/finance/" + resource + "/new")}] : []),
-           ...(invoices && selectDocumentContract(api.contracts)
+           ...(invoices && (selectDocumentContract(api.contracts) || api.contracts.includes(intakeContract))
              ? [{id:"review-imports", label:"Review imports", onSelect: () => navigate(reviewPath)}] : []),
            ...(canWrite && salesEnabled && invoices
              ? [{id:"from-sales", label:"Invoice Sales order", onSelect: () => navigate("/finance/invoices/from-sales")}] : []),

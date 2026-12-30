@@ -2,6 +2,7 @@
 // business relationships below and can be explored from either end.
 export const baseBranches = [
   ["operating-company", ["parent-company", "subsidiary", "currency", "workspace-roster-enrollment"]],
+  ["direct-document", ["document-version", "extraction-outcome"]],
   ["organization", ["directory-record", "supplier", "supplier-assignment", "merchant-alias", "business-entity-merge", "business-entity-alternate-name"]],
   ["person", ["person-email-address", "workspace-user-link", "affiliation", "customer"]],
   ["address", ["country", "subdivision"]],
@@ -11,6 +12,9 @@ export const baseBranches = [
 
 export default {
   concepts: [
+    ["direct-document", "Direct document", "A file registered for an operating company before a bill exists. Use its document number to add a correction or check progress in Review imports.", "/finance/invoices/"],
+    ["document-version", "Document version", "One saved copy of a direct document. Adding a correction preserves the earlier files and makes the new version current.", "/finance/invoices/"],
+    ["extraction-outcome", "Extraction outcome", "The processing result for one version. A duplicate can be recognized without processing the same file again. A successful extraction creates no accounting entry.", "/finance/invoices/"],
     ["operating-company", "Operating company", "One of your own business entities, set up to employ people, run departments, or issue orders and invoices. Each business entity can have one operating company. Manage these records under Settings → Operating companies.", "/directory/operating-companies/"],
     ["subsidiary", "Subsidiary", "An operating company with a parent company. For example, a regional company can belong to a group company.", "/directory/operating-companies/"],
     ["parent-company", "Parent company", "An operating company that another operating company names as its parent.", "/directory/operating-companies/"],
@@ -39,6 +43,9 @@ export default {
     ["personal-preferences", "Personal preferences", "Your preferred language and time zone for working in the ERP.", "/settings/user-preferences/"],
   ],
   relationships: [
+    ["direct-document", "belongs to an", "operating-company", "can own a"],
+    ["direct-document", "has a", "document-version", "belongs to a"],
+    ["document-version", "can have an", "extraction-outcome", "describes a"],
     ["subsidiary", "belongs to a", "parent-company", "is the parent of a"],
     ["subsidiary", "is a kind of", "operating-company", "can be a"],
     ["parent-company", "is a kind of", "operating-company", "can be a"],

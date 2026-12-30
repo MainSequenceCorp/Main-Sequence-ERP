@@ -1,0 +1,23 @@
+.direct-documents-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+
+.direct-document {
+  display: grid;
+  gap: .75rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  padding-block: .75rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.direct-document :is(h4, p) { margin: 0; }
+
+.direct-document-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .75rem 1rem;
+}

@@ -136,6 +136,33 @@ bill if offered. Otherwise defer until you can establish the match. A
 receipt alone cannot tell you that an employee paid. Reviewing an import
 doesn't post a bill or record a payment.
 
+### Upload and track a document
+
+Use **Review imports** to track a file before a bill exists. If you also
+review connector deliveries, choose **Upload or track documents**. These
+controls appear when direct intake is available to you.
+
+1. Check **Operating company**. Choose **Upload document** and select one
+   PDF, PNG or JPEG within the size shown. Choose **Save document**.
+2. Keep the document number. **Version history** shows the current file
+   first. For a correction, choose **Add version** on that document, check
+   the number and choose **Save new version**. Earlier versions stay in
+   history, even if an earlier extraction finishes later.
+3. Use **Start extraction** if offered. If a delay appears, wait and choose
+   **Refresh documents**. Use **Check progress** or **Retry extraction**
+   when available. **Extracted** means the file was processed. This step
+   creates no bill, expense or payment.
+
+**Duplicate** means an earlier copy was recognized. Check for an existing
+submission, including in the Drive and email review queue. **Needs review**
+means the result requires a separate check. For **Failed**, check the
+original before supplying a corrected version.
+
+If confirmation is lost, choose **Retry same upload** while the form is
+open. If you left the page, check the history before uploading again.
+If another person saved a version first, compare the current file details
+before adding a version.
+
 ### Manage automatic posting
 
 Open [Finance → Settings → Automatic posting](../automatic-posting/index.md). Choose the operating

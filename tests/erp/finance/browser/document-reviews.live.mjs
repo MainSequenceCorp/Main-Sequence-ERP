@@ -1,14 +1,18 @@
-// Use the Finance owner's disposable, read-only SQLite fixture with one
-// numberless receipt and one bill shared by two inboxes and Google Drive.
+// The Finance owner's disposable, read-only SQLite fixture can include an exact
+// Drive receipt, a bill shared by two inboxes and Drive, or both.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "vite";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-const { FINANCE_FIXTURE_PORT: port, FINANCE_FIXTURE_COMPANY_UID: company, FINANCE_FIXTURE_BILL_UID: bill } = process.env;
+const { FINANCE_FIXTURE_PORT: port, FINANCE_FIXTURE_COMPANY_UID: company, FINANCE_FIXTURE_BILL_UID: bill,
+  FINANCE_FIXTURE_RECEIPT_UID: receiptId, FINANCE_FIXTURE_SHA256: digest } = process.env;
 assert.match(port, /^[1-9]\d{0,4}$/);
-for (const uid of [company, bill]) assert.match(uid, /^[a-f0-9-]{36}$/);
+assert.ok(bill || receiptId);
+for (const uid of [company, ...[bill, receiptId].filter(Boolean)]) assert.match(uid, /^[a-f0-9-]{36}$/);
+if (receiptId) assert.match(digest, /^[a-f0-9]{64}$/);
 const api = new URL("http://127.0.0.1:" + port);
 const ready = "/api/finance/v1/ready/";
 const deliveries = "/api/finance/v2/document-deliveries/";
@@ -66,8 +70,11 @@ try {
     assert.ok((await (await capabilities).json()).contracts.includes(contract));
     const review = await (await queue).json();
     assert.equal(review.contract, contract);
-    const receipt = review.items.find(item => item.document_kind === "purchase_receipt" && item.reference === null);
+    const receipt = review.items.find(item => item.document_kind === "purchase_receipt" && item.reference === null &&
+      (!receiptId || item.receipt_uid === receiptId));
     assert.ok(receipt?.can_download_original);
+    assert.equal(receipt.source_channel, "cloud_storage");
+    if (receiptId) assert.equal(review.items.filter(item => item.receipt_uid === receiptId).length, 1);
     assert.equal(receipt.operating_company_uid, company);
     await page.getByText(/Reference unavailable/).first().waitFor();
     await page.getByText(/Purchase receipt · /).first().waitFor();
@@ -79,10 +86,11 @@ try {
     const file = await download;
     assert.match(file.suggestedFilename(), /^submitted-original\.(pdf|jpg|png)$/);
     assert.ok(original?.length && (await readFile(await file.path())).equals(original));
+    if (digest) assert.equal(createHash("sha256").update(original).digest("hex"), digest);
     await file.delete();
 
     const historyUrl = origin + "/history-test?v2&onlyV2&target=" + bill + "&company=" + company;
-    for (const reload of [false, true]) {
+    for (const reload of bill ? [false, true] : []) {
       const history = responseFor(deliveries);
       if (reload) await page.reload();
       else await page.goto(historyUrl);
@@ -102,7 +110,7 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     }
     assert.deepEqual(errors, []);
-    console.log("Verified Finance v2 review, explicit download and shared history after reload", mobile ? "phone" : "desktop");
+    console.log("Verified Finance v2 review and explicit download", { mobile, digestVerified: !!digest, history: !!bill });
     await page.close();
   }
 } finally {
