@@ -68,7 +68,7 @@ try {
       if (!get && pathname === root) {
         const command = request.postDataJSON();
         writes.push(command);
-        if (mode === "stale") return deny(409);
+        if (mode === "stale" || mode === "same-pending") return deny(409);
         if (mode === "revoked") return deny(403);
         if (writes.length === 1) { list = [source]; return route.abort(); }
         if (command.document_uid) {
@@ -131,26 +131,38 @@ try {
     assert.match(writes[0].request_uid, /^[0-9a-f-]{36}$/);
     assert.deepEqual(writes[0], {request_uid: writes[0].request_uid, operating_company_uid: company,
       expected_head_revision: 0, content_base64: file.buffer.toString("base64"), media_type: file.mimeType});
+    mode = "same-pending";
+    await button("Add version").click();
+    await upload.setInputFiles(file);
+    await button("Save new version").click();
+    await page.getByText(/If the same file is queued/).waitFor();
+    await text("Document 17 · Version 1 · Current").waitFor();
+    assert.equal(writes[2].expected_head_revision, 1);
+    assert.equal(syncs.length, 0);
+    mode = "upload";
     await button("Start extraction").click();
     await text("Refresh after 7 seconds to check progress.").waitFor();
     assert.deepEqual(syncs, [{operating_company_uid: company, expected_version: 1}]);
     assert.equal(await button("Check progress").count(), 0);
+    list = [{...source, status: "succeeded", version: 3, can_sync: false}];
+    await button("Refresh documents").click();
+    await text("Extracted").waitFor();
     await button("Add version").click();
     await upload.setInputFiles(file);
     await button("Save new version").click();
     await text("Document 17 · Version 2 · Current").waitFor();
     await text("Extracted").waitFor();
     await text("Duplicate").waitFor();
-    assert.equal(writes[2].expected_head_revision, 1);
-    assert.equal(writes[2].document_uid, doc);
-    assert.notEqual(writes[2].request_uid, writes[0].request_uid);
+    assert.equal(writes[3].expected_head_revision, 1);
+    assert.equal(writes[3].document_uid, doc);
+    assert.notEqual(writes[3].request_uid, writes[2].request_uid);
     assert.equal(await button("Add version").count(), 1);
     await assertCommandCenterPageLayout(page, {viewports:[viewport]});
     mode = "stale";
     await button("Add version").click();
     await upload.setInputFiles(file);
     await button("Save new version").click();
-    await page.getByText(/This document changed/).waitFor();
+    await page.getByText(/Version not saved/).waitFor();
     await button("All documents").click();
     await button("Version history").waitFor();
     await pick("Zebra Goods");
@@ -189,7 +201,7 @@ try {
     await open();
     assert.equal(reads, before);
     assert.deepEqual(errors, []);
-    assert.equal(writes.length, 5);
+    assert.equal(writes.length, 6);
     console.log("Direct upload and history passed", viewport.width);
     await page.close();
   }

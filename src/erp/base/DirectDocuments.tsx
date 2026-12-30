@@ -56,7 +56,9 @@ function Upload({ api, company, access, head, revoke, cancel, saved }: Scope & E
       if (signal.aborted) return;
       const status = statusOf(cause);
       if ([401, 403].includes(status)) return revoke();
-      if (status === 409) return cancel("This document changed. Check its current version before uploading again.");
+      if (status === 409) return cancel(head
+        ? "Version not saved. Check the current version. If the same file is queued, finish processing it first."
+        : "Upload conflict. Check the document list before uploading again.");
       if (!body || [400, 404, 413, 415, 422].includes(status)) {
         keep(undefined);
         choose(undefined);

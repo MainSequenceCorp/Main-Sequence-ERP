@@ -160,8 +160,8 @@ original before supplying a corrected version.
 
 If confirmation is lost, choose **Retry same upload** while the form is
 open. If you left the page, check the history before uploading again.
-If another person saved a version first, compare the current file details
-before adding a version.
+If a version could not be saved, compare the current file details first.
+If the same file is already queued, finish processing that version.
 
 ### Manage automatic posting
 

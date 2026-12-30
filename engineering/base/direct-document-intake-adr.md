@@ -68,6 +68,9 @@ Require can_upload and the appropriate row flag on the head for replacement
 or processing. A sync POST sends only company and expected_version to that
 revision's sync route. For a delayed retry, wait and refresh the projection
 before offering another action. A conflict requires reload and reselection.
+An identical replacement while the same original is still queued also
+returns a conflict. Show the current version and let the user resume
+processing it. Never imply that a later version was saved on a conflict.
 Discard stale data on denial. Do not echo backend details. An unconfirmed
 sync requires a fresh read before another command.
 
