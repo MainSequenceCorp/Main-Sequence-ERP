@@ -1,5 +1,5 @@
 import type { FinanceApi } from "../api";
-import type { Accounting, Choice, Receipt } from "./model";
+import {enabledExtension, type Accounting, type Choice, type Receipt} from "./model";
 
 export const accountingContract = "finance.accounting@v1";
 const root = "/api/finance/v1/accounting/";
@@ -23,6 +23,11 @@ export function accountingClient(api: Pick<FinanceApi, "request" | "contracts">,
   const path = (company: string, suffix: string) => root + id(company) + "/" + suffix + "/";
   return {
     sessionKey: session,
+    contracts: api.contracts,
+    async extension(company, area, signal, body) {
+      if (!enabledExtension(api.contracts, area)) throw new Error("Unsupported operation.");
+      return api.request({path: path(company,area), method:body ? "POST" : "GET", signal, body});
+    },
     async companies(signal) {
       const rows = await api.request<Awaited<ReturnType<Accounting["companies"]>>>({path: root + "companies/", signal});
       rows.forEach(reference);

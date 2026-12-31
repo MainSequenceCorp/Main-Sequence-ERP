@@ -40,14 +40,15 @@ export type Review = {
 };
 export type ManualLine = { account: string; amount: string; description: string };
 export type Intent =
+  | { kind: "adjustment"; uid: string; version: number }
   | { kind: "manual" | "opening"; date: string; description: string; lines: ManualLine[] }
   | { kind: "reverse"; date: string; reason: string; original: string }
   | { kind: "source"; source: SourceKey; version: number };
 export type PostedLine = ManualLine & {
-  uid: string; ordinal: number; label: string; party?: string; sourceLine?: string;
+  uid: string; ordinal: number; label: string; party?: string; sourceLine?: string; sourceLineUid?: string;
 };
 type JournalContent = { company: string; date: string; description: string; currency: string; lines: PostedLine[] };
-export type Preview = JournalContent & { token: string; expires: string };
+export type Preview = JournalContent & { token: string; expires: string; adjustment?: string };
 export type Entry = JournalContent & Choice & {
   actor: string; timestamp: string; operation: string; source?: Source;
   original?: Choice; reversal?: Choice; canReverse: boolean;
@@ -76,7 +77,19 @@ export type Report = {
   company: string; currency: string; kind: ReportKind; snapshot: string; generated: string;
   headings: string[]; rows: ReportRow[]; totals: ReportRow[]; next?: string; warnings: string[];
 };
+export type Extension = "adjustments" | "assets" | "grants" | "posted-lines";
+export function enabledExtension(contracts: readonly string[], area: Extension) {
+  const has = (key: string) => contracts.includes("finance." + key + "@v1");
+  if (area === "posted-lines") return has("assets") || has("adjustments");
+  return has(area === "grants" ? "review" : area);
+}
+export function explanation(proposal: {reason:string; translations?:Record<string,string>}, locale:string) {
+  const messages = proposal.translations;
+  return messages?.[locale] || messages?.[locale.split("-")[0]] || proposal.reason;
+}
 export interface Accounting {
+  contracts?: readonly string[];
+  extension?<T>(company: string, area: Extension, signal?: AbortSignal, body?: Record<string,unknown>): Promise<T>;
   /** Opaque partition for a single user, environment and connection. */
   readonly sessionKey: string;
   companies(signal: AbortSignal): Promise<Company[]>;
@@ -144,6 +157,8 @@ export function balanced(lines: {amount: string}[]) {
 }
 export function validPreview(preview: Preview, intent: Intent) {
   if (!preview.token || !balanced(preview.lines) || !Number.isFinite(Date.parse(preview.expires))) return false;
+  if (intent.kind === "adjustment") return preview.adjustment === intent.uid && !!preview.lines[0].sourceLineUid &&
+    preview.lines.every(line => line.sourceLineUid === preview.lines[0].sourceLineUid);
   if (intent.kind === "source") return true;
   if (preview.date !== intent.date) return false;
   if (intent.kind === "reverse") return true;

@@ -88,3 +88,20 @@ test("only known ERP sources generate record links", () => {
   assert.throws(() => sourcePath({kind: "constructor" as "payment", uid: "any"}));
   assert.throws(() => sourcePath({kind: "invoice", uid: ".."}));
 });
+
+test("optional operations stay independent and previews retain exact adjustment lineage", async () => {
+  const {enabledExtension,explanation} = await import("../../src/erp/finance/accounting/model.ts");
+  assert.equal(enabledExtension(["finance.assets@v1"],"adjustments"),false);
+  assert.equal(enabledExtension(["finance.review@v1"],"assets"),false);
+  assert.equal(enabledExtension(["finance.adjustments@v1"],"posted-lines"),true);
+  assert.equal(enabledExtension(["finance.accounting@v1"],"grants"),false);
+  assert.equal(explanation({reason:"Additional", translations:{de:"Zusätzlich"}},"de-DE"),"Zusätzlich");
+  const intent = {kind:"adjustment" as const, uid:"decision",version:2};
+  const preview = {adjustment:"decision",token:"token",expires:"2035-01-01",date:"2026-01-01",company:"a",
+    currency:"EUR",description:"Review",lines:["20","-20"].map((amount,i)=>({amount,sourceLineUid:"one",
+      account:String(i),description:"",label:"Entry",uid:String(i),ordinal:i+1}))};
+  assert.ok(validPreview(preview,intent));
+  assert.equal(validPreview({...preview,adjustment:"other"},intent),false);
+  preview.lines[0].sourceLineUid="two";
+  assert.equal(validPreview(preview,intent),false);
+});

@@ -8,6 +8,7 @@ export interface Page<T> {items:T[];pageInfo:{pageIndex:number;pageSize:number;t
 export interface ResourceInfo {key:string;label:string;}
 export class ApiError extends Error { constructor(message: string,public status: number) { super(message); } }
 export class PeopleApi {
+  contracts: string[] = [];
   constructor(private transport: (path: string,init: RequestInit) => Promise<Response>) { }
   async request<T>({ path,query,body,method="GET",signal }: Omit<ResourceHttpRequest,"method">&{ method?: ResourceHttpRequest["method"]; }): Promise<T> {
     const parameters=new URLSearchParams();

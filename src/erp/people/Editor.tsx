@@ -4,6 +4,7 @@ import {ApplicationCard,ApplicationPageStack} from "@dev-mainsequence/command-ce
 import {EntitySummary,ResourceActionConfirmationDialog,ResourceDetailShell} from "@dev-mainsequence/command-center-sdk/views";
 import {FormField} from "../FormField";
 import {ApiError,PeopleApi,ROOT,type WorkforceRecord,type DeliveryTask} from "./api";
+import {PrivateTerms} from "./PrivateTerms";
 import {Reference} from "./Reference";
 
 type Resource='employees'|'departments'|'absences';
@@ -97,6 +98,7 @@ export function Editor({api,resource,uid,canWrite,canManage,projectsEnabled,acto
  </>}
  {!locked&&<Button type="submit" variant="primary" pending={pending} disabled={!canSave}>Save record</Button>}
  </ApplicationPageStack></form></ApplicationCard>
+ {employee&&record&&record.uid===uid&&!dirty&&!blocked&&<PrivateTerms key={JSON.stringify([actorUid,uid,record.operating_company_uid])} api={api} employee={record} />}
  {employee&&record&&<ApplicationCard header={<h2>Workforce actions</h2>}><ApplicationPageStack>
  {canWrite&&record.state==='active'&&<Button disabled={pending||blocked||unknownStart} onClick={()=>navigate(`/people/absences/new?employee=${uid}`)}>New absence request</Button>}
  {canManage&&projectsEnabled&&record.state==='active'&&<>

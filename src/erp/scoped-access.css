@@ -1,0 +1,12 @@
+.erp-review, .erp-review-grid {
+  display: grid;
+  gap: var(--application-section-gap);
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.erp-review-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: end;
+}
+.erp-review button { max-inline-size: 100%; }

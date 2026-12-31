@@ -43,6 +43,105 @@ try {
       await page.getByPlaceholder("e.g. 0042").fill("0009");
       await page.getByPlaceholder("e.g. Equipment").fill("Motors");
     };
+    for (const reason of ["incomplete", "lost-post"]) {
+      const journal = "area=journals/north/j1&case=" + reason;
+      await goto(journal);
+      await button("Reverse entry").click();
+      await page.getByPlaceholder("e.g. Duplicate accrual").fill("Duplicate");
+      await button("Preview journal").click();
+      await button("Confirm posting").click();
+      await button("Check receipt").waitFor();
+      assert.deepEqual(await commands(), [{kind: "post", token: "undo"}]);
+      const receipt = await page.evaluate(() => [...window.receipts.values()][0]);
+      if (reason === "lost-post") {
+        await goto("area=accounts/south&case=multi");
+        await visible("No accounts have been set up.");
+        assert.equal(await button("Check receipt").count(), 0);
+        await goto("area=accounts/north&case=other-session");
+        await visible("0040 · Equipment");
+        assert.equal(await button("Check receipt").count(), 0);
+        await goto(journal);
+      }
+      await page.reload();
+      await button("Check receipt").waitFor();
+      const unresolved = [
+        {...receipt, entry: undefined}, {...receipt, company: "south"}, {...receipt, operation: crypto.randomUUID()},
+      ];
+      for (const [index, response] of [...unresolved, receipt].entries()) {
+        await page.evaluate(({operation, response}) => window.receipts.set(operation, response),
+          {operation: receipt.operation, response});
+        await button("Check receipt").click();
+        await page.waitForFunction(count => window.log.length === count, index + 1);
+        if (index < unresolved.length) {
+          await button("Check receipt").waitFor();
+          assert.equal(await button("Reverse entry").count(), 0);
+          assert.equal(await page.getByText("Saved.", {exact: true}).count(), 0);
+        }
+      }
+      await visible("Journal 102");
+      assert.deepEqual(await page.evaluate(() => window.log.map(item => item.operation)),
+        Array(unresolved.length + 1).fill(receipt.operation));
+      assert.deepEqual(await commands(), []);
+      await fits();
+    }
+    await goto("area=journals&case=decisions&de");
+    await button("Adjustments").click();
+    await page.getByText(/Zusätzliche Abgabe/).waitFor();
+    await fits();
+    await button("Buchung prüfen").click();
+    await button("Buchung bestätigen").click();
+    await visible("Journal 102");
+    assert.deepEqual(await commands(), [{kind:"post",token:"adjustment-token"}]);
+    await goto("area=journals&case=decisions");
+    const input = name => page.getByRole("textbox",{name,exact:true});
+    await button("Adjustments").click();
+    await button("Propose adjustment").click();
+    await pick("Posted bill line",/Tools/);
+    await input("Obligation").fill("assessment");
+    await input("Reason").fill("Additional assessment");
+    await input("Rule reference").fill("Rule A");
+    await input("Evidence reference").fill("Document A");
+    await pick("Posting account 1",/Equipment/);
+    await pick("Posting account 2",/Bank/);
+    await input("Signed amount").nth(0).fill("20");
+    await input("Signed amount").nth(1).fill("-20");
+    await fits();
+    await button("Submit proposal").click();
+    await visible("Saved.");
+    assert.equal(await page.evaluate(() => window.log.at(-1).origin.line_uid),"stable");
+    await button("Close adjustments").click();
+    await button("Asset register").click();
+    await visible("Drill · 60 GBP");
+    await fits();
+    await button("Record asset event").click();
+    await input("Asset name").fill("Bench drill");
+    await input("Cost in GBP").fill("60");
+    await input("Evidence reference").fill("Receipt A");
+    await button("Allocate bill line").click();
+    await pick("Bill line",/Tools/);
+    await input("Allocated cost").fill("60");
+    await fits();
+    await button("Save event").click();
+    await visible("Saved.");
+    assert.equal(await page.evaluate(() => window.log.at(-1).allocations[0].amount),"60");
+    await button("Close asset register").click();
+    await button("Connector access").click();
+    await visible("No enabled workflows. Check ERP connector settings.");
+    await goto("case=private&ordinary");
+    await page.waitForFunction(() => window.log.length > 0);
+    assert.ok(await page.evaluate(() => window.log.every(path => path.includes("rights/"))));
+    assert.equal(await button("Compensation").count(),0);
+    await goto("case=private");
+    await button("Agreements").click();
+    await button("Revise schedule").click();
+    await page.locator("input[value='40']").fill("35");
+    await page.locator("form input").nth(1).fill("Correction");
+    await fits();
+    await button("Save schedule").click();
+    await visible("Saved.");
+    const revision = await page.evaluate(() => window.log.find(r => r.kind==="agreement"));
+    assert.equal(revision.expected_version,1);
+    assert.equal(revision.segments[0].hours,"35");
     await goto();
     assert.equal(await page.locator("main[data-menu]").getAttribute("data-menu"), "true");
     await visible("0040 · Equipment");

@@ -20,6 +20,7 @@ function Lines({entry}: {entry: Entry | Preview}) {
 }
 
 function Confirmation({preview, submit, cancel}: Pick<Scope, "submit"> & {preview: Preview; cancel: () => void}) {
+  const german = !!preview.adjustment && document.documentElement.lang.split("-")[0] === "de";
   const expiry = Date.parse(preview.expires);
   const [expired, expire] = useState(!(expiry > Date.now()));
   useEffect(() => {
@@ -27,22 +28,25 @@ function Confirmation({preview, submit, cancel}: Pick<Scope, "submit"> & {previe
     return () => window.clearTimeout(timer);
   }, [expiry]);
   return <div className="books-stack">
-    <h2>Review journal before posting</h2>
+    <h2>{german ? "Buchung vor Freigabe prüfen" : "Review journal before posting"}</h2>
     <Lines entry={preview} />
-    {expired ? <p role="alert">This preview expired. Request a fresh preview.</p>
-      : <p>Posted entries cannot be edited. Review the date and every line before confirming.</p>}
+    {expired ? <p role="alert">{german ? "Die Vorschau ist abgelaufen. Bitte erneut anfordern." : "This preview expired. Request a fresh preview."}</p>
+      : <p>{german ? "Gebuchte Einträge können nicht geändert werden. Bitte Datum und alle Positionen vor der Freigabe prüfen." : "Posted entries cannot be edited. Review the date and every line before confirming."}</p>}
     <div className="books-actions">
       <Button variant="primary" disabled={expired} onClick={() => expiry > Date.now()
-        ? submit({kind: "post", token: preview.token}) : expire(true)}>Confirm posting</Button>
-      <Button onClick={cancel}>Back to review</Button>
+        ? submit({kind: "post", token: preview.token}) : expire(true)}>{german ? "Buchung bestätigen" : "Confirm posting"}</Button>
+      <Button onClick={cancel}>{german ? "Zurück zur Prüfung" : "Back to review"}</Button>
     </div>
   </div>;
 }
 
-export function PostingPreview({scope, intent, cancel}: {scope: Scope; intent: Intent; cancel: () => void}) {
+export function PostingPreview({scope, intent, cancel, expected}: {scope: Scope; intent: Intent; cancel: () => void;
+  expected?: {origin:{line_uid:string};date:string;lines:ManualLine[];reason:string}}) {
   const {company, api} = scope;
   return <Read identity={JSON.stringify(intent)} onFailureBack={cancel} load={async signal => {
     const preview = checkScope(company, await api.preview(company.uid, intent, signal));
+    if (expected && (preview.lines.some(row => row.sourceLineUid !== expected.origin.line_uid) ||
+      !validPreview(preview,{kind:"manual",date:expected.date,description:expected.reason,lines:expected.lines}))) throw new Error("Unmatched proposal");
     if (!validPreview(preview, intent)) throw new Error("Unusable preview");
     return preview;
   }}>{preview => <Confirmation preview={preview} submit={scope.submit} cancel={cancel} />}</Read>;

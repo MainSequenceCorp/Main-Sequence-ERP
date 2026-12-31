@@ -103,8 +103,10 @@ Correct a source-controlled transaction in its owning workflow when a direct
 reversal is unavailable.
 
 If a preview expires or a record changes, reload the saved values and review
-again. When a result is uncertain, use **Check receipt** in the same browser
-tab. Avoid submitting a second entry while the first result is unknown.
+again. If Finance cannot confirm the posting or return its journal link,
+use **Check receipt** in the same browser tab and company. You can reload
+the tab and check again. A confirmed posting opens the saved journal entry.
+While the result is uncertain, avoid submitting a second entry.
 
 ### Trace a balance
 
@@ -120,3 +122,36 @@ report** after changing dates. Totals cover the whole result across pages.
 Open payments reduce net aging. If you enter an adjustment directly against
 a receivables or payables account, **Integrity checks** can show a difference
 from the open documents. Trace the adjustment before closing the period.
+
+## Review a separate charge
+
+Open **Journal entries** for the company. Available actions depend on your
+permissions and the connected Finance version. In **Adjustments**, choose
+the posted supplier line, use a stable obligation reference and explain
+the rule and supporting evidence. For an extra charge of 20, enter 20
+and −20 against the appropriate accounts. Check the original tax amount.
+The supplier balance stays unchanged.
+
+An authorized reviewer can reject with a reason or preview and confirm.
+If the bill, permissions or period changed, reload the records and review
+again. Follow **Open journal entry** to inspect or reverse a posted effect.
+Reverse the adjustment before voiding the bill. A missing response to a
+proposal can be checked in history or retried with the same request.
+
+## Record assets
+
+In **Journal entries**, open **Asset register**. Enter a purchase or an
+opening cost and cite the evidence. Use **Allocate bill line** to split a
+net cost of 100 into two assets costing 60 and 40. An improvement can
+draw on several lines. Record service and partial or full disposal as
+separate events. Use **Correct event** to replace incorrect details while
+retaining history. Resolve any allocations before voiding the bill.
+Register entries do not calculate depreciation or create journals.
+
+## Control connector access
+
+In **Connector access**, choose a workflow for your account and an expiry.
+Accounting review, submitting suggestions and viewing assets require
+separate grants. Check ERP connector settings if no workflow appears.
+Revoke unused grants. After a settings change or reconnection, check
+authorization again. Direct history remains available to permitted users.

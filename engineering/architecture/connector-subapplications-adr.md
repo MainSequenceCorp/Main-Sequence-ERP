@@ -99,3 +99,11 @@ The [local checks and remaining rollout steps](connector-compatibility.md)
 cover the production fixture and catalog. Escape inside a frame dismisses
 child interactions. Use the host Close action to leave the connector.
 No new cross-origin dismissal event or automatic draft discard was added.
+
+## 30 December 2026 · Scoped ERP workflows
+
+For #18, direct company and payroll authorization remains with the owning
+module. The host retains its existing injected identity and embedded frame
+boundary. See the [Finance decision](../finance/general-accounting-adr.md)
+and [People decision](../people/private-terms-adr.md). No embedded caller
+can confirm a journal through the host.

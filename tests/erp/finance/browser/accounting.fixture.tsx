@@ -4,6 +4,8 @@ import "@dev-mainsequence/command-center-sdk/theme/fonts.css";
 import "@dev-mainsequence/command-center-sdk/theme/styles.css";
 import "@dev-mainsequence/command-center-sdk/styles.css";
 import { applyThemePresetToRoot, quartzLightTheme, mainSequenceSpaceTheme } from "@dev-mainsequence/command-center-sdk/theme";
+import { PrivateTerms } from "../../../../src/erp/people/PrivateTerms";
+import { PeopleApi, type WorkforceRecord } from "../../../../src/erp/people/api";
 import { FinanceWorkspace } from "../../../../src/erp/finance/Workspace";
 import { InventoryWorkspace } from "../../../../src/erp/inventory/Workspace";
 import { InventoryApi } from "../../../../src/erp/inventory/api";
@@ -49,8 +51,33 @@ Object.assign(window, {commands, log});
 let fail = scenario === "retry";
 let posted = entry;
 const receipts = new Map<string, Receipt>();
+// The browser test can restore a simulated server receipt after reloading the tab.
+if (scenario === "incomplete" || scenario === "lost-post") Object.assign(window, {receipts});
+const origin = {invoice_uid:"bill",line_uid:"stable",source_version:1,version:2};
+const lines = [{uid:"stable",display_name:"Bill 207 · Line 1 · Tools",entry:"j1",net:"100",tax:"0",origin}];
+const proposal = {origin,date:company.today,obligation:"Assessment",reason:"Additional charge",translations:{de:"Zusätzliche Abgabe"},
+  currency:"GBP",rule:"Policy A",evidence:"Evidence A",lines:contents.lines};
+if (params.has("de")) document.documentElement.lang="de-DE";
+const personApi = new PeopleApi(async (path,init) => {
+  log.push(path);
+  const items = [{name:"Workshop hours",version:1,subject_uid:"agreement",request_uid:"r",recorded:"2026-01-01",
+    reason:"Signed",segments:[{start:"2025-01-01",hours:"40",unit:"week",evidence:"Contract A"}]}];
+  if (init.body) log.push(JSON.parse(String(init.body)));
+  return Response.json(path.includes("rights/") ? (params.has("ordinary") ? [] : ["agreement.read","agreement.write"]) : {items});
+});
+personApi.contracts = ["people.agreements@v1","people.compensation@v1","people.payroll@v1"];
 const client: Accounting = {
-  sessionKey: "test",
+  contracts:scenario==="decisions" ? ["finance.adjustments@v1","finance.assets@v1","finance.review@v1"] : [],
+  async extension<T>(uid:string, area:string, _signal?:AbortSignal, body?:Record<string,unknown>) {
+    if (body) log.push(body);
+    if (area==="grants") return {history:[],bindings:[]} as T;
+    if (area==="posted-lines") return lines as T;
+    if (area==="assets") return {currency:"GBP",version:1,assets:[{uid:"a",display_name:"Drill",remaining:"60"}],
+      events:[{asset_uid:"a",company:uid,request_uid:"e",effective:"2026-01-01",kind:"purchase",cost:"60",
+        evidence:"Bill 207",allocations:[{...origin,amount:"60"}]}]} as T;
+    return [{company:uid,uid:"adjustment",request_uid:"p",recorded:"2026-01-01",status:"pending",version:1,proposal}] as T;
+  },
+  sessionKey: scenario === "other-session" ? "another-user" : "test",
   async companies() {
     return scenario === "multi" ? [company, {...company, uid: "south", display_name: "South Works"}] : [company];
   },
@@ -65,6 +92,8 @@ const client: Accounting = {
   async preview(_, intent) {
     log.push(intent);
     const reverse = intent.kind === "reverse";
+    if (intent.kind==="adjustment") return {...contents,adjustment:intent.uid,token:"adjustment-token",
+      lines:contents.lines.map(l=>({...l,sourceLineUid:"stable"})),expires:new Date(Date.now()+60000).toISOString()};
     return {...contents,
       date: "date" in intent ? intent.date : contents.date,
       description: reverse ? intent.reason : "description" in intent ? intent.description : contents.description,
@@ -98,12 +127,16 @@ const client: Accounting = {
       result.entry = posted;
     }
     receipts.set(operation, result);
+    if (scenario === "incomplete" && command.kind === "post") return {company: uid, operation, state: "committed"};
+    if (scenario === "lost-post" && command.kind === "post") throw new Error("Disconnected");
     if (scenario === "lost") throw new Error("Disconnected");
     return result;
   },
   async receipt(uid, operation) {
     log.push({operation});
-    return receipts.get(operation) ?? {company: uid, operation, state: "pending"};
+    const result = receipts.get(operation);
+    if (result?.state === "committed" && result.entry) posted = {...entry, ...result.entry, operation};
+    return result ?? {company: uid, operation, state: "pending"};
   },
   async report(uid, query) {
     log.push(query);
@@ -149,7 +182,8 @@ function Fixture() {
   return <main data-menu={nav.subApplications.some(section => section.id === "finance.accounting")}
     data-destination={financeDestinationId(path, enabled)}>
     {scenario === "retry" && <button onClick={() => {fail = false;}}>Restore service</button>}
-    {params.has("editor") && path.startsWith("/inventory/")
+    {scenario==="private" ? <><h1>Employee</h1><PrivateTerms api={personApi} employee={{uid:"employee",state:"active",operating_company_uid:"north"} as WorkforceRecord} /></>
+    : params.has("editor") && path.startsWith("/inventory/")
       ? <InventoryWorkspace api={inventory} capabilities={["inventory.read"]} financeEnabled accountingEnabled={enabled}
           salesEnabled={false} path={path} navigate={navigate} />
       : path.startsWith("/finance/accounting") || params.has("editor") ? <FinanceWorkspace api={api} capabilities={capabilities}

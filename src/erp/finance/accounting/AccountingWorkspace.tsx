@@ -3,6 +3,7 @@ import { Button } from "@dev-mainsequence/command-center-sdk/controls";
 import { ApplicationPage, ApplicationPageHeader } from "@dev-mainsequence/command-center-sdk/layout";
 import { ReadOnlyField } from "../../FormField";
 import { Chart, Settings } from "./Chart";
+import { Decisions } from "./Decisions";
 import { Journals } from "./Journals";
 import { Reports } from "./Reports";
 import { SourceReview } from "./Review";
@@ -15,6 +16,7 @@ import "./accounting.css";
 type Props = {
   api: Accounting; capabilities: string[]; path: string; navigate: (path: string) => void;
 };
+const postPrefix = "post:";
 function segment(value?: string) {
   try {return decodeURIComponent(value || "");} catch {return "invalid";}
 }
@@ -55,7 +57,8 @@ export function AccountingWorkspace({api, capabilities, navigate, path}: Omit<Pr
 
 function CompanyView(props: Omit<Scope, "submit"> & {area: Destination | "review"; details: string[]}) {
   const {company, api, navigate, area, details} = props;
-  // Retain only an opaque receipt reference across reloads, isolated by session and company.
+  // Tag posts so a receipt without its journal cannot resolve them after reload.
+  // Existing untagged references and non-posting saves still use the bare UUID.
   const key = "finance.operation." + JSON.stringify([api.sessionKey, company.uid]);
   const [unresolved, hold] = useState(() => {
     try {return sessionStorage.getItem(key);} catch {return null;}
@@ -78,27 +81,30 @@ function CompanyView(props: Omit<Scope, "submit"> & {area: Destination | "review
   }, []);
   async function send(command?: Command) {
     if (active.current || error) return;
-    const operation = command ? crypto.randomUUID() : unresolved;
+    const reference = command ? (command.kind === "post" ? postPrefix : "") + crypto.randomUUID() : unresolved;
     try {
       const existing = sessionStorage.getItem(key);
       if (command && existing) {hold(existing); return;}
-      if (!operation || (!command && operation !== existing)) {
+      if (!reference || (!command && reference !== existing)) {
         hold(null);
         fail("The receipt has changed. Reload the current records.");
         return;
       }
-      sessionStorage.setItem(key, operation);
+      if (command) sessionStorage.setItem(key, reference);
     } catch {
       fail("Could not access receipt storage. Allow session storage and reload before continuing.");
       return;
     }
+    const posting = reference.startsWith(postPrefix);
+    const operation = posting ? reference.slice(postPrefix.length) : reference;
     active.current = true;
     busy(true);
     notify("");
     try {
       const result = command ? await api.submit(company.uid, command, operation) : await api.receipt(company.uid, operation);
-      if (result.company !== company.uid || result.operation !== operation || result.state === "pending") {
-        hold(operation);
+      if (result.company !== company.uid || result.operation !== operation || result.state === "pending" ||
+          (posting && result.state === "committed" && !result.entry)) {
+        hold(reference);
         return;
       }
       if (!mounted.current) return;
@@ -116,7 +122,7 @@ function CompanyView(props: Omit<Scope, "submit"> & {area: Destination | "review
       if (command && problem(reason) && mounted.current) {
         sessionStorage.removeItem(key);
         fail(problem(reason));
-      } else hold(operation);
+      } else hold(reference);
     } finally {active.current = false; busy(false);}
   }
   const scope: Scope = {...props, submit: command => void send(command)};
@@ -131,7 +137,7 @@ function CompanyView(props: Omit<Scope, "submit"> & {area: Destination | "review
     {notice && <p role="status">{notice}</p>}
     {pending && <p role="status">Waiting for Finance…</p>}
     <div inert={pending} aria-busy={pending} key={revision}>
-      {area === "journals" ? <Journals {...scope} uid={details[0]} />
+      {area === "journals" ? <div className="books-stack">{!details.length && <Decisions scope={scope} />}<Journals {...scope} uid={details[0]} /></div>
         : <Read identity={company.uid} load={async signal => checkScope(company, await api.configuration(company.uid, signal))}>
           {config => {
             const configured = {...scope, config};

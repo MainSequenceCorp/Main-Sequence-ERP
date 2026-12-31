@@ -101,3 +101,23 @@ if appropriate. For a staffing conflict, reload the employee and reselect the ta
 review its current assignment. If the company differs or delivery is frozen, choose
 eligible work. Ask your administrator about missing access. Save before navigating
 away, or cancel the discard prompt to keep your edits.
+
+## Private schedules
+
+Where supported, authorized users can open **Agreements** from an employee.
+Enter each interval in order with hours, time unit and restricted evidence.
+An unknown employment start does not supply an agreement date. Use a
+verified date for each interval. A parallel agreement has its own schedule.
+For a correction, choose **Revise schedule** and include the unchanged
+periods too. Set the last end date before shortening the employment.
+Earlier revisions remain visible with the time they were saved.
+
+**Compensation** requires separate access. Choose the agreement and enter
+one component with its amount, currency, rate basis and conditions. Use the
+same start and end date for a single allowance. End or move affected pay
+intervals before shortening the agreement. If a save is uncertain, check
+history or retry the same request. Close private records when finished.
+
+**Payroll access** limits one processor to a specific employee, period and
+expiry. A new authorization replaces the previous one. Revoke access when
+processing ends. These actions leave the regular workforce list unchanged.

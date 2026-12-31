@@ -1,5 +1,10 @@
 export default {
   concepts: [
+    ["adjustment-proposal", "Adjustment proposal", "A request for a separate, balanced entry tied to one posted supplier line and its original revision.", "/finance/"],
+    ["fixed-asset", "Fixed asset", "An identified asset with acquisition evidence and a remaining cost after improvements and disposals.", "/finance/"],
+    ["asset-event", "Asset event", "A dated acquisition, opening cost, change in service, improvement or disposal. A correction keeps the earlier event visible.", "/finance/"],
+    ["asset-allocation", "Asset cost allocation", "The share of a posted supplier line used for one purchase or improvement.", "/finance/"],
+    ["finance-grant", "Finance connector grant", "Time-limited permission for one requester and workflow in an operating company. Posting still requires a person in Finance.", "/finance/"],
     ["invoice", "Customer invoice", "A document showing what a customer owes for billed goods or services.", "/finance/invoices/"],
     ["bill", "Supplier bill", "A document showing what your business owes a supplier. Finance can track the balance even when the supplier gives no due date.", "/finance/invoices/"],
     ["invoice-accounting-status", "Accounting status", "Draft, posted or void describes whether the invoice or bill is recorded in the accounts. Posting alone cannot confirm payment.", "/finance/invoices/"],
@@ -34,6 +39,14 @@ export default {
     ["bank-review", "Bank reconciliation review", "The review of a bank booking, its customer receipt or vendor payment, and any allocations before saving.", "/finance/bank-reconciliation/"],
   ],
   relationships: [
+    ["adjustment-proposal", "identifies one", "invoice-line", "can support a separate"],
+    ["adjustment-proposal", "can result in a", "journal-entry", "can record the approval of an"],
+    ["fixed-asset", "belongs to an", "operating-company", "can hold a"],
+    ["asset-event", "changes the history of a", "fixed-asset", "has its history recorded by an"],
+    ["asset-allocation", "attributes cost to an", "asset-event", "can include an"],
+    ["asset-allocation", "draws cost from an", "invoice-line", "can be divided through an"],
+    ["finance-grant", "applies within an", "operating-company", "can authorize a"],
+    ["finance-grant", "can allow submission of an", "adjustment-proposal", "can be submitted under a"],
     ["invoice", "bills a", "customer", "can be billed on a"],
     ["bill", "records an amount owed to a", "supplier", "can be owed money on a"],
     ["invoice", "has an", "invoice-accounting-status", "describes a"],

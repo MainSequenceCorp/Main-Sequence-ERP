@@ -542,7 +542,7 @@ export default function App() {
     if(!peopleIncluded){setError("People has not been connected to this site.");return;}
     const controller=new AbortController();startupAbortRef.current=controller;blockedRef.current=false;
     const api=new PeopleApi(erpTransport);
-    void(async()=>{try{setGate("readiness");const metadata=await api.request<{capabilities:string[];projects_enabled:boolean;actor_uid:string}>({path:`${PEOPLE_ROOT}/ready/`,signal:controller.signal});if(!controller.signal.aborted&&!blockedRef.current){setPeople({api,capabilities:metadata.capabilities,projectsEnabled:metadata.projects_enabled,actorUid:metadata.actor_uid});setGate("ready");setApplicationReady(true);}}catch(cause){if(!controller.signal.aborted&&!blockedRef.current)setError(cause instanceof Error?cause.message:"People is unavailable.");}})();
+    void(async()=>{try{setGate("readiness");const metadata=await api.request<{capabilities:string[];projects_enabled:boolean;actor_uid:string;contracts?:string[]}>({path:`${PEOPLE_ROOT}/ready/`,signal:controller.signal});if(!controller.signal.aborted&&!blockedRef.current){api.contracts=metadata.contracts??[];setPeople({api,capabilities:metadata.capabilities,projectsEnabled:metadata.projects_enabled,actorUid:metadata.actor_uid});setGate("ready");setApplicationReady(true);}}catch(cause){if(!controller.signal.aborted&&!blockedRef.current)setError(cause instanceof Error?cause.message:"People is unavailable.");}})();
     return()=>{controller.abort();if(startupAbortRef.current===controller)startupAbortRef.current=null;};
   },[context?.userUid,epoch,moduleGeneration,attempt,inPeople, erpReady, routeAccess, erpTransport]);
   useEffect(() => {
